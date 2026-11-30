@@ -18,6 +18,7 @@ import {
 import { RefreshCw, AlertCircle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { fetchPatrolling, PatrollingEndpoint, PatrollingResponse } from "@/services/fmDashboardAPI";
+import { formatPatrollingLegend, humanize } from "./patrollingLabels";
 
 type Row = Record<string, unknown>;
 type State = { data?: PatrollingResponse; error?: string };
@@ -54,8 +55,6 @@ const LABEL_KEYS = [
 
 const isObj = (v: unknown): v is Row => !!v && typeof v === "object" && !Array.isArray(v);
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
-const humanize = (k: string) =>
-  k.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).replace(/\bPct\b/, "%");
 const isPct = (k: string) => /percent|pct|rate|compliance/i.test(k);
 
 /** Inner payload of an endpoint response (the key usually matches the endpoint name). */
@@ -277,7 +276,7 @@ export const PatrollingCard: React.FC<PatrollingCardProps> = ({ endpoint, title,
             </>
           )}
           <Tooltip contentStyle={tooltipStyle} />
-          {series.length > 1 && <Legend formatter={humanize} wrapperStyle={{ fontSize: 11 }} />}
+          {series.length > 1 && <Legend formatter={formatPatrollingLegend} wrapperStyle={{ fontSize: 11 }} />}
           {series.map((k, i) => (
             <Bar key={k} dataKey={k} name={humanize(k)} radius={[4, 4, 0, 0]} barSize={28} fill={PALETTE[i % PALETTE.length]}>
               {series.length === 1 &&
@@ -308,7 +307,7 @@ export const PatrollingCard: React.FC<PatrollingCardProps> = ({ endpoint, title,
             stroke="#FFFFFF"
             strokeWidth={2}
             labelLine={false}
-            label={({ name, value }) => `${name} (${value})`}
+            label={({ name, value }) => `${formatPatrollingLegend(name)} (${value})`}
           >
             {rows.map((_, i) => (
               <Cell key={i} fill={PALETTE[i % PALETTE.length]} />
@@ -316,7 +315,7 @@ export const PatrollingCard: React.FC<PatrollingCardProps> = ({ endpoint, title,
             <Label content={renderCenterTotalLabel(total)} position="center" />
           </Pie>
           <Tooltip contentStyle={tooltipStyle} formatter={(value) => [value, "Count"]} />
-          <Legend formatter={humanize} wrapperStyle={{ fontSize: 11 }} />
+          <Legend formatter={formatPatrollingLegend} wrapperStyle={{ fontSize: 11 }} />
         </PieChart>
       </ResponsiveContainer>
     );
@@ -332,7 +331,7 @@ export const PatrollingCard: React.FC<PatrollingCardProps> = ({ endpoint, title,
           <XAxis dataKey={labelKey} tick={axisTick} axisLine={axisLine} tickLine={axisLine} />
           <YAxis tick={axisTick} axisLine={axisLine} tickLine={axisLine} />
           <Tooltip contentStyle={tooltipStyle} />
-          {series.length > 1 && <Legend formatter={humanize} wrapperStyle={{ fontSize: 11 }} />}
+          {series.length > 1 && <Legend formatter={formatPatrollingLegend} wrapperStyle={{ fontSize: 11 }} />}
           {series.map((k, i) => (
             <Area key={k} type="monotone" dataKey={k} name={humanize(k)} stroke={PALETTE[i]} fill={PALETTE[i]} fillOpacity={0.18} strokeWidth={2} />
           ))}
