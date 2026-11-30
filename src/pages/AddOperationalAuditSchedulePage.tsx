@@ -1156,50 +1156,76 @@ export const AddOperationalAuditSchedulePage = () => {
 
     try {
       // Build content array from taskSections
+      const mapInputTypeToAPI = (inputType: string): string => {
+        const typeMapping: { [key: string]: string } = {
+          'radio': 'radio-group',
+          'dropdown': 'select',
+          'text': 'text',
+          'number': 'number',
+          'checkbox': 'checkbox-group',
+          'date': 'date'
+        };
+        return typeMapping[inputType] || 'text';
+      };
+
       const content = taskSections.flatMap(section =>
-        section.tasks.map(task => {
-          const baseTask: any = {
-            task: task.task,
-            input_type: task.inputType,
-            mandatory: task.mandatory ? '1' : '0',
-            reading: task.reading ? '1' : '0',
-            help_text: task.helpText ? '1' : '0',
-            help_text_value: task.helpTextValue || '',
-            auto_ticket: task.autoTicket ? '1' : '0',
+        section.tasks.filter(task => task.task.trim()).map(task => {
+          let values: any[] = [];
+
+          switch (task.inputType) {
+            case 'dropdown':
+              values = task.dropdownValues
+                .filter(val => val.label.trim())
+                .map(val => ({ label: val.label, type: val.type, value: val.label }));
+              break;
+            case 'radio':
+              values = task.radioValues
+                .filter(val => val.label.trim())
+                .map(val => ({ label: val.label, type: val.type, value: val.label }));
+              break;
+            case 'checkbox':
+              values = task.checkboxValues.filter(val => val.trim());
+              break;
+            case 'options-inputs':
+              values = task.optionsInputsValues.filter(val => val.trim());
+              break;
+            default:
+              values = [];
+          }
+
+          return {
+            label: task.task,
+            name: `qnm_${Math.random().toString(36).substr(2, 5)}`,
+            className: 'form-group',
+            group_id: task.group || '',
+            sub_group_id: task.subGroup || '',
+            type: mapInputTypeToAPI(task.inputType),
+            subtype: '',
+            required: task.mandatory ? 'true' : 'false',
+            is_reading: task.reading ? 'true' : 'false',
+            hint: task.helpText ? (task.helpTextValue || '') : '',
+            values: values,
             weightage: task.weightage || '',
-            rating: task.rating ? '1' : '0'
+            rating_enabled: task.rating ? 'true' : 'false'
           };
-
-          // Add dropdown values if input type is dropdown
-          if (task.inputType === 'dropdown') {
-            baseTask.dropdown_values = task.dropdownValues.map(v => ({
-              label: v.label,
-              type: v.type
-            }));
-          }
-
-          // Add radio values if input type is radio
-          if (task.inputType === 'radio') {
-            baseTask.radio_values = task.radioValues.map(v => ({
-              label: v.label,
-              type: v.type
-            }));
-          }
-
-          // Add checkbox values if input type is checkbox
-          if (task.inputType === 'checkbox') {
-            baseTask.checkbox_values = task.checkboxValues;
-            baseTask.checkbox_selected_states = task.checkboxSelectedStates;
-          }
-
-          // Add options-inputs values if input type is options-inputs
-          if (task.inputType === 'options-inputs') {
-            baseTask.options_inputs_values = task.optionsInputsValues;
-          }
-
-          return baseTask;
         })
       );
+
+      // Build custom_form with help-text attachments (question_for_N)
+      const customForm: any = {};
+      let taskCounter = 1;
+      taskSections.forEach(section => {
+        section.tasks
+          .filter(task => task.task.trim() && task.helpText)
+          .forEach(task => {
+            customForm[`question_for_${taskCounter}`] = (task.helpTextAttachments || []).map(attachment => ({
+              filename: attachment.name,
+              content: attachment.content,
+              content_type: attachment.content_type
+            }));
+            taskCounter++;
+          });
+      });
 
       // Map scheduleFor to checklist_type
       const checklistTypeMap: { [key: string]: string } = {
@@ -1224,7 +1250,8 @@ export const AddOperationalAuditSchedulePage = () => {
           description: description,
           observations_enabled: '1',
           supervisors: supervisors ? [supervisors] : [],
-          supplier_id: supplier || ''
+          supplier_id: supplier || '',
+          custom_form: customForm
         },
         custom_form_code: '',
         sch_type: 'PPM',
