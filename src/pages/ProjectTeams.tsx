@@ -1,15 +1,39 @@
-import { EnhancedTable } from "@/components/enhanced-table/EnhancedTable"
+import { EnhancedTable } from "@/components/enhanced-table/EnhancedTable";
 import { Button } from "@/components/ui/button";
-import { ColumnConfig } from "@/hooks/useEnhancedTable"
+import { ColumnConfig } from "@/hooks/useEnhancedTable";
 import { Edit, Plus, X, Trash } from "lucide-react";
 import { forwardRef, useEffect, useState } from "react";
-import { Dialog, DialogContent, Slide, TextField, FormControl, InputLabel, Select, MenuItem } from "@mui/material";
+import {
+  Dialog,
+  DialogContent,
+  Slide,
+  TextField,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+} from "@mui/material";
 import { TransitionProps } from "@mui/material/transitions";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "@/store/store";
-import { fetchProjectTeams, createProjectTeam, updateProjectTeam, deleteProjectTeam } from "@/store/slices/projectTeamsSlice";
+import {
+  fetchProjectTeams,
+  createProjectTeam,
+  updateProjectTeam,
+  deleteProjectTeam,
+} from "@/store/slices/projectTeamsSlice";
 import { fetchFMUsers } from "@/store/slices/fmUserSlice";
 import MuiMultiSelect from "@/components/MuiMultiSelect";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import axios from "axios";
 import { useDynamicPermissions } from "@/hooks/useDynamicPermissions";
@@ -30,32 +54,34 @@ const fieldStyles = {
 
 const columns: ColumnConfig[] = [
     {
-        key: 'title',
-        label: 'Team Name',
+    key: "title",
+    label: "Team Name",
         sortable: true,
         draggable: true,
         defaultVisible: true,
     },
     {
-        key: 'lead_name',
-        label: 'Team Lead',
+    key: "lead_name",
+    label: "Team Lead",
         sortable: true,
         draggable: true,
         defaultVisible: true,
     },
     {
-        key: 'members_names',
-        label: 'Team Members (TL+Members)',
+    key: "members_names",
+    label: "Team Members (TL+Members)",
         sortable: true,
         draggable: true,
         defaultVisible: true,
     },
-]
+];
 
 const ProjectTeams = () => {
     const dispatch = useDispatch<AppDispatch>();
      const { shouldShow } = useDynamicPermissions();
-    const { teams, loading } = useSelector((state: RootState) => state.projectTeams);
+  const { teams, loading } = useSelector(
+    (state: RootState) => state.projectTeams
+  );
 
     const baseUrl = localStorage.getItem("baseUrl");
     const token = localStorage.getItem("token");
@@ -63,11 +89,15 @@ const ProjectTeams = () => {
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [isEditMode, setIsEditMode] = useState(false);
     const [editingId, setEditingId] = useState<number | null>(null);
-    const [teamName, setTeamName] = useState('');
+  const [teamName, setTeamName] = useState("");
     const [selectedLead, setSelectedLead] = useState<number | null>(null);
-    const [selectedMembers, setSelectedMembers] = useState<{ value: number; label: string }[]>([]);
-    const [submitting, setSubmitting] = useState(false)
-    const [users, setUsers] = useState([])
+  const [selectedMembers, setSelectedMembers] = useState<
+    { value: number; label: string }[]
+  >([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [users, setUsers] = useState([]);
 
     const [memberIdMap, setMemberIdMap] = useState<Record<number, number>>({});
 
@@ -80,22 +110,22 @@ const ProjectTeams = () => {
                         Authorization: `Bearer ${token}`,
                     },
                 }
-            )
+      );
 
-            setUsers(response.data.users)
+      setUsers(response.data.users);
         } catch (error) {
-            console.log(error)
-        }
+      console.log(error);
     }
+  };
 
     useEffect(() => {
         dispatch(fetchProjectTeams());
-        getUsers()
+    getUsers();
     }, [dispatch]);
 
     const openAddDialog = () => {
         setIsEditMode(false);
-        setTeamName('');
+    setTeamName("");
         setSelectedLead(null);
         setSelectedMembers([]);
         setMemberIdMap({});
@@ -106,7 +136,8 @@ const ProjectTeams = () => {
     const openEditDialog = (item: any) => {
         setIsEditMode(true);
         setTeamName(item.name || item.title);
-        const leadId = item.team_lead_id || item.lead_id || (item.lead && item.lead.id);
+    const leadId =
+      item.team_lead_id || item.lead_id || (item.lead && item.lead.id);
         setSelectedLead(leadId);
 
         let memberIds: number[] = [];
@@ -118,7 +149,10 @@ const ProjectTeams = () => {
             memberIds = item.member_ids;
         } else if (item.members && Array.isArray(item.members)) {
             memberIds = item.members.map((m: any) => m.id);
-        } else if (item.project_team_members && Array.isArray(item.project_team_members)) {
+    } else if (
+      item.project_team_members &&
+      Array.isArray(item.project_team_members)
+    ) {
             memberIds = item.project_team_members
                 .filter((m: any) => m?.user?.id != null)
                 .map((m: any) => {
@@ -131,7 +165,7 @@ const ProjectTeams = () => {
         setMemberIdMap(newMemberIdMap);
 
         // Convert to MuiMultiSelect format
-        const membersForSelect = memberIds.map(id => {
+    const membersForSelect = memberIds.map((id) => {
             const user = users.find((u: any) => u.id === id);
             return { value: id, label: user?.full_name || `User ${id}` };
         });
@@ -143,7 +177,7 @@ const ProjectTeams = () => {
 
     const closeDialog = () => {
         setIsDialogOpen(false);
-        setTeamName('');
+    setTeamName("");
         setSelectedLead(null);
         setSelectedMembers([]);
         setMemberIdMap({});
@@ -152,20 +186,20 @@ const ProjectTeams = () => {
 
     const handleSubmit = async () => {
         if (!teamName.trim()) {
-            toast.error('Please enter team name');
+      toast.error("Please enter team name");
             return;
         }
         if (!selectedLead) {
-            toast.error('Please select a team lead');
+      toast.error("Please select a team lead");
             return;
         }
         if (selectedMembers.length === 0) {
-            toast.error('Please select at least one team member');
+      toast.error("Please select at least one team member");
             return;
         }
 
         try {
-            setSubmitting(true)
+      setSubmitting(true);
 
             // Construct payload as requested
             const payload = {
@@ -182,30 +216,42 @@ const ProjectTeams = () => {
             };
 
             if (isEditMode && editingId) {
-                await dispatch(updateProjectTeam({ id: editingId, data: payload })).unwrap();
+        await dispatch(
+          updateProjectTeam({ id: editingId, data: payload })
+        ).unwrap();
                 dispatch(fetchProjectTeams());
-                toast.success('Team updated successfully');
+        toast.success("Team updated successfully");
             } else {
                 await dispatch(createProjectTeam(payload)).unwrap();
                 dispatch(fetchProjectTeams());
-                toast.success('Team created successfully');
+        toast.success("Team created successfully");
             }
 
             closeDialog();
         } catch (error) {
-            console.log(error)
-            toast.error('Failed to save team');
+      console.log(error);
+      toast.error("Failed to save team");
         } finally {
-            setSubmitting(false)
+      setSubmitting(false);
         }
-
-
     };
 
-    const handleDelete = async (id: number) => {
-        if (window.confirm('Are you sure you want to delete this team?')) {
-            await dispatch(deleteProjectTeam(id)).unwrap();
+  const handleDelete = (id: number) => {
+    setDeleteId(id);
+  };
+
+  const confirmDelete = async () => {
+    if (deleteId === null) return;
+    setIsDeleting(true);
+    try {
+      await dispatch(deleteProjectTeam(deleteId)).unwrap();
             dispatch(fetchProjectTeams());
+      toast.success("Team deleted successfully");
+      setDeleteId(null);
+    } catch (error) {
+      toast.error("Failed to delete team");
+    } finally {
+      setIsDeleting(false);
         }
     };
 
@@ -213,7 +259,9 @@ const ProjectTeams = () => {
         // Identify removed members before state update
         let removedMembers: { value: number; label: string }[] = [];
         if (isEditMode && values.length < selectedMembers.length) {
-            removedMembers = selectedMembers.filter(oldM => !values.find((newM: any) => newM.value === oldM.value));
+      removedMembers = selectedMembers.filter(
+        (oldM) => !values.find((newM: any) => newM.value === oldM.value)
+      );
         }
 
         // Update local state immediately so that if the user clicks "Save", the payload is correct
@@ -225,13 +273,16 @@ const ProjectTeams = () => {
                 const projectTeamMemberId = memberIdMap[removed.value];
                 if (projectTeamMemberId) {
                     try {
-                        await axios.delete(`https://${baseUrl}/project_team_members/${projectTeamMemberId}.json`, {
-                            headers: { Authorization: `Bearer ${token}` }
-                        });
-                        toast.success('Member removed successfully');
+            await axios.delete(
+              `https://${baseUrl}/project_team_members/${projectTeamMemberId}.json`,
+              {
+                headers: { Authorization: `Bearer ${token}` },
+              }
+            );
+            toast.success("Member removed successfully");
 
                         // Update map state safely
-                        setMemberIdMap(prev => {
+            setMemberIdMap((prev) => {
                             const newMap = { ...prev };
                             delete newMap[removed.value];
                             return newMap;
@@ -239,8 +290,8 @@ const ProjectTeams = () => {
 
                         dispatch(fetchProjectTeams());
                     } catch (error) {
-                        console.error('Failed to remove member', error);
-                        toast.error('Failed to remove member');
+            console.error("Failed to remove member", error);
+            toast.error("Failed to remove member");
                     }
                 }
             }
@@ -250,7 +301,7 @@ const ProjectTeams = () => {
     const renderActions = (item: any) => {
         return (
             <div className="flex gap-2">
-                {shouldShow("Project Teams","update")&&(
+        {shouldShow("Project Teams", "update") && (
                 <Button
                     size="sm"
                     variant="ghost"
@@ -258,25 +309,26 @@ const ProjectTeams = () => {
                     onClick={() => openEditDialog(item)}
                 >
                     <Edit className="w-4 h-4" />
-                </Button>)}
-                {/* <Button
+          </Button>
+        )}
+        <Button
                     size="sm"
                     variant="ghost"
                     className="p-1 text-red-600 hover:text-red-700 hover:bg-red-50"
                     onClick={() => handleDelete(item.id)}
                 >
                     <Trash className="w-4 h-4" />
-                </Button> */}
+        </Button>
             </div>
-        )
+    );
     };
 
     const renderCell = (item: any, columnKey: string) => {
         switch (columnKey) {
-            case 'lead_name':
+      case "lead_name":
                 if (item.team_lead?.name) return item.team_lead.name;
-                return 'N/A';
-            case 'members_names':
+        return "N/A";
+      case "members_names":
                 if (Array.isArray(item.project_team_members)) {
                     const names = item.project_team_members
                         .map((m: any) => m?.user?.name)
@@ -293,25 +345,26 @@ const ProjectTeams = () => {
                     return names.join(", ");
                 }
                 return "-";
-            case 'title':
+      case "title":
                 return item.name || item.title;
             default:
                 return item[columnKey] || "-";
         }
-    }
+  };
 
     const leftActions = (
         <>
-        {shouldShow("Project Teams","create")&&(
+      {shouldShow("Project Teams", "create") && (
             <Button
                 className="bg-[#C72030] hover:bg-[#A01020] text-white"
                 onClick={openAddDialog}
             >
                 <Plus className="w-4 h-4 mr-2" />
                 Add
-            </Button>)}
+        </Button>
+      )}
         </>
-    )
+  );
 
     return (
         <div className="p-6">
@@ -327,16 +380,20 @@ const ProjectTeams = () => {
             />
 
             {/* Dialog Modal */}
-            <Dialog open={isDialogOpen} onClose={closeDialog} TransitionComponent={Transition}>
+      <Dialog
+        open={isDialogOpen}
+        onClose={closeDialog}
+        TransitionComponent={Transition}
+      >
                 <DialogContent
                     className="w-[35rem] h-full fixed right-0 top-0 rounded-none bg-[#fff] text-sm"
                     style={{ margin: 0 }}
                     sx={{
-                        padding: "0 !important"
+            padding: "0 !important",
                     }}
                 >
                     <h3 className="text-[14px] font-medium text-center mt-8">
-                        {isEditMode ? 'Edit Team' : 'Add Team'}
+            {isEditMode ? "Edit Team" : "Add Team"}
                     </h3>
                     <button
                         onClick={closeDialog}
@@ -347,7 +404,10 @@ const ProjectTeams = () => {
 
                     <hr className="border border-[#E95420] mt-4" />
 
-                    <div className="overflow-y-auto" style={{ height: 'calc(100vh - 110px)' }}>
+          <div
+            className="overflow-y-auto"
+            style={{ height: "calc(100vh - 110px)" }}
+          >
                         <div className="max-w-[90%] mx-auto pr-3">
                             {/* Team Name */}
                             <div className="mt-6 space-y-2">
@@ -372,7 +432,7 @@ const ProjectTeams = () => {
                                     <Select
                                         label="Team Lead*"
                                         name="teamLead"
-                                        value={selectedLead || ''}
+                    value={selectedLead || ""}
                                         onChange={(e) => setSelectedLead(e.target.value as number)}
                                         displayEmpty
                                         sx={fieldStyles}
@@ -380,13 +440,11 @@ const ProjectTeams = () => {
                                         <MenuItem value="">
                                             <em>Select Team Lead</em>
                                         </MenuItem>
-                                        {
-                                            users.map((user: any) => (
+                    {users.map((user: any) => (
                                                 <MenuItem key={user.id} value={user.id}>
                                                     {user.full_name}
                                                 </MenuItem>
-                                            ))
-                                        }
+                    ))}
                                     </Select>
                                 </FormControl>
                             </div>
@@ -397,7 +455,11 @@ const ProjectTeams = () => {
                                     label="Team Members*"
                                     options={users
                                         .filter((user: any) => user.id !== selectedLead)
-                                        .map((user: any) => ({ value: user.id, label: user.full_name, id: user.id }))}
+                    .map((user: any) => ({
+                      value: user.id,
+                      label: user.full_name,
+                      id: user.id,
+                    }))}
                                     value={selectedMembers}
                                     onChange={handleMultiSelectChange}
                                     placeholder="Select Team Members"
@@ -418,15 +480,46 @@ const ProjectTeams = () => {
                                     onClick={handleSubmit}
                                     disabled={submitting}
                                 >
-                                    {isEditMode ? 'Update' : 'Save'}
+                  {isEditMode ? "Update" : "Save"}
                                 </Button>
                             </div>
                         </div>
                     </div>
                 </DialogContent>
             </Dialog>
-        </div>
-    )
-}
 
-export default ProjectTeams
+      {/* Delete confirmation */}
+      <AlertDialog
+        open={deleteId !== null}
+        onOpenChange={(open) => {
+          if (!open && !isDeleting) setDeleteId(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Team</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this team? This action cannot be
+              undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-brand hover:bg-brand-hover text-white"
+              disabled={isDeleting}
+              onClick={(e) => {
+                e.preventDefault();
+                confirmDelete();
+              }}
+            >
+              {isDeleting ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+};
+
+export default ProjectTeams;

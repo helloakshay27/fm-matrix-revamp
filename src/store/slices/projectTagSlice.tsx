@@ -127,6 +127,14 @@ const projectTagSlice = createSlice({
                 state.loading = false;
                 state.error = action.payload as string;
             })
+            .addCase(updateProjectsTags.fulfilled, (state, action) => {
+                const { id, data } = action.meta.arg;
+                const sent = data?.company_tag ?? data ?? {};
+                const returned = action.payload && typeof action.payload === 'object' ? action.payload : {};
+                state.projectTags = state.projectTags.map(tag =>
+                    tag.id === id ? { ...tag, ...sent, ...returned } : tag
+                );
+            })
             .addCase(deleteProjectsTags.fulfilled, (state, action) => {
                 state.projectTags = state.projectTags.filter(tag => tag.id !== action.payload);
             });
