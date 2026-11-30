@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TableCell, TableFooter, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,12 +10,16 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, X } from 'lucide-react';
 import { API_CONFIG, getAuthHeader } from '@/config/apiConfig';
+import { EnhancedTable } from '@/components/enhanced-table/EnhancedTable';
+import { ColumnConfig } from '@/hooks/useEnhancedTable';
 
 // Asset Status Update modal (repair from breakdown, and Cost on Owner Cost) — labels above
 // controls, white rounded fields, Cancel (white) + Submit (ink) bottom-right.
 const modalLabelClass = "block mb-2 text-[13px] font-semibold text-[rgba(26,26,24,0.68)]";
 const modalFieldClass =
   "h-[52px] w-full rounded-[14px] border border-[rgba(26,26,24,0.12)] bg-white px-4 text-[14px] font-medium text-[#1A1A18] placeholder:text-[rgba(26,26,24,0.38)] shadow-none focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus:border-[#1A1A18] [&>span]:text-left";
+const modalSelectTriggerClass =
+  `${modalFieldClass} data-[placeholder]:text-[rgba(26,26,24,0.38)]`;
 const modalTextareaClass =
   "min-h-[104px] w-full rounded-[14px] border border-[rgba(26,26,24,0.12)] bg-white px-4 py-3 text-[14px] font-medium text-[#1A1A18] placeholder:text-[rgba(26,26,24,0.38)] shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:border-[#1A1A18]";
 const modalPrefixClass =
@@ -48,6 +52,17 @@ interface OwnershipCost {
   warranty_type?: string;
   payment_status?: string;
 }
+
+const ownerCostColumns: ColumnConfig[] = [
+  { key: 'serialNumber', label: 'Sr. No.', width: 85, sortable: false, draggable: false, hideable: false },
+  { key: 'date', label: 'Date', width: 110, sortable: false, draggable: false, hideable: false },
+  { key: 'status', label: 'Repaired', width: 110, sortable: false, draggable: false, hideable: false },
+  { key: 'cost', label: 'Cost', width: 100, sortable: false, draggable: false, hideable: false },
+  { key: 'warranty', label: 'Warranty', width: 120, sortable: false, draggable: false, hideable: false },
+  { key: 'warrantyType', label: 'Warranty Type', width: 150, sortable: false, draggable: false, hideable: false },
+  { key: 'paymentStatus', label: 'Payment Status', width: 160, sortable: false, draggable: false, hideable: false },
+  { key: 'assetName', label: 'Asset Name', width: 220, sortable: false, draggable: false, hideable: false },
+];
 
 export const OwnerCostTab: React.FC<OwnerCostTabProps> = ({ asset, refreshAssetData }) => {
   const [isInUse, setIsInUse] = useState(!(asset?.breakdown ?? true));
@@ -252,9 +267,11 @@ export const OwnerCostTab: React.FC<OwnerCostTabProps> = ({ asset, refreshAssetD
     );
   };
 
-  const thClass =
-    "h-12 px-4 text-[11px] font-semibold uppercase tracking-wider text-[rgba(26,26,24,0.68)]";
   const tdClass = "px-4 py-4 text-[13px] text-[#1A1A18]";
+  const ownerCostRows = (asset?.ownership_costs ?? []).map((item, index) => ({
+    ...item,
+    serialNumber: index + 1,
+  }));
 
   return (
     <div className="space-y-6">
@@ -284,57 +301,56 @@ export const OwnerCostTab: React.FC<OwnerCostTabProps> = ({ asset, refreshAssetD
         </div>
 
         {/* Table */}
-        <div className="rounded-2xl border border-[rgba(26,26,24,0.12)] overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-[#F5F4F0] hover:bg-[#F5F4F0] border-b border-[rgba(26,26,24,0.08)]">
-                <TableHead className={thClass}>Sr. No.</TableHead>
-                <TableHead className={thClass}>Date</TableHead>
-                <TableHead className={thClass}>Repaired</TableHead>
-                <TableHead className={`${thClass} text-right`}>Cost</TableHead>
-                <TableHead className={thClass}>Warranty</TableHead>
-                <TableHead className={thClass}>Warranty Type</TableHead>
-                <TableHead className={thClass}>Payment Status</TableHead>
-                <TableHead className={thClass}>Asset Name</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {asset?.ownership_costs && asset.ownership_costs.length > 0 ? (
-                asset.ownership_costs.map((item, index) => (
-                  <TableRow key={item.id} className="border-b border-[rgba(26,26,24,0.08)] hover:bg-transparent">
-                    <TableCell className={tdClass}>{index + 1}</TableCell>
-                    <TableCell className={`${tdClass} tabular-nums`}>{item.date}</TableCell>
-                    <TableCell className={`${tdClass} capitalize`}>{item.status}</TableCell>
-                    <TableCell className={`${tdClass} text-right tabular-nums`}>{currencySymbol}{item.cost}</TableCell>
-                    <TableCell className={tdClass}>
-                      {item.warranty_in_month ? `${item.warranty_in_month} ${Number(item.warranty_in_month) === 1 ? "month" : "months"}` : "-"}
-                    </TableCell>
-                    <TableCell className={`${tdClass} capitalize`}>
-                      {(item.warranty_type || "N/A").replace(/_/g, " ")}
-                    </TableCell>
-                    <TableCell className={tdClass}>{payPill(item.payment_status)}</TableCell>
-                    <TableCell className={tdClass}>{asset.name || "N/A"}</TableCell>
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={8} className="text-center py-8 text-[13px] text-[rgba(26,26,24,0.48)]">
-                    No owner cost logged yet
-                  </TableCell>
-                </TableRow>
-              )}
-              <TableRow className="bg-[#F5F4F0] hover:bg-[#F5F4F0] border-0">
+        <EnhancedTable
+          data={ownerCostRows}
+          columns={ownerCostColumns}
+          storageKey="asset-owner-cost-table"
+          renderCell={(item, columnKey) => {
+            switch (columnKey) {
+              case 'serialNumber':
+                return item.serialNumber;
+              case 'date':
+                return <span className="tabular-nums">{item.date}</span>;
+              case 'status':
+                return <span className="capitalize">{item.status}</span>;
+              case 'cost':
+                return <span className="tabular-nums">{currencySymbol}{item.cost}</span>;
+              case 'warranty':
+                return item.warranty_in_month
+                  ? `${item.warranty_in_month} ${Number(item.warranty_in_month) === 1 ? 'month' : 'months'}`
+                  : '-';
+              case 'warrantyType':
+                return <span className="capitalize">{(item.warranty_type || 'N/A').replace(/_/g, ' ')}</span>;
+              case 'paymentStatus':
+                return payPill(item.payment_status);
+              case 'assetName':
+                return asset.name || 'N/A';
+              default:
+                return '-';
+            }
+          }}
+          emptyMessage="No owner cost logged yet"
+          enableSearch={false}
+          enableExport={false}
+          pagination={false}
+          hideTableSearch
+          hideTableExport
+          hideColumnsButton
+          className="[&_th]:h-12 [&_th]:px-4 [&_th]:text-[11px] [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wider [&_td]:px-4 [&_td]:py-4 [&_td]:text-[13px] [&_td]:text-[#1A1A18] [&_th:nth-child(4)]:text-right [&_td:nth-child(4)]:text-right"
+          footerContent={
+            <TableFooter>
+              <TableRow className="border-0 bg-[#F5F4F0] hover:bg-[#F5F4F0]">
                 <TableCell className={`${tdClass} font-semibold`}>Total</TableCell>
                 <TableCell className={tdClass}></TableCell>
                 <TableCell className={tdClass}></TableCell>
-                <TableCell className={`${tdClass} font-semibold text-right tabular-nums`}>
+                <TableCell className={`${tdClass} text-right tabular-nums font-semibold`}>
                   {currencySymbol}{totalCost.toLocaleString()}
                 </TableCell>
                 <TableCell colSpan={4} className={tdClass}></TableCell>
               </TableRow>
-            </TableBody>
-          </Table>
-        </div>
+            </TableFooter>
+          }
+        />
       </div>
 
       {/* Modal */}
@@ -405,7 +421,7 @@ export const OwnerCostTab: React.FC<OwnerCostTabProps> = ({ asset, refreshAssetD
               <div>
                 <Label className={modalLabelClass}>Type of Warranty</Label>
                 <Select value={formData.warrantyType} onValueChange={handleWarrantyTypeChangeModal}>
-                  <SelectTrigger className={modalFieldClass}>
+                  <SelectTrigger className={modalSelectTriggerClass}>
                     <SelectValue placeholder="Select warranty type" />
                   </SelectTrigger>
                   <SelectContent>
@@ -419,7 +435,7 @@ export const OwnerCostTab: React.FC<OwnerCostTabProps> = ({ asset, refreshAssetD
               <div>
                 <Label className={modalLabelClass}>Payment Status</Label>
                 <Select value={formData.paymentStatus} onValueChange={handlePaymentStatusChangeModal}>
-                  <SelectTrigger className={modalFieldClass}>
+                  <SelectTrigger className={modalSelectTriggerClass}>
                     <SelectValue placeholder="Select payment status" />
                   </SelectTrigger>
                   <SelectContent>
@@ -521,7 +537,7 @@ export const OwnerCostTab: React.FC<OwnerCostTabProps> = ({ asset, refreshAssetD
               <div>
                 <Label className={modalLabelClass}>Type of Warranty</Label>
                 <Select value={assetStatusFormData.warrantyType} onValueChange={handleWarrantyTypeChange}>
-                  <SelectTrigger className={modalFieldClass}>
+                  <SelectTrigger className={modalSelectTriggerClass}>
                     <SelectValue placeholder="Select warranty type" />
                   </SelectTrigger>
                   <SelectContent>
@@ -535,7 +551,7 @@ export const OwnerCostTab: React.FC<OwnerCostTabProps> = ({ asset, refreshAssetD
               <div>
                 <Label className={modalLabelClass}>Payment Status</Label>
                 <Select value={assetStatusFormData.paymentStatus} onValueChange={handlePaymentStatusChange}>
-                  <SelectTrigger className={modalFieldClass}>
+                  <SelectTrigger className={modalSelectTriggerClass}>
                     <SelectValue placeholder="Select payment status" />
                   </SelectTrigger>
                   <SelectContent>

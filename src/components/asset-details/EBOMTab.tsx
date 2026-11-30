@@ -2,6 +2,8 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
+import { EnhancedTable } from '@/components/enhanced-table/EnhancedTable';
+import type { ColumnConfig } from '@/hooks/useEnhancedTable';
 
 // Interface for each EBOM item
 interface EBOMItem {
@@ -38,29 +40,28 @@ interface EBOMTabProps {
   isMobile?: boolean;
 }
 
+const tableColumns: ColumnConfig[] = [
+  { key: 'name', label: 'Name', sortable: false, draggable: false, hideable: false },
+  { key: 'id', label: 'ID', sortable: false, draggable: false, hideable: false },
+  { key: 'inventory_type', label: 'Type', sortable: false, draggable: false, hideable: false },
+  { key: 'asset_group', label: 'Group', sortable: false, draggable: false, hideable: false },
+  { key: 'asset_sub_group', label: 'Sub Group', sortable: false, draggable: false, hideable: false },
+  { key: 'category', label: 'Category', sortable: false, draggable: false, hideable: false },
+  { key: 'criticality', label: 'Criticality', sortable: false, draggable: false, hideable: false },
+  { key: 'quantity', label: 'Quantity', sortable: false, draggable: false, hideable: false },
+  { key: 'unit', label: 'Unit', sortable: false, draggable: false, hideable: false },
+  { key: 'cost', label: 'Cost', sortable: false, draggable: false, hideable: false },
+  { key: 'hsn', label: 'SAC/HSN Code', sortable: false, draggable: false, hideable: false },
+  { key: 'min_stock_level', label: 'Min. Stock Level', sortable: false, draggable: false, hideable: false },
+  { key: 'min_order_level', label: 'Min.Order Level', sortable: false, draggable: false, hideable: false },
+  { key: 'asset_name', label: 'Asset', sortable: false, draggable: false, hideable: false },
+  { key: 'active', label: 'Status', sortable: false, draggable: false, hideable: false },
+  { key: 'expiry_date', label: 'Expiry Date', sortable: false, draggable: false, hideable: false },
+];
+
 // EBOMTab Component
 export const EBOMTab: React.FC<EBOMTabProps> = ({ asset, isMobile = false }) => {
   const navigate = useNavigate();
-
-  // Table column headers
-  const tableHeaders = [
-    'Name',
-    'ID',
-    'Type',
-    'Group',
-    'Sub Group',
-    'Category',
-    'Criticality',
-    'Quantity',
-    'Unit',
-    'Cost',
-    'SAC/HSN Code',
-    'Min. Stock Level',
-    'Min.Order Level',
-    'Asset',
-    'Status',
-    'Expiry Date',
-  ];
 
   // Add button click handler
   const handleAddClick = () => {
@@ -83,61 +84,58 @@ export const EBOMTab: React.FC<EBOMTabProps> = ({ asset, isMobile = false }) => 
         </div>
       )}
 
-      {/* EBOM Table - Styled like PPMTab */}
-      <div className="bg-white rounded-lg border overflow-x-auto">
-        <table className="w-full">
-          <thead>
-            <tr style={{ backgroundColor: '#F6F4EE' }}>
-              {tableHeaders.map((header, index) => (
-                <th
-                  key={index}
-                  className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider whitespace-nowrap"
-                  style={{ fontWeight: 600 }}
-                >
-                  {header}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {asset.ebom_details && asset.ebom_details.length > 0 ? (
-              asset.ebom_details.map((item, index) => (
-                <tr key={index} className="border-t hover:bg-gray-50">
-                  <td className="px-4 py-3 text-sm text-gray-800 font-medium">{item.name?.trim() || '-'}</td>
-                  <td className="px-4 py-3 text-sm text-gray-800">{item.id}</td>
-                  <td className="px-4 py-3 text-sm text-gray-800">{item.inventory_type}</td>
-                  <td className="px-4 py-3 text-sm text-gray-800">{item.asset_group}</td>
-                  <td className="px-4 py-3 text-sm text-gray-800">{item.asset_sub_group}</td>
-                  <td className="px-4 py-3 text-sm text-gray-800">{item.category}</td>
-                  <td className="px-4 py-3 text-sm text-gray-800">{item.criticality}</td>
-                  <td className="px-4 py-3 text-sm text-gray-800">{item.quantity}</td>
-                  <td className="px-4 py-3 text-sm text-gray-800">{item.unit}</td>
-                  <td className="px-4 py-3 text-sm text-gray-800">{/* cost can be null (or a numeric string) on some EBOM rows */}
-                    {item.cost != null && item.cost !== "" && !Number.isNaN(Number(item.cost))
-                      ? `${localStorage.getItem('currency') ?? ''}${Number(item.cost).toFixed(2)}`
-                      : '-'}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-gray-800">{item.hsn || '-'}</td>
-                  <td className="px-4 py-3 text-sm text-gray-800">{item.min_stock_level}</td>
-                  <td className="px-4 py-3 text-sm text-gray-800">{item.min_order_level || '-'}</td>
-                  <td className="px-4 py-3 text-sm text-gray-800">{item.asset_name}</td>
-                  <td className="px-4 py-3 text-sm text-gray-800">{item.active ? 'Active' : 'Inactive'}</td>
-                  <td className="px-4 py-3 text-sm text-gray-800">{item.expiry_date || '-'}</td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td
-                  colSpan={tableHeaders.length}
-                  className="px-4 py-6 text-center text-sm text-gray-500"
-                >
-                  No EBOM data available.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      <EnhancedTable
+        data={asset.ebom_details ?? []}
+        columns={tableColumns}
+        renderCell={(item, columnKey) => {
+          switch (columnKey) {
+            case 'name':
+              return item.name?.trim() || '-';
+            case 'id':
+              return item.id;
+            case 'inventory_type':
+              return item.inventory_type ?? '-';
+            case 'asset_group':
+              return item.asset_group ?? '-';
+            case 'asset_sub_group':
+              return item.asset_sub_group ?? '-';
+            case 'category':
+              return item.category ?? '-';
+            case 'criticality':
+              return item.criticality ?? '-';
+            case 'quantity':
+              return item.quantity;
+            case 'unit':
+              return item.unit ?? '-';
+            case 'cost':
+              return item.cost != null && item.cost !== '' && !Number.isNaN(Number(item.cost))
+                ? `${localStorage.getItem('currency') ?? ''}${Number(item.cost).toFixed(2)}`
+                : '-';
+            case 'hsn':
+              return item.hsn || '-';
+            case 'min_stock_level':
+              return item.min_stock_level ?? '-';
+            case 'min_order_level':
+              return item.min_order_level || '-';
+            case 'asset_name':
+              return item.asset_name ?? '-';
+            case 'active':
+              return item.active ? 'Active' : 'Inactive';
+            case 'expiry_date':
+              return item.expiry_date || '-';
+            default:
+              return '-';
+          }
+        }}
+        storageKey="asset-ebom-table"
+        emptyMessage="No EBOM data available."
+        enableSearch={false}
+        enableExport={false}
+        pagination={false}
+        hideTableSearch
+        hideTableExport
+        hideColumnsButton
+      />
     </div>
   );
 };

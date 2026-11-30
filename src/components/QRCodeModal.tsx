@@ -1,7 +1,7 @@
 import React from 'react';
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Download } from 'lucide-react';
+import { Download, X } from 'lucide-react';
 
 interface QRCodeModalProps {
   isOpen: boolean;
@@ -9,6 +9,9 @@ interface QRCodeModalProps {
   qrCode: string;
   serviceName?: string;
   site?: string;
+  title?: string;
+  assetId?: string | number;
+  assetNumber?: string;
   handleDownloadQR?: () => void;
 }
 
@@ -18,6 +21,9 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
   qrCode,
   serviceName,
   site,
+  title = "QR Code",
+  assetId,
+  assetNumber,
   handleDownloadQR,
 }) => {
   const handleDownload = async () => {
@@ -51,42 +57,67 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        className="max-w-md"
-        style={{ backgroundColor: '#F6F4EE8F' }}
+        className="w-[calc(100%-2rem)] max-w-[660px] rounded-[24px] border border-[rgba(26,26,24,0.12)] !bg-white p-8 shadow-[0_8px_40px_rgba(26,26,24,0.16)]"
+        overlayClassName="bg-black/30 backdrop-blur-[2px]"
       >
-        <div className="flex flex-col items-center space-y-4 p-4">
-          {/* QR Code Display */}
-          <div className="w-48 h-48 bg-white border-2 border-gray-200 flex items-center justify-center">
+        <div className="flex flex-col gap-5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-semibold text-[#1A1A18]">{title}</h2>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close QR code dialog"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#888780] transition-colors hover:bg-[#F5F4F0] hover:text-[#1A1A18]"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="flex min-h-[276px] w-full items-center justify-center rounded-2xl border border-[rgba(26,26,24,0.09)] bg-white p-4">
             {qrCode ? (
               <img
                 src={qrCode}
-                alt={`${serviceName} QR Code`}
-                className="w-44 h-44 object-contain p-2"
+                alt={`${serviceName || title} QR Code`}
+                className="h-[230px] w-[230px] object-contain"
               />
             ) : (
               <p className="text-sm text-gray-500">QR code not available</p>
             )}
           </div>
 
-          {/* QR Meta Info */}
-          <div className="text-center text-sm text-gray-700">
-            <div className="font-semibold">{serviceName}</div>
-            <div>{site}</div>
+          <div className="space-y-1 text-center">
+            <div className="text-sm font-semibold text-[#1A1A18]">{serviceName}</div>
+            {assetId !== undefined ? (
+              <div className="text-xs text-[#888780]">
+                Asset ID {assetId}{assetNumber ? ` · ${assetNumber}` : ""}
+              </div>
+            ) : site ? (
+              <div className="text-xs text-[#888780]">{site}</div>
+            ) : null}
           </div>
 
-          {/* Download Button */}
-          {qrCode && (
+          <div className="flex justify-end gap-3">
             <Button
-              onClick={handleDownloadQR || handleDownload}
+              type="button"
               variant="outline"
-              className="flex items-center gap-2 border-[#BF213E] text-[#BF213E] hover:bg-[#BF213E] hover:text-white"
+              onClick={onClose}
+              className="h-11 rounded-[10px] border-[rgba(26,26,24,0.12)] px-5 text-sm font-semibold text-[#1A1A18] hover:bg-[#F7F6F2]"
             >
-              <Download className="w-4 h-4" />
-              Download
+              Close
             </Button>
-          )}
+            {qrCode && (
+              <Button
+                type="button"
+                onClick={handleDownloadQR || handleDownload}
+                className="h-11 gap-2 rounded-[10px] bg-[#1A1A18] px-5 text-sm font-semibold text-white hover:bg-[#12100E]"
+              >
+                <Download className="h-4 w-4" />
+                Download
+              </Button>
+            )}
+          </div>
         </div>
       </DialogContent>
     </Dialog>

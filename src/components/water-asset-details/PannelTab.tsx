@@ -77,7 +77,7 @@ export const SelectionPanel: React.FC<SelectionPanelProps> = ({
     >
       <div className="flex h-[105px] w-full items-center pr-2 sm:pr-6">
         <div className="flex min-w-0 items-center gap-2 self-stretch sm:flex-shrink-0 sm:gap-3">
-          <div className="text-[#C72030] bg-[#C4B89D] rounded-l-lg w-[44px] flex-shrink-0 flex items-center justify-center text-xs font-bold self-stretch">
+          <div className="text-[#C72030] bg-[#F6F4EE] rounded-l-lg w-[44px] flex-shrink-0 flex items-center justify-center text-xs font-bold self-stretch">
             A
           </div>
           <div className="flex min-w-0 flex-col justify-center px-2 py-2 sm:px-3">

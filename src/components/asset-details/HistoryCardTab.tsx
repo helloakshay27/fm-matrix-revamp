@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { FileText } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import axios from 'axios';
 import { API_CONFIG, getAuthHeader } from '@/config/apiConfig';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { EnhancedTable } from '@/components/enhanced-table/EnhancedTable';
+import type { ColumnConfig } from '@/hooks/useEnhancedTable';
 
 // Recessed-strip tab trigger: muted text at rest, raised white segment when active.
 const historyTabTriggerClass =
-  'rounded-[9px] px-4 py-2 text-[13px] font-semibold text-[rgba(26,26,24,0.68)] shadow-none transition-colors hover:text-[#1A1A18] data-[state=active]:bg-white data-[state=active]:text-[#1A1A18] data-[state=active]:shadow-[0_1px_3px_rgba(26,26,24,0.08)]';
+  'rounded-[9px] px-3 py-1 text-[13px] font-semibold text-[#888780] shadow-none transition-colors hover:text-[#1A1A18] data-[state=active]:bg-white data-[state=active]:text-[#1A1A18] data-[state=active]:shadow-[0_1px_3px_rgba(26,26,24,0.08)]';
 
 // Standard tinted status pills — same tone mapping as the other status pills
 // (danger / warning / info / success), low-saturation fill with matching text.
@@ -18,6 +19,25 @@ const SEVERITY_PILL_CLASS: Record<string, string> = {
   Medium: 'bg-[rgba(107,155,204,0.15)] text-[#3F6E9E]',
   Low: 'bg-[rgba(121,140,94,0.15)] text-[#56683F]',
 };
+
+const historyColumns: ColumnConfig[] = [
+  { key: 'date', label: 'Date', sortable: false, draggable: false, hideable: false },
+  { key: 'type', label: 'Type of Activity', sortable: false, draggable: false, hideable: false },
+  { key: 'description', label: 'Description', sortable: false, draggable: false, hideable: false },
+  { key: 'performedBy', label: 'Performed By', sortable: false, draggable: false, hideable: false },
+];
+
+const breakdownColumns: ColumnConfig[] = [
+  { key: 'date', label: 'Breakdown Date', sortable: false, draggable: false, hideable: false },
+  { key: 'submitted_by', label: 'Reported By', sortable: false, draggable: false, hideable: false },
+  { key: 'reason', label: 'Failure Reason', sortable: false, draggable: false, hideable: false },
+  { key: 'type', label: 'Type', sortable: false, draggable: false, hideable: false },
+  { key: 'severity', label: 'Severity Level', sortable: false, draggable: false, hideable: false },
+  { key: 'expected_repair_duration', label: 'Target Restoration Date', sortable: false, draggable: false, hideable: false },
+  { key: 'in_use_date', label: 'Actual Restoration Date', sortable: false, draggable: false, hideable: false },
+  { key: 'duration', label: 'Duration', sortable: false, draggable: false, hideable: false },
+  { key: 'marked_in_use_by', label: 'Restored By', sortable: false, draggable: false, hideable: false },
+];
 
 interface HistoryCardTabProps {
   asset: Asset;
@@ -174,7 +194,8 @@ export const HistoryCardTab: React.FC<HistoryCardTabProps> = ({ asset, assetId }
   ];
 
   // Map API data for history table
-  const mappedHistoryTable = activityHistory.map((entry) => ({
+  const mappedHistoryTable = activityHistory.map((entry, index) => ({
+    id: `history-${index}`,
     date: entry.created_at,
     type: entry.action,
     description: entry.details && entry.details.length > 0
@@ -190,67 +211,53 @@ export const HistoryCardTab: React.FC<HistoryCardTabProps> = ({ asset, assetId }
           <CardTitle className="text-base font-semibold text-[#1A1A1A]">Basic Asset Info</CardTitle>
         </CardHeader>
         <CardContent className="pt-0">
-          <div className="bg-white rounded-lg border border-[#D5DbDB] overflow-hidden">
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader className="w-full text-center">
-                  <TableRow>
-                    <TableHead className="font-medium text-center">Label</TableHead>
-                    <TableHead className="font-medium text-center">Value</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {basicAssetInfo.map((item, index) => (
-                    <TableRow key={index}>
-                      <TableCell className="p-4 text-center font-medium text-gray-700">{item.label}</TableCell>
-                      <TableCell className="p-4 text-center text-gray-900">{item.value}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+          <div className="grid grid-cols-1 gap-x-6 gap-y-[18px] sm:grid-cols-2 lg:grid-cols-3">
+            {basicAssetInfo.map((item) => (
+              <div key={item.label} className="min-w-0">
+                <div className="mb-1 text-[11px] font-medium text-[rgba(26,26,24,0.48)]">
+                  {item.label}
+                </div>
+                <div className="break-words text-[13.5px] font-medium text-[#1A1A18]">
+                  {item.value}
+                </div>
+              </div>
+            ))}
           </div>
         </CardContent>
       </Card>
 
       {/* History Table */}
       <Card>
-        <CardHeader>
+        <CardHeader className="pb-4">
           <CardTitle className="text-base font-semibold text-[#1A1A1A]">History</CardTitle>
         </CardHeader>
         <CardContent className="pt-0">
-          <div className="bg-white rounded-lg border overflow-hidden">
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="font-medium">Date</TableHead>
-                    <TableHead className="font-medium">Type of Activity</TableHead>
-                    <TableHead className="font-medium">Description</TableHead>
-                    <TableHead className="font-medium">Performed By</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {mappedHistoryTable.length > 0 ? (
-                    mappedHistoryTable.map((row, idx) => (
-                      <TableRow key={idx}>
-                        <TableCell>{row.date}</TableCell>
-                        <TableCell>{row.type}</TableCell>
-                        <TableCell>
-                          <div dangerouslySetInnerHTML={{ __html: row.description }} />
-                        </TableCell>
-                        <TableCell>{row.performedBy}</TableCell>
-                      </TableRow>
-                    ))
-                  ) : (
-                    <TableRow>
-                      <TableCell colSpan={4} className="text-center py-4 text-gray-400">No history available.</TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          </div>
+          <EnhancedTable
+            data={mappedHistoryTable}
+            columns={historyColumns}
+            className="!min-w-[1500px]"
+            renderCell={(row, columnKey) =>
+              columnKey === 'description' ? (
+                <div dangerouslySetInnerHTML={{ __html: row.description }} />
+              ) : columnKey === 'date' ? (
+                row.date
+              ) : columnKey === 'type' ? (
+                row.type
+              ) : columnKey === 'performedBy' ? (
+                row.performedBy
+              ) : (
+                '-'
+              )
+            }
+            storageKey="asset-history-table"
+            emptyMessage="No history available."
+            enableSearch={false}
+            enableExport={false}
+            pagination={false}
+            hideTableSearch
+            hideTableExport
+            hideColumnsButton
+          />
         </CardContent>
       </Card>
 
@@ -261,67 +268,65 @@ export const HistoryCardTab: React.FC<HistoryCardTabProps> = ({ asset, assetId }
             <CardTitle className="text-base font-semibold text-[#1A1A1A]">Asset Breakdown History</CardTitle>
           </CardHeader>
           <CardContent className="pt-0">
-            <div className="bg-white rounded-lg border overflow-hidden">
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="font-medium">Breakdown Date</TableHead>
-                      <TableHead className="font-medium">Reported By</TableHead>
-
-                      <TableHead className="font-medium">Failure Reason</TableHead>
-                      <TableHead className="font-medium">Type</TableHead>
-                      <TableHead className="font-medium">Severity Level</TableHead>
-                      <TableHead className="font-medium">Target Restoration Date</TableHead>
-                      <TableHead className="font-medium">Actual Restoration Date</TableHead>
-                      <TableHead className="font-medium">Duration</TableHead>
-                      <TableHead className="font-medium">Restored By</TableHead>
-
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {breakdownHistories.map((breakdown, idx) => (
-                      <TableRow key={idx}>
-                        <TableCell className="text-sm">
-                          {breakdown.date ? new Date(breakdown.date).toLocaleString() : '-'}
-                        </TableCell>
-                        <TableCell className="text-sm">{breakdown.submitted_by || '-'}</TableCell>
-
-                        <TableCell className="text-sm">{breakdown.reason || '-'}</TableCell>
-                        
-                        <TableCell className="text-sm">{breakdown.type || '-'}</TableCell>
-                        <TableCell>
-                          {breakdown.severity ? (
-                            <span
-                              className={`inline-flex items-center rounded-full px-[10px] py-[3px] text-[11px] font-medium ${
-                                SEVERITY_PILL_CLASS[breakdown.severity] ?? SEVERITY_PILL_CLASS.Low
-                              }`}
-                            >
-                              {breakdown.severity}
-                            </span>
-                          ) : (
-                            '-'
-                          )}
-                        </TableCell>
-                        <TableCell className="text-sm">{breakdown.expected_repair_duration || '-'}</TableCell>
-                        <TableCell className="text-sm">
-                          {breakdown.in_use_date ? new Date(breakdown.in_use_date).toLocaleString() : 'Not restored'}
-                        </TableCell>
-                        <TableCell className="text-sm font-medium">
-                          <span className={breakdown.in_use_date ? 'text-[#56683F]' : 'text-[#8A6420]'}>
-                            {calcDuration(breakdown.date, breakdown.in_use_date)}
-                          </span>
-                          {!breakdown.in_use_date && breakdown.date && (
-                            <span className="block text-xs text-gray-400 font-normal">ongoing</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-sm">{breakdown.marked_in_use_by || '-'}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </div>
+            <EnhancedTable
+              data={breakdownHistories}
+              columns={breakdownColumns}
+              renderCell={(breakdown, columnKey) => {
+                switch (columnKey) {
+                  case 'date':
+                    return breakdown.date
+                      ? new Date(breakdown.date).toLocaleString()
+                      : '-';
+                  case 'submitted_by':
+                    return breakdown.submitted_by || '-';
+                  case 'reason':
+                    return breakdown.reason || '-';
+                  case 'type':
+                    return breakdown.type || '-';
+                  case 'severity':
+                    return breakdown.severity ? (
+                      <span
+                        className={`inline-flex items-center rounded-full px-[10px] py-[3px] text-[11px] font-medium ${
+                          SEVERITY_PILL_CLASS[breakdown.severity] ?? SEVERITY_PILL_CLASS.Low
+                        }`}
+                      >
+                        {breakdown.severity}
+                      </span>
+                    ) : (
+                      '-'
+                    );
+                  case 'expected_repair_duration':
+                    return breakdown.expected_repair_duration || '-';
+                  case 'in_use_date':
+                    return breakdown.in_use_date
+                      ? new Date(breakdown.in_use_date).toLocaleString()
+                      : 'Not restored';
+                  case 'duration':
+                    return (
+                      <div className="text-sm font-medium">
+                        <span className={breakdown.in_use_date ? 'text-[#56683F]' : 'text-[#8A6420]'}>
+                          {calcDuration(breakdown.date, breakdown.in_use_date)}
+                        </span>
+                        {!breakdown.in_use_date && breakdown.date && (
+                          <span className="block text-xs font-normal text-gray-400">ongoing</span>
+                        )}
+                      </div>
+                    );
+                  case 'marked_in_use_by':
+                    return breakdown.marked_in_use_by || '-';
+                  default:
+                    return '-';
+                }
+              }}
+              storageKey="asset-breakdown-history-table"
+              emptyMessage="No breakdown history available."
+              enableSearch={false}
+              enableExport={false}
+              pagination={false}
+              hideTableSearch
+              hideTableExport
+              hideColumnsButton
+            />
           </CardContent>
         </Card>
       )}
@@ -374,13 +379,13 @@ export const HistoryCardTab: React.FC<HistoryCardTabProps> = ({ asset, assetId }
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2 mb-6">
-        <span className="w-9 h-9 rounded-[10px] bg-[#F5F4F0] flex items-center justify-center shrink-0">
+        <span className="w-9 h-9 rounded-[10px] bg-[#F6F4EE] flex items-center justify-center shrink-0">
           <FileText className="w-[18px] h-[18px] text-[rgba(26,26,24,0.68)]" />
         </span>
         <h2 className="text-lg font-semibold uppercase text-[#1A1A1A]">History In Details</h2>
       </div>
 
-      <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+      <div>
         {/* <div className="flex border-b border-gray-200">
           <button
             onClick={() => setActiveTab('history-details')}
@@ -407,8 +412,8 @@ export const HistoryCardTab: React.FC<HistoryCardTabProps> = ({ asset, assetId }
           onValueChange={(value) => setActiveTab(value as 'history-details' | 'logs')}
           className="w-full"
         >
-          <div className="px-4 sm:px-6 pt-4 sm:pt-6">
-            <TabsList className="inline-flex h-auto gap-1 rounded-[12px] border border-[rgba(26,26,24,0.06)] bg-[#F5F4F0] p-1">
+          <div>
+            <TabsList className="inline-flex h-auto gap-1 rounded-[12px] border border-[rgba(26,26,24,0.06)] bg-[#F0F0F0] p-1">
               <TabsTrigger value="history-details" className={historyTabTriggerClass}>
                 History Details
               </TabsTrigger>
@@ -418,10 +423,10 @@ export const HistoryCardTab: React.FC<HistoryCardTabProps> = ({ asset, assetId }
             </TabsList>
           </div>
 
-          <TabsContent value="history-details" className="mt-0 p-4 sm:p-6">
+          <TabsContent value="history-details" className="mt-0 pt-8">
             {renderHistoryDetails()}
           </TabsContent>
-          <TabsContent value="logs" className="mt-0 p-4 sm:p-6">
+          <TabsContent value="logs" className="mt-0 pt-8">
             {renderLogs()}
           </TabsContent>
         </Tabs>

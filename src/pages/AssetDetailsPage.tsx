@@ -440,6 +440,9 @@ export const AssetDetailsPage = () => {
         qrCode={assetData.qr_url}
         serviceName={assetData.name}
         site={assetData.building?.name || "NA"}
+        title="Asset QR"
+        assetId={assetData.id}
+        assetNumber={assetData.asset_number || assetData.asset_code}
         handleDownloadQR={handlePrintQRCode}
       />
 

@@ -346,7 +346,7 @@ export const AssetSelectionPanel: React.FC<AssetSelectionPanelProps> = ({
     >
       <div className="flex items-center justify-between w-full h-full pr-6">
         <div className="flex items-center gap-2">
-          <div className="text-[#C72030] bg-[#C4B89D] rounded-lg w-[44px] h-[105px] flex items-center justify-center text-xs font-bold">
+          <div className="text-[#C72030] bg-[#F6F4EE] rounded-lg w-[44px] h-[105px] flex items-center justify-center text-xs font-bold">
             {selectedCount}
           </div>
           <div className="flex flex-col justify-center px-3 py-2 flex-1">
