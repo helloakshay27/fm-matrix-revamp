@@ -2,14 +2,6 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -31,10 +23,21 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { Settings } from "lucide-react";
+import { EnhancedTable } from "@/components/enhanced-table/EnhancedTable";
+import type { ColumnConfig } from "@/hooks/useEnhancedTable";
 
 // Month / year pickers in the Actual Cost Calculator: white, hairline border, 14px radius.
 const calendarSelectTriggerClass =
-  "h-[52px] w-full rounded-[14px] border border-[rgba(26,26,24,0.12)] bg-white px-5 text-[15px] font-medium text-[#1A1A18] shadow-none focus:ring-0 focus:ring-offset-0";
+  "h-[52px] w-full rounded-[14px] border border-[rgba(26,26,24,0.12)] bg-white px-5 text-[13.5px] font-medium text-[#1A1A18] shadow-none focus:ring-0 focus:ring-offset-0";
+
+const depreciationColumns: ColumnConfig[] = [
+  { key: "year", label: "Year", width: 100, sortable: false, draggable: false, hideable: false },
+  { key: "bookValueStart", label: "Book Value (Beginning)", width: 220, sortable: false, draggable: false, hideable: false },
+  { key: "depreciation", label: "Depreciation", width: 200, sortable: false, draggable: false, hideable: false },
+  { key: "date", label: "Date", width: 180, sortable: false, draggable: false, hideable: false },
+  { key: "bookValueEnd", label: "Book Value (End)", width: 220, sortable: false, draggable: false, hideable: false },
+];
+
 interface DepreciationTab {
   asset: Asset;
   assetId?: string | number;
@@ -265,8 +268,8 @@ export const DepreciationTab: React.FC<DepreciationTab> = ({
       {/* Depreciation Rule */}
       <Card className="w-full">
         <CardHeader className="pb-4 lg:pb-6">
-          <CardTitle className="flex items-center gap-2 text-[#1A1A1A] text-lg lg:text-xl">
-            <div className="w-12  h-12  rounded-full flex items-center justify-center bg-[#E5E0D3] text-white text-xs">
+          <CardTitle className="flex items-center gap-2 text-[#1A1A1A] text-sm">
+            <div className="w-12  h-12  rounded-full flex items-center justify-center bg-[#F2EEE9] text-white text-xs">
               <Settings className="w-6 h-6 text-[#C72030]" />
             </div>
             <span>DEPRECIATION RULE</span>
@@ -274,11 +277,11 @@ export const DepreciationTab: React.FC<DepreciationTab> = ({
         </CardHeader>
         <CardContent className="pt-0">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
-            <div className="space-y-2">
-              <label className="text-sm text-gray-500 font-medium">
+            <div className="space-y-1">
+              <label className="text-[11px] text-[rgba(26,26,24,0.48)] font-medium">
                 Method Name
               </label>
-              <div className="font-semibold text-base lg:text-lg">
+              <div className="text-[13.5px] font-medium">
                 {asset.depreciation_method
                   ? asset.depreciation_method
                       .replace("_", " ")
@@ -286,19 +289,19 @@ export const DepreciationTab: React.FC<DepreciationTab> = ({
                   : "-"}
               </div>
             </div>
-            <div className="space-y-2">
-              <label className="text-sm text-gray-500 font-medium">
+            <div className="space-y-1">
+              <label className="text-[11px] text-[rgba(26,26,24,0.48)] font-medium">
                 Useful Life
               </label>
-              <div className="font-semibold text-base lg:text-lg">
+              <div className="text-[13.5px] font-medium">
                 {asset.useful_life ? `${asset.useful_life} Years` : "-"}
               </div>
             </div>
-            <div className="space-y-2">
-              <label className="text-sm text-gray-500 font-medium">
+            <div className="space-y-1">
+              <label className="text-[11px] text-[rgba(26,26,24,0.48)] font-medium">
                 Salvage Value
               </label>
-              <div className="font-semibold text-base lg:text-lg">
+              <div className="text-[13.5px] font-medium">
                 {asset.salvage_value !== undefined &&
                 asset.salvage_value !== null
                   ? `${localStorage.getItem(
@@ -307,11 +310,11 @@ export const DepreciationTab: React.FC<DepreciationTab> = ({
                   : "-"}
               </div>
             </div>
-            <div className="space-y-2">
-              <label className="text-sm text-gray-500 font-medium">
+            <div className="space-y-1">
+              <label className="text-[11px] text-[rgba(26,26,24,0.48)] font-medium">
                 Depreciation Rate
               </label>
-              <div className="font-semibold text-base lg:text-lg">
+              <div className="text-[13.5px] font-medium">
                 {asset.depreciation_rate !== undefined &&
                 asset.depreciation_rate !== null
                   ? `${asset.depreciation_rate}%`
@@ -322,84 +325,60 @@ export const DepreciationTab: React.FC<DepreciationTab> = ({
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 lg:gap-8">
+      <div className="grid grid-cols-1 xl:grid-cols-5 gap-5">
         {/* Depreciation Table */}
-        <div className="xl:col-span-2 w-full">
-          <Card className="h-full">
+        <div className="xl:col-span-3 w-full min-w-0">
+          <Card className="h-full min-w-0">
             <CardHeader className="pb-4 lg:pb-6">
-              <CardTitle className="flex items-center gap-2 text-[#1A1A1A] text-lg lg:text-xl">
-                <div className="w-12  h-12  rounded-full flex items-center justify-center bg-[#E5E0D3] text-white text-xs">
+              <CardTitle className="flex items-center gap-2 text-[#1A1A1A] text-sm">
+                <div className="w-12  h-12  rounded-full flex items-center justify-center bg-[#F2EEE9] text-white text-xs">
                   <Settings className="w-6 h-6 text-[#C72030]" />
                 </div>
                 <span>DEPRECIATION TABLE</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-0">
-              <div className="w-full overflow-x-auto">
-                <div className="min-w-[640px] lg:min-w-0">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="text-sm font-semibold">
-                          Year
-                        </TableHead>
-                        <TableHead className="text-sm font-semibold">
-                          Book Value
-                          <div className="text-xs text-gray-500 font-normal">
-                            (Beginning)
-                          </div>
-                        </TableHead>
-                        <TableHead className="text-sm font-semibold">
-                          Depreciation
-                        </TableHead>
-                        <TableHead className="text-sm font-semibold">
-                          Date
-                        </TableHead>
-                        <TableHead className="text-sm font-semibold">
-                          Book Value
-                          <div className="text-xs text-gray-500 font-normal">
-                            (End)
-                          </div>
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {depreciationData.map((row) => (
-                        <TableRow key={row.year}>
-                          <TableCell className="text-sm font-medium">
-                            {row.year}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {localStorage.getItem("currency")}
-                            {row.bookValueStart.toLocaleString()}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {localStorage.getItem("currency")}
-                            {row.depreciation.toLocaleString()}
-                          </TableCell>
-                          <TableCell className="text-sm">{row.date}</TableCell>
-                          <TableCell className="text-sm">
-                            {localStorage.getItem("currency")}
-                            {row.bookValueEnd.toLocaleString()}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              </div>
+              <EnhancedTable
+                data={depreciationData}
+                columns={depreciationColumns}
+                renderCell={(row, columnKey) => {
+                  switch (columnKey) {
+                    case "year":
+                      return <span className="font-medium">{row.year}</span>;
+                    case "bookValueStart":
+                      return `${localStorage.getItem("currency") ?? ""}${row.bookValueStart.toLocaleString()}`;
+                    case "depreciation":
+                      return `${localStorage.getItem("currency") ?? ""}${row.depreciation.toLocaleString()}`;
+                    case "date":
+                      return row.date;
+                    case "bookValueEnd":
+                      return `${localStorage.getItem("currency") ?? ""}${row.bookValueEnd.toLocaleString()}`;
+                    default:
+                      return "-";
+                  }
+                }}
+                storageKey="asset-depreciation-table"
+                emptyMessage="No depreciation data available."
+                enableSearch={false}
+                enableExport={false}
+                pagination={false}
+                hideTableSearch
+                hideTableExport
+                hideColumnsButton
+                className="[&_th]:text-[10.5px] [&_th]:font-bold [&_th]:tracking-[.09em] [&_th]:uppercase [&_td]:text-[12.5px]"
+              />
             </CardContent>
           </Card>
         </div>
 
         {/* Actual Cost Calculator */}
-        <div className="w-full">
+        <div className="xl:col-span-2 w-full min-w-0">
           <Card className="h-full rounded-[20px] border border-[rgba(26,26,24,0.09)] bg-white shadow-none">
             <CardHeader className="p-6 sm:p-7 pb-0 sm:pb-0 space-y-1">
-              <CardTitle className="text-[18px] font-semibold text-[#1A1A18]">
+              <CardTitle className="text-[14px] font-semibold text-[#1A1A18]">
                 Actual Cost Calculator
               </CardTitle>
-              <p className="text-[14px] text-[rgba(26,26,24,0.48)]">
+              <p className="text-[12px] text-[rgba(26,26,24,0.48)]">
                 Projected value of this asset on the date you pick
               </p>
             </CardHeader>
@@ -457,7 +436,7 @@ export const DepreciationTab: React.FC<DepreciationTab> = ({
                   {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
                     <div
                       key={day}
-                      className="py-2 text-[13px] font-semibold text-[rgba(26,26,24,0.48)]"
+                      className="py-2 text-[10.5px] font-semibold text-[rgba(26,26,24,0.48)]"
                     >
                       {day}
                     </div>
@@ -480,7 +459,7 @@ export const DepreciationTab: React.FC<DepreciationTab> = ({
                             disabled={!dayObj.isCurrentMonth}
                             onClick={() => setSelectedDay(dayObj.day)}
                             aria-pressed={isSelected}
-                            className={`relative flex h-11 w-full max-w-[56px] items-center justify-center rounded-[10px] text-[15px] transition-colors disabled:cursor-default ${
+                            className={`relative flex h-11 w-full max-w-[56px] items-center justify-center rounded-[10px] text-[12px] transition-colors disabled:cursor-default ${
                               isSelected
                                 ? "border-[1.5px] border-[#1A1A18] bg-[#F1EEE7] font-bold text-[#1A1A18]"
                                 : !dayObj.isCurrentMonth
@@ -504,8 +483,8 @@ export const DepreciationTab: React.FC<DepreciationTab> = ({
 
               {/* Result */}
               <div className="flex items-end justify-between gap-4 border-t border-[rgba(26,26,24,0.12)] pt-5">
-                <span className="text-[14px] text-[rgba(26,26,24,0.48)]">Actual cost</span>
-                <span className="text-[28px] sm:text-[32px] font-bold leading-none text-[#1A1A18]">
+                <span className="text-[11px] text-[rgba(26,26,24,0.48)]">Actual cost</span>
+                <span className="text-[24px] font-semibold leading-none text-[#1A1A18]">
                   {localStorage.getItem("currency")}{" "}
                   {actualCost.toLocaleString(undefined, {
                     minimumFractionDigits: 2,
@@ -521,12 +500,12 @@ export const DepreciationTab: React.FC<DepreciationTab> = ({
       {/* Book Value Graph */}
       <Card className="w-full overflow-hidden">
         <CardHeader className="pb-4 lg:pb-6">
-          <CardTitle className="flex items-center gap-2 text-[#1A1A1A] text-lg lg:text-xl">
-            <div className="w-12  h-12  rounded-full flex items-center justify-center bg-[#E5E0D3] text-white text-xs">
+          <CardTitle className="flex items-center gap-2 text-[#1A1A1A] text-sm">
+            <div className="w-12  h-12  rounded-full flex items-center justify-center bg-[#F2EEE9] text-white text-xs">
               <Settings className="w-6 h-6 text-[#C72030]" />
             </div>
             <span>BOOK VALUE GRAPH</span>
-            <span className="text-sm lg:text-base font-normal text-gray-600">
+            <span className="text-xs font-normal text-gray-600">
               (YEARLY STATS)
             </span>
           </CardTitle>

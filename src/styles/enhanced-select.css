@@ -50,6 +50,10 @@
   text-overflow: ellipsis !important;
 }
 
+.enhancedTable tfoot td {
+  background-color: #F5F4F0 !important;
+}
+
 /* Tablet - 640px and up */
 @media (min-width: 640px) {
   .enhancedTable th {

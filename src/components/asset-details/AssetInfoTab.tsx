@@ -9,7 +9,6 @@ import {
   User,
   FileText,
   CheckCircle,
-  Box,
   Clock,
   UserIcon,
   X,
@@ -114,6 +113,18 @@ interface AssetInfoTabProps {
   assetId?: string | number;
   showEnable?: boolean;
 }
+
+const AssetInfoField: React.FC<{ label: string; value: React.ReactNode }> = ({
+  label,
+  value,
+}) => (
+  <div className="flex min-w-0 flex-col gap-1">
+    <span className="text-[11px] text-gray-500">{label}</span>
+    <span className="break-words text-[13.5px] font-medium leading-5 text-black">
+      {value}
+    </span>
+  </div>
+);
 
 const renderExtraFieldsGrouped = (
   asset: Asset & { extra_fields_grouped?: ExtraFieldsGrouped }
@@ -369,12 +380,11 @@ export const AssetInfoTab: React.FC<AssetInfoTabProps> = ({
               <DetailCard
                 icon={<Settings className="w-[18px] h-[18px] text-gray-500" />}
                 title="Asset Details"
+                titleClassName="text-[14px]"
               >
                 <div className="space-y-8">
                   {/* Asset Details */}
-                  <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
-                    {/* Left Section - Asset Info */}
-                    <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-y-6 gap-x-8">
+                  <div className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-2 lg:grid-cols-3">
                       {/* Asset No - Hidden for Furniture & Fixtures */}
                       {/* {![
                         "Furniture & Fixtures",
@@ -383,15 +393,10 @@ export const AssetInfoTab: React.FC<AssetInfoTabProps> = ({
                         "Machinery & Equipment",
                         "Tools & Instruments"
                       ].includes(asset.asset_type_category) && ( */}
-                      <div className="flex items-start">
-                        <span className="w-28 text-gray-500 text-sm">
-                          Asset No
-                        </span>
-                        <span className="mx-2 text-gray-500">:</span>
-                        <span className="font-semibold text-black">
-                          {asset.asset_number || "-"}
-                        </span>
-                      </div>
+                      <AssetInfoField
+                        label="Asset No"
+                        value={asset.asset_number || "-"}
+                      />
                       {/* )} */}
 
                       {/* Series No - Hidden for Furniture & Fixtures */}
@@ -402,168 +407,91 @@ export const AssetInfoTab: React.FC<AssetInfoTabProps> = ({
                         "Machinery & Equipment",
                         "Tools & Instruments"
                       ].includes(asset.asset_type_category) && ( */}
-                      <div className="flex items-start">
-                        <span className="w-28 text-gray-500 text-sm">
-                          Serial No
-                        </span>
-                        <span className="mx-2 text-gray-500">:</span>
-                        <span className="font-semibold text-black">
-                          {asset.serial_number || "-"}
-                        </span>
-                      </div>
+                      <AssetInfoField
+                        label="Serial No"
+                        value={asset.serial_number || "-"}
+                      />
                       {/* )} */}
 
                       {/* Group */}
-                      <div className="flex items-start">
-                        <span className="w-28 text-gray-500 text-sm">
-                          Group
-                        </span>
-                        <span className="mx-2 text-gray-500">:</span>
-                        <span className="font-semibold text-black">
-                          {asset.group || "-"}
-                        </span>
-                      </div>
+                      <AssetInfoField label="Group" value={asset.group || "-"} />
 
                       {/* Model No */}
-                      <div className="flex items-start">
-                        <span className="w-28 text-gray-500 text-sm">
-                          Model No
-                        </span>
-                        <span className="mx-2 text-gray-500">:</span>
-                        <span className="font-semibold text-black">
-                          {asset.model_number || "-"}
-                        </span>
-                      </div>
+                      <AssetInfoField
+                        label="Model No"
+                        value={asset.model_number || "-"}
+                      />
 
                       {/* Sub Group */}
-                      <div className="flex items-start">
-                        <span className="w-28 text-gray-500 text-sm">
-                          Sub Group
-                        </span>
-                        <span className="mx-2 text-gray-500">:</span>
-                        <span className="font-semibold text-black">
-                          {asset.sub_group || "-"}
-                        </span>
-                      </div>
+                      <AssetInfoField
+                        label="Sub Group"
+                        value={asset.sub_group || "-"}
+                      />
 
                       {/* Manufacturer */}
-                      <div className="flex items-start">
-                        <span className="w-28 text-gray-500 text-sm">
-                          Manufacturer
-                        </span>
-                        <span className="mx-2 text-gray-500">:</span>
-                        <span className="font-semibold text-black">
-                          {asset.manufacturer || "-"}
-                        </span>
-                      </div>
+                      <AssetInfoField
+                        label="Manufacturer"
+                        value={asset.manufacturer || "-"}
+                      />
 
                       {/* Allocation Based On */}
-                      <div className="flex items-start">
-                        <span className="w-28 text-gray-500 text-sm">
-                          Allocation Based On
-                        </span>
-                        <span className="mx-2 text-gray-500">:</span>
-                        <span className="font-semibold text-black">
-                          {asset.allocation_type || "-"}
-                        </span>
-                      </div>
+                      <AssetInfoField
+                        label="Allocation Based On"
+                        value={asset.allocation_type || "-"}
+                      />
 
                       {/* Commissioning Date */}
-                      <div className="flex items-start">
-                        <span className="w-28 text-gray-500 text-sm">
-                          Commissioning Date
-                        </span>
-                        <span className="mx-2 text-gray-500">:</span>
-                        <span className="font-semibold text-black">
-                          {asset.commisioning_date || "-"}
-                        </span>
-                      </div>
+                      <AssetInfoField
+                        label="Commissioning Date"
+                        value={asset.commisioning_date || "-"}
+                      />
 
                       {/* Department */}
-                      <div className="flex items-start">
-                        <span className="w-28 text-gray-500 text-sm">
-                          Department/User
-                        </span>
-                        <span className="mx-2 text-gray-500">:</span>
-                        <span className="font-semibold text-black">
-                          {Array.isArray(asset.allocated_to)
+                      <AssetInfoField
+                        label="Department/User"
+                        value={
+                          Array.isArray(asset.allocated_to)
                             ? asset.allocated_to.join(", ")
-                            : asset.allocated_to || "-"}
-                        </span>
-                      </div>
+                            : asset.allocated_to || "-"
+                        }
+                      />
 
                       {/* Equipment Id */}
-                      <div className="flex items-start">
-                        <span className="w-28 text-gray-500 text-sm">
-                          Equipment Id
-                        </span>
-                        <span className="mx-2 text-gray-500">:</span>
-                        <span className="font-semibold text-black">
-                          {asset.equipment_id || "-"}
-                        </span>
-                      </div>
+                      <AssetInfoField
+                        label="Equipment Id"
+                        value={asset.equipment_id || "-"}
+                      />
 
                       {/* Meter Type */}
-                      <div className="flex items-start">
-                        <span className="w-28 text-gray-500 text-sm">
-                          Meter Type
-                        </span>
-                        <span className="mx-2 text-gray-500">:</span>
-                        <span className="font-semibold text-black">
-                          {asset.meter_type || "-"}
-                        </span>
-                      </div>
+                      <AssetInfoField
+                        label="Meter Type"
+                        value={asset.meter_type || "-"}
+                      />
 
                       {/* Asset Details Extra Fields */}
                       {asset.extra_fields_grouped?.["Asset Details"]?.map(
                         (field, idx) => (
-                          <div key={idx} className="flex items-start">
-                            <span className="w-28 text-gray-500 text-sm">
-                              {field.field_name
-                                .replace(/_/g, " ")
-                                .replace(/^./, (str) => str.toUpperCase())}
-                            </span>
-                            <span className="mx-2 text-gray-500">:</span>
-                            <span className="font-semibold text-black">
-                              {field.field_value || "-"}
-                            </span>
-                          </div>
+                          <AssetInfoField
+                            key={idx}
+                            label={field.field_name
+                              .replace(/_/g, " ")
+                              .replace(/^./, (str) => str.toUpperCase())}
+                            value={field.field_value || "-"}
+                          />
                         )
                       )}
-                    </div>
 
-                    {/* Right Section - Image */}
-                    <div className="lg:col-span-1 flex justify-end">
-                      <div className="w-64 h-48 border border-gray-300 rounded-lg bg-white flex items-center justify-center overflow-hidden relative">
-                        {asset.asset_image?.document || asset.image_url ? (
-                          <img
-                            src={asset.asset_image?.document || asset.image_url}
-                            alt={
-                              asset.asset_image?.document_name || "Asset Image"
-                            }
-                            className="max-w-full max-h-full object-contain rounded-lg"
-                            onError={(e) => {
-                              e.currentTarget.style.display = "none";
-                              const fallback = e.currentTarget
-                                .nextElementSibling as HTMLElement;
-                              if (fallback) fallback.style.display = "flex";
-                            }}
-                          />
-                        ) : null}
-
-                        {/* Fallback when image is not available */}
-                        <div
-                          className={`absolute inset-0 ${
-                            asset.asset_image?.document || asset.image_url
-                              ? "hidden"
-                              : "flex"
-                          } flex-col items-center justify-center text-gray-400 text-sm`}
-                        >
-                          <Box className="w-12 h-12 mb-2" />
-                          <span>No Image Available</span>
+                      {(asset.asset_image?.document || asset.image_url) && (
+                        <div className="flex items-start lg:col-start-1">
+                          <div className="relative flex h-48 w-full max-w-64 items-center justify-center overflow-hidden rounded-lg border border-gray-300 bg-white">
+                            <img
+                              src={asset.asset_image?.document || asset.image_url}
+                              alt={asset.asset_image?.document_name || "Asset Image"}
+                              className="max-h-full max-w-full rounded-lg object-contain"
+                            />
+                          </div>
                         </div>
-                      </div>
-                    </div>
+                      )}
                   </div>
 
                   {asset.it_asset && (
@@ -962,80 +890,62 @@ export const AssetInfoTab: React.FC<AssetInfoTabProps> = ({
                 icon={<CreditCard className="w-[18px] h-[18px] text-gray-500" />}
                 title="Purchase Details"
               >
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-y-6 gap-x-8 text-sm text-gray-800">
-                  <div className="flex">
-                    <span className="text-gray-500 w-32">Purchase Cost</span>
-                    <span className="mx-2 text-gray-500">:</span>
-                    <span className="font-medium">
-                      {localStorage.getItem("currency")}{" "}
-                      {asset.purchase_cost?.toLocaleString() || "-"}
-                    </span>
-                  </div>
+                <div className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+                  <AssetInfoField
+                    label="Purchase Cost"
+                    value={
+                      <>
+                        {localStorage.getItem("currency")}{" "}
+                        {asset.purchase_cost?.toLocaleString() || "-"}
+                      </>
+                    }
+                  />
 
-                  <div className="flex">
-                    <span className="text-gray-500 w-32">
-                      Current Book Value
-                    </span>
-                    <span className="mx-2 text-gray-500">:</span>
-                    <span className="font-medium">
-                      {localStorage.getItem("currency")}{" "}
-                      {asset.current_book_value?.toLocaleString() || "-"} (
-                      {asset.depreciation_method || "-"})
-                    </span>
-                  </div>
+                  <AssetInfoField
+                    label="Current Book Value"
+                    value={
+                      <>
+                        {localStorage.getItem("currency")}{" "}
+                        {asset.current_book_value?.toLocaleString() || "-"} (
+                        {asset.depreciation_method || "-"})
+                      </>
+                    }
+                  />
 
-                  <div className="flex">
-                    <span className="text-gray-500 w-32">Purchase Date</span>
-                    <span className="mx-2 text-gray-500">:</span>
-                    <span className="font-medium">
-                      {asset.purchased_on || "-"}
-                    </span>
-                  </div>
+                  <AssetInfoField
+                    label="Purchase Date"
+                    value={asset.purchased_on || "-"}
+                  />
 
-                  <div className="flex">
-                    <span className="text-gray-500 w-32">Under Warranty</span>
-                    <span className="mx-2 text-gray-500">:</span>
-                    <span className="font-medium">
-                      {asset.warranty ? "Yes" : "No"}
-                    </span>
-                  </div>
+                  <AssetInfoField
+                    label="Under Warranty"
+                    value={asset.warranty ? "Yes" : "No"}
+                  />
 
-                  <div className="flex">
-                    <span className="text-gray-500 w-32">
-                      Warranty Period
-                    </span>
-                    <span className="mx-2 text-gray-500">:</span>
-                    <span className="font-medium">
-                      {asset.warranty_period
+                  <AssetInfoField
+                    label="Warranty Period"
+                    value={
+                      asset.warranty_period
                         ? `${asset.warranty_period} Month(s)`
-                        : "-"}
-                    </span>
-                  </div>
+                        : "-"
+                    }
+                  />
 
-                  <div className="flex">
-                    <span className="text-gray-500 w-32">
-                      Warranty Expiry
-                    </span>
-                    <span className="mx-2 text-gray-500">:</span>
-                    <span className="font-medium">
-                      {asset.warranty_expiry || "-"}
-                    </span>
-                  </div>
+                  <AssetInfoField
+                    label="Warranty Expiry"
+                    value={asset.warranty_expiry || "-"}
+                  />
 
                   {/* Purchase Details Extra Fields */}
                   {asset.extra_fields_grouped?.["Purchase Details"]?.map(
                     (field, idx) => (
-                      <div key={idx} className="flex">
-                        <span className="text-gray-500 w-32">
-                          {field.field_name
-                            .replace(/_/g, " ")
-                            .replace(/^./, (str) => str.toUpperCase())}
-                        </span>
-                        <span className="mx-2 text-gray-500">:</span>
-                        <span className="font-medium">
-                          {field.field_value || "-"}
-                        </span>
-                      </div>
+                      <AssetInfoField
+                        key={idx}
+                        label={field.field_name
+                          .replace(/_/g, " ")
+                          .replace(/^./, (str) => str.toUpperCase())}
+                        value={field.field_value || "-"}
+                      />
                     )
                   )}
                 </div>

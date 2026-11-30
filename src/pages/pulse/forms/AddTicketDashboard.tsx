@@ -1319,35 +1319,34 @@ export const AddTicketDashboard = () => {
                   },
                 }}
               />
-            </div>
-
-            {/* User Selection Dropdown for behalf of others */}
-            {onBehalfOf !== 'self' && (
-              <FormControl
-                fullWidth
-                variant="outlined"
-                required
-              >
-                <InputLabel shrink>Select User</InputLabel>
-                <MuiSelect
-                  value={selectedUser}
-                  onChange={(e) => handleUserSelection(e.target.value)}
-                  label="Select User"
-                  notched
-                  displayEmpty
-                  disabled={loadingUsers}
+              {/* User Selection Dropdown for behalf of others */}
+              {onBehalfOf !== 'self' && (
+                <FormControl
+                  fullWidth
+                  variant="outlined"
+                  required
                 >
-                  <MenuItem value="">
-                    {loadingUsers ? "Loading users..." : "Select User"}
-                  </MenuItem>
-                  {getUsersForDropdown().map(user => (
-                    <MenuItem key={user.id} value={user.id}>
-                      {user.name}
+                  <InputLabel shrink>Select User</InputLabel>
+                  <MuiSelect
+                    value={selectedUser}
+                    onChange={(e) => handleUserSelection(e.target.value)}
+                    label="Select User"
+                    notched
+                    displayEmpty
+                    disabled={loadingUsers}
+                  >
+                    <MenuItem value="">
+                      {loadingUsers ? "Loading users..." : "Select User"}
                     </MenuItem>
-                  ))}
-                </MuiSelect>
-              </FormControl>
-            )}
+                    {getUsersForDropdown().map(user => (
+                      <MenuItem key={user.id} value={user.id}>
+                        {user.name}
+                      </MenuItem>
+                    ))}
+                  </MuiSelect>
+                </FormControl>
+              )}
+            </div>
           
 </PulseFormSection>
 
@@ -1418,9 +1417,9 @@ export const AddTicketDashboard = () => {
                   <label htmlFor="flagged" className="text-sm font-medium">Is Flagged</label>
                 </div> */}
 
-            {/* Customer Name Dropdown - Only for org_id 63 */}
-            {orgId === 63 && (
-              <div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Customer Name Dropdown - Only for org_id 63 */}
+              {orgId === 63 && (
                 <FormControl
                   fullWidth
                   variant="outlined"
@@ -1442,12 +1441,8 @@ export const AddTicketDashboard = () => {
                     ))}
                   </MuiSelect>
                 </FormControl>
-              </div>
-            )}
+              )}
 
-            {/* Form fields in exact layout as per image */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              {/* Row 1: Category Type, Sub Category Type, Assigned To, Mode */}
               <FormControl
                 fullWidth
                 variant="outlined"

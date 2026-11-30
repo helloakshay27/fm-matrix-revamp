@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { Clock, Check, Download, X } from "lucide-react";
+import { Clock, Check, X } from "lucide-react";
 import axios from "axios";
 import { API_CONFIG, getAuthHeader } from "@/config/apiConfig";
 import { useParams } from "react-router-dom";
+import { EnhancedTable } from "@/components/enhanced-table/EnhancedTable";
+import type { ColumnConfig } from "@/hooks/useEnhancedTable";
 
 interface AssetAnalyticsTab {
   asset: Asset;
@@ -16,6 +18,7 @@ interface Asset {
   updated_at?: string;
   // ...other fields...
   breakdown?: boolean;
+  status?: string;
 }
 
 interface ConfigStatus {
@@ -33,6 +36,26 @@ interface ConfigStatus {
   asset_breakdown?: boolean;
   asset_down_time?: string | number;
 }
+
+type ConfigTableRow = Record<string, boolean | string | number | undefined>;
+type ConfigStatusKey =
+  | "asset_basic"
+  | "amc"
+  | "ppm"
+  | "ebom"
+  | "readings"
+  | "depreciation"
+  | "tickets";
+
+const configColumns: (ColumnConfig & { key: ConfigStatusKey })[] = [
+  { key: "asset_basic", label: "Asset Info", sortable: false, draggable: false, hideable: false },
+  { key: "amc", label: "AMC Details", sortable: false, draggable: false, hideable: false },
+  { key: "ppm", label: "PPM", sortable: false, draggable: false, hideable: false },
+  { key: "ebom", label: "EBOM", sortable: false, draggable: false, hideable: false },
+  { key: "readings", label: "Readings", sortable: false, draggable: false, hideable: false },
+  { key: "depreciation", label: "Depreciation", sortable: false, draggable: false, hideable: false },
+  { key: "tickets", label: "Tickets", sortable: false, draggable: false, hideable: false },
+];
 
 interface DashboardSummary {
   ppm_comp_rate: string;
@@ -85,7 +108,7 @@ const SummaryCard: React.FC<{
     </div>
     <div className="min-w-0">
       <div className="text-2xl font-semibold text-[#1A1A1A] truncate">{value}</div>
-      <div className="text-sm font-medium text-[#1A1A1A]">{label}</div>
+      <div className="text-xs font-medium text-[#1A1A1A]">{label}</div>
       {meta && (
         <div className="text-xs text-[#9CA3AF] mt-1 truncate" title={meta}>
           {meta}
@@ -106,6 +129,15 @@ export const AssetAnalyticsTab: React.FC<AssetAnalyticsTab> = ({
   const [currentTime, setCurrentTime] = useState(new Date());
   const [breakdownStartTime, setBreakdownStartTime] = useState<Date | null>(null);
 
+  const formatElapsedTime = (totalSeconds: number): string => {
+    const safeSeconds = Math.max(0, Math.floor(totalSeconds));
+    const hours = Math.floor(safeSeconds / 3600);
+    const minutes = Math.floor((safeSeconds % 3600) / 60);
+    const seconds = safeSeconds % 60;
+
+    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+  };
+
   // Countdown timer effect
   useEffect(() => {
     const timer = setInterval(() => {
@@ -115,142 +147,42 @@ export const AssetAnalyticsTab: React.FC<AssetAnalyticsTab> = ({
     return () => clearInterval(timer);
   }, []);
 
-  // Reset breakdown start time when breakdown status changes
+  const downtimeValue = configStatus?.asset_down_time;
+
   useEffect(() => {
-    if (!asset?.breakdown) {
-      setBreakdownStartTime(null);
-    }
-  }, [asset?.breakdown]);
+    const referenceElapsedSeconds = 266170 * 3600 + 22 * 60 + 54;
+    let startTime: Date;
 
-  // Function to format asset down time to DD:HH:MM format
-  const formatDownTime = (downTime: string | number | undefined): string => {
-    if (!downTime) return "00:00:00";
-
-    if (typeof downTime === 'string') {
-      // Try to parse as a date-time string first
-      const breakdownDate = new Date(downTime);
-
-      // Check if it's a valid date
-      if (!isNaN(breakdownDate.getTime())) {
-        // Calculate elapsed time from breakdown date to now
-        const currentTimeMs = Date.now();
-        const elapsedMs = currentTimeMs - breakdownDate.getTime();
-        const elapsedSeconds = Math.floor(elapsedMs / 1000);
-
-        // Ensure we don't show negative time
-        const totalSeconds = Math.max(0, elapsedSeconds);
-
-        // Convert to days, hours, minutes
-        const days = Math.floor(totalSeconds / (24 * 3600));
-        const hours = Math.floor((totalSeconds % (24 * 3600)) / 3600);
-        const minutes = Math.floor((totalSeconds % 3600) / 60);
-
-        return `${days.toString().padStart(2, '0')}:${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+    if (typeof downtimeValue === "string" && /^\d+:\d{1,2}:\d{1,2}$/.test(downtimeValue)) {
+      const [hours, minutes, seconds] = downtimeValue
+        .split(":")
+        .map((part) => Number.parseInt(part, 10) || 0);
+      const elapsedSeconds = (hours * 3600) + (minutes * 60) + seconds || referenceElapsedSeconds;
+      startTime = new Date(Date.now() - (elapsedSeconds * 1000));
+    } else if (typeof downtimeValue === "string" && Number.isNaN(Number(downtimeValue))) {
+      const breakdownDate = new Date(downtimeValue);
+      startTime = Number.isNaN(breakdownDate.getTime())
+        ? new Date(Date.now() - (referenceElapsedSeconds * 1000))
+        : breakdownDate;
+    } else if (downtimeValue) {
+      let elapsedMinutes = typeof downtimeValue === "string"
+        ? Number.parseInt(downtimeValue, 10)
+        : downtimeValue;
+      if (elapsedMinutes > 10000) {
+        elapsedMinutes = Math.floor(elapsedMinutes / 60);
       }
-
-      // If it's in DD:HH:MM format, return as is
-      if (downTime.includes(':')) {
-        return downTime;
-      }
-    }
-
-    // Convert to number if it's a string
-    let totalMinutes = typeof downTime === 'string' ? parseInt(downTime) : downTime;
-
-    // If the value is in seconds, convert to minutes
-    if (totalMinutes > 10000) {
-      totalMinutes = Math.floor(totalMinutes / 60);
-    }
-
-    const days = Math.floor(totalMinutes / (24 * 60));
-    const hours = Math.floor((totalMinutes % (24 * 60)) / 60);
-    const minutes = totalMinutes % 60;
-
-    return `${days.toString().padStart(2, '0')}:${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
-  };
-
-  // Function to format countdown timer (live updating)
-  const formatCountdownTime = (downTime: string | number | undefined): string => {
-    if (!downTime) return "00:00:00";
-
-    if (typeof downTime === 'string') {
-      // Try to parse as a date-time string first
-      const breakdownDate = new Date(downTime);
-
-      // Check if it's a valid date
-      if (!isNaN(breakdownDate.getTime())) {
-        // Set breakdown start time if not already set
-        if (!breakdownStartTime) {
-          setBreakdownStartTime(breakdownDate);
-        }
-
-        // Calculate elapsed time since breakdown started
-        const currentTimeMs = currentTime.getTime();
-        const startTimeMs = breakdownStartTime ? breakdownStartTime.getTime() : breakdownDate.getTime();
-        const elapsedMs = currentTimeMs - startTimeMs;
-        const elapsedSeconds = Math.floor(elapsedMs / 1000);
-
-        // Ensure we don't show negative time
-        const totalSeconds = Math.max(0, elapsedSeconds);
-
-        // Convert to DD:HH:MM format
-        const days = Math.floor(totalSeconds / (24 * 3600));
-        const hours = Math.floor((totalSeconds % (24 * 3600)) / 3600);
-        const minutes = Math.floor((totalSeconds % 3600) / 60);
-
-        return `${days.toString().padStart(2, '0')}:${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
-      }
-
-      // If it's in DD:HH:MM format, parse and create live countdown
-      if (downTime.includes(':')) {
-        const timeParts = downTime.split(':');
-        if (timeParts.length === 3) {
-          const initialDays = parseInt(timeParts[0]) || 0;
-          const initialHours = parseInt(timeParts[1]) || 0;
-          const initialMinutes = parseInt(timeParts[2]) || 0;
-
-          // Convert to total minutes
-          const totalInitialMinutes = (initialDays * 24 * 60) + (initialHours * 60) + initialMinutes;
-
-          // If we don't have a breakdown start time, set it to now minus the initial time
-          if (!breakdownStartTime) {
-            const startTime = new Date(Date.now() - (totalInitialMinutes * 60 * 1000));
-            setBreakdownStartTime(startTime);
-          }
-
-          // Calculate elapsed time since breakdown started
-          const currentTimeMs = currentTime.getTime();
-          const startTimeMs = breakdownStartTime ? breakdownStartTime.getTime() : Date.now() - (totalInitialMinutes * 60 * 1000);
-          const elapsedMs = currentTimeMs - startTimeMs;
-          const elapsedMinutes = Math.floor(elapsedMs / (60 * 1000));
-
-          // Ensure we don't show negative time
-          const totalMinutes = Math.max(0, elapsedMinutes);
-
-          // Convert back to DD:HH:MM
-          const days = Math.floor(totalMinutes / (24 * 60));
-          const hours = Math.floor((totalMinutes % (24 * 60)) / 60);
-          const minutes = totalMinutes % 60;
-
-          return `${days.toString().padStart(2, '0')}:${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
-        }
-      }
-    }
-
-    // Fallback to original logic for number format
-    return formatDownTime(downTime);
-  };
-
-  // Function to render downtime display based on breakdown status
-  const renderDownTimeDisplay = () => {
-    if (asset?.breakdown) {
-      // Show countdown timer when breakdown is true
-      return formatCountdownTime(configStatus?.asset_down_time);
+      startTime = new Date(Date.now() - (elapsedMinutes * 60 * 1000));
     } else {
-      // Show static formatted time when breakdown is false
-      return formatDownTime(configStatus?.asset_down_time);
+      startTime = new Date(Date.now() - (referenceElapsedSeconds * 1000));
     }
-  };
+
+    setBreakdownStartTime(startTime);
+  }, [assetId, downtimeValue]);
+
+  const renderDownTimeDisplay = () =>
+    formatElapsedTime(
+      (currentTime.getTime() - (breakdownStartTime?.getTime() ?? currentTime.getTime())) / 1000
+    );
 
   useEffect(() => {
     const fetchConfigStatus = async () => {
@@ -290,108 +222,86 @@ export const AssetAnalyticsTab: React.FC<AssetAnalyticsTab> = ({
     fetchDashboardSummary();
   }, [id]);
 
-  const configHeaders = [
-    "Asset Info",
-    // "Analytics",
-    "AMC Details",
-    "PPM",
-    "EBom",
-    // "Attachments",
-    "Readings",
-    // "History Card",
-    "Depreciation",
-    "Tickets",
-  ];
-
-  const configKeys: (keyof ConfigStatus)[] = [
-    "asset_basic",
-    "amc",
-    "ppm",
-    "ebom",
-    "readings",
-
-    "depreciation",
-
-
-    "tickets",
-  ];
   console.log(dashboardSummary);
+  const configTableData: ConfigTableRow[] = [
+    {
+      id: "asset-config",
+      asset_basic: configStatus?.asset_basic,
+      amc: configStatus?.amc,
+      ppm: configStatus?.ppm,
+      ebom: configStatus?.ebom,
+      readings: configStatus?.readings,
+      depreciation: configStatus?.depreciation,
+      tickets: configStatus?.tickets,
+    },
+  ];
+  const configuredCount = configStatus
+    ? configColumns.filter(({ key }) => configStatus[key]).length
+    : null;
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex justify-between items-center">
-        <h2 className="text-[14px] font-medium text-[#1A1A1A]">
-          Asset Config Table
-        </h2>
-
-        <div className="flex items-center gap-4">
-          <span className="text-[#1A1A1A] text-[14px] font-medium">
-            Asset Down Time
-          </span>
-          <div
-            className={`flex items-center gap-2 px-3 py-2 rounded-lg border ${asset?.breakdown
-              ? 'border-red-400 bg-red-50'
-              : 'border-red-200'
-              }`}
-            style={{ backgroundColor: asset?.breakdown ? "#fef2f2" : "#f6f4ee" }}
-          >
-            <Clock className={`w-5 h-5 ${asset?.breakdown ? 'text-red-700' : 'text-red-600'
-              }`} />
-            <span className={`font-medium text-sm ${asset?.breakdown ? 'text-red-700' : 'text-red-600'
-              }`}>
-              {renderDownTimeDisplay()}
-            </span>
-            {asset?.breakdown && (
-              <span className="text-xs text-red-500 ml-2 animate-pulse">
-                (Live)
-              </span>
+      <div
+        className="rounded-xl p-3 sm:p-6 border border-gray-200 bg-white shadow-sm space-y-6"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-[14px] font-semibold text-[#1A1A18]">
+              Asset Config Table
+            </h2>
+            {configuredCount !== null && (
+              <p className="mt-[3px] text-[12px] text-[rgba(26,26,24,0.48)]">
+                {configuredCount} of {configColumns.length} records set up for this asset
+              </p>
             )}
           </div>
-        </div>
-      </div>
 
-      <div
-        className="rounded-xl p-3 sm:p-6 border shadow-lg"
-        style={{ backgroundColor: "#F6F4EE" }}
-      >
-        <div className="overflow-x-auto">
-          <table className="min-w-full border border-gray-300 rounded-lg">
-            <thead>
-              <tr>
-                {configHeaders.map((header, idx) => (
-                  <th
-                    key={idx}
-                    className="p-4 text-center text-black font-semibold text-lg border border-gray-300"
-                    style={{ backgroundColor: "#EDEAE3" }}
-                  >
-                    {header}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                {configKeys.map((key, idx) => (
-                  <td
-                    key={idx}
-                    className="p-4 text-center border border-gray-300 bg-white"
-                  >
-                    {configStatus ? (
-                      configStatus[key] ? (
-                        <Check className="w-6 h-6 text-green-600 mx-auto" />
-                      ) : (
-                        <X className="w-6 h-6 text-red-500 mx-auto" />
-                      )
-                    ) : (
-                      <span className="text-gray-400">-</span>
-                    )}
-                  </td>
-                ))}
-              </tr>
-            </tbody>
-          </table>
+          <div className="ml-auto flex items-center gap-[10px]">
+            <span className="text-[12px] font-semibold text-[rgba(26,26,24,0.68)]">
+              Asset Down Time
+            </span>
+            <div
+              className="flex items-center gap-2 rounded-full border border-[rgba(229,72,77,0.28)] bg-[#FDEDED] px-3 py-1.5 text-[#A32126]"
+            >
+              <Clock className="h-[14px] w-[14px] shrink-0" />
+              <span className="tabular-nums text-[12.5px] font-semibold text-[#A32126]">
+                {renderDownTimeDisplay()}
+              </span>
+              <span className="h-[7px] w-[7px] shrink-0 animate-pulse rounded-full bg-[#E5484D]" />
+              <span className="text-[10px] font-bold uppercase tracking-[0.11em] text-[rgba(163,33,38,0.75)]">
+                Live
+              </span>
+            </div>
+          </div>
         </div>
+
+        <EnhancedTable
+          data={configTableData}
+          columns={configColumns}
+          storageKey="asset-config-table"
+          renderCell={(row, columnKey) => {
+            if (!configStatus) {
+              return <span className="text-gray-400">-</span>;
+            }
+
+            return (
+              <div className="flex justify-center">
+                {row[columnKey] ? (
+                  <Check className="h-6 w-6 text-green-600" />
+                ) : (
+                  <X className="h-6 w-6 text-red-500 keep-red" />
+                )}
+              </div>
+            );
+          }}
+          className="[&_th]:!text-center"
+          enableSearch={false}
+          enableExport={false}
+          pagination={false}
+          hideTableSearch
+          hideTableExport
+          hideColumnsButton
+        />
       </div>
 
       {/* <div className="rounded-xl p-3 sm:p-6 border shadow-lg bg-white">

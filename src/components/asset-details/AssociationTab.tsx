@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { API_CONFIG, getAuthHeader } from '@/config/apiConfig';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { X, Search } from 'lucide-react';
+import { Link2, X, Search } from 'lucide-react';
 
 interface AssetNode {
   id: number;
@@ -315,12 +315,14 @@ export const AssociationTab: React.FC<AssociationTabProps> = ({ asset, assetId }
         <div className="flex flex-col items-center">
           <div
             className={`
-              flex flex-col items-center justify-center p-4 rounded-lg cursor-pointer 
-              min-w-[180px] min-h-[80px] text-center transition-all
+              flex flex-col items-center justify-center rounded-lg px-4 py-3 cursor-pointer
+              min-w-[180px] min-h-[48px] text-center transition-all
               ${isBreakdown
-                ? 'bg-red-500 text-white shadow-red-200'
-                : 'bg-gradient-to-b from-white to-gray-50 shadow-lg hover:shadow-xl'
-              } border border-gray-200 shadow-lg
+                ? 'border-gray-200 bg-red-500 text-white shadow-lg shadow-red-200'
+                : level === 0
+                  ? 'border-[#1A1A18] bg-[#1A1A18] text-white shadow-sm'
+                  : 'border-gray-200 bg-gradient-to-b from-white to-gray-50 shadow-lg hover:shadow-xl'
+              } border
             `}
             onClick={() => openModal(node.id, node.name)}
           >
@@ -393,27 +395,36 @@ export const AssociationTab: React.FC<AssociationTabProps> = ({ asset, assetId }
   }, [assetId]);
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <h3 className="text-lg font-semibold">Asset Associations</h3>
+    <div className="rounded-2xl border border-gray-200 bg-white p-6">
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <h3 className="text-base font-semibold text-[#1A1A18]">Asset Associations</h3>
         <Button
           onClick={openModalForCurrentAsset}
           variant="outline"
-          className="h-[30px] px-3 py-0 rounded-[8px] border-[1.5px] border-[#2c2c2c] text-[#2c2c2c] text-[11.5px] font-semibold hover:bg-gray-50"
+          className="h-11 rounded-xl border-[rgba(26,26,24,0.12)] px-5 text-sm font-medium text-[rgba(26,26,24,0.68)] hover:bg-[#F5F4F0]"
         >
+          <Link2 className="mr-2 h-4 w-4 text-[#888780]" />
           Associate Asset
         </Button>
       </div>
 
-      <div className="border rounded-lg p-8 bg-white">
+      <div>
         {loading ? (
           <div className="text-center py-8">Loading association data...</div>
         ) : hierarchyData ? (
-          <div className="overflow-x-auto min-w-full">
-            <div className="min-w-[1200px] p-8">
-              <h4 className="font-medium text-gray-700 mb-8 text-center">Asset Hierarchy Flow</h4>
-              <div className="flex justify-center">
+          <div className="w-full min-w-0 overflow-x-auto">
+            <div className="w-max min-w-full px-2 pt-0 pb-4">
+              <h4 className="mb-6 text-center text-sm font-medium text-[#888780]">Asset Hierarchy Flow</h4>
+              <div className="flex flex-col items-center">
                 {renderAssetNode(hierarchyData)}
+                {!hierarchyData.children?.length && (
+                  <div className="flex flex-col items-center">
+                    <div className="h-8 w-0.5 bg-gray-300" />
+                    <div className="rounded-xl border border-dashed border-gray-200 px-5 py-3 text-sm text-gray-500">
+                      No child assets linked
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>
