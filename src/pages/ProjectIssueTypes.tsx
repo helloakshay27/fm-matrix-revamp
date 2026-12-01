@@ -215,17 +215,16 @@ const ProjectIssueTypes = () => {
 
     const deleteIssueType = async (id: number) => {
         try {
-            const response = await axios.delete(`https://${baseUrl}/issue_types/${id}.json`, {
+            // axios rejects on non-2xx, so reaching the next line means the delete succeeded (200/204)
+            await axios.delete(`https://${baseUrl}/issue_types/${id}.json`, {
                 headers: {
                     'Content-Type': 'application/json',
                     Authorization: `Bearer ${token}`,
                 },
             });
 
-            if (response.status === 200) {
-                toast.success('Issue type deleted successfully');
-                fetchIssueTypes();
-            }
+            toast.success('Issue type deleted successfully');
+            await fetchIssueTypes();
         } catch (error) {
             console.error('Error deleting issue type:', error);
             toast.error('Failed to delete issue type');
