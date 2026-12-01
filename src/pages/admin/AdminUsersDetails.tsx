@@ -19,6 +19,14 @@ import {
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
   TextField,
   CircularProgress,
   FormControl,
@@ -664,6 +672,17 @@ export const AdminUsersDetails = () => {
     user.user_company_name ||
     user.company_name ||
     getNameForId(viewCompanyId, companies);
+  const siteRows =
+    userSites.length > 0
+      ? userSites
+      : [
+          {
+            userSiteId: null,
+            siteId: user.site_id ?? null,
+            siteName: user.site_name ?? "",
+            active: null,
+          },
+        ];
 
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
@@ -750,63 +769,71 @@ export const AdminUsersDetails = () => {
             </SectionCard>
 
             <SectionCard icon={Building2} title="Organization & Company">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <ViewField
-                  label="Organization(s)"
-                  value={organizationName}
-                />
-                <ViewField
-                  label="Organization ID(s)"
-                  value={organizationIds.join(", ") || viewOrganizationId}
-                />
-                <ViewField label="Company" value={companyName} />
-                <ViewField label="Company ID" value={viewCompanyId} />
-                {!userSites.length && (
-                  <>
-                    <ViewField label="Site" value={user.site_name} />
-                    <ViewField label="Site ID" value={user.site_id} />
-                  </>
-                )}
-              </div>
-              {userSites.length > 0 && (
-                <div className="space-y-3">
-                  <h3 className="text-sm font-semibold text-gray-700">Sites</h3>
-                  {userSites.map((site, index) => (
-                    <div
-                      key={site.userSiteId ?? `${site.siteId ?? "site"}-${index}`}
-                      className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-gray-200 bg-gray-50 p-4"
-                    >
-                      <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
-                        <ViewField
-                          label="Site"
-                          value={site.siteName || (site.siteId ? `Site ${site.siteId}` : "-")}
-                        />
-                        <ViewField label="Site ID" value={site.siteId} />
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <Switch
-                          checked={site.active === true}
-                          onCheckedChange={(active) => handleToggleUserSite(site, active)}
-                          disabled={
-                            site.userSiteId === null ||
-                            updatingSiteIds.has(site.userSiteId)
-                          }
-                          aria-label={`Toggle access for ${site.siteName || `site ${site.siteId ?? ""}`}`}
-                        />
-                        <span className="text-sm font-medium text-gray-700">
-                          {site.userSiteId === null
-                            ? "User-site ID unavailable"
-                            : site.active === true
-                              ? "Active"
-                              : site.active === false
-                                ? "Inactive"
-                                : "Status unavailable"}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <Table className="min-w-[1000px] table-fixed">
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="w-[18%]">Organization(s)</TableHead>
+                    <TableHead className="w-[14%]">Organization ID(s)</TableHead>
+                    <TableHead className="w-[18%]">Company</TableHead>
+                    <TableHead className="w-[12%]">Company ID</TableHead>
+                    <TableHead className="w-[26%]">Sites</TableHead>
+                    <TableHead className="w-[12%]">Site Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {siteRows.map((site, index) => {
+                    const hasSite = Boolean(
+                      site.siteName || site.siteId !== null || site.userSiteId !== null
+                    );
+
+                    return (
+                      <TableRow
+                        key={site.userSiteId ?? `${site.siteId ?? "site"}-${index}`}
+                        className="hover:bg-transparent"
+                      >
+                        <TableCell className="whitespace-normal font-medium">
+                          {organizationName || "-"}
+                        </TableCell>
+                        <TableCell className="whitespace-normal">
+                          {organizationIds.join(", ") || viewOrganizationId || "-"}
+                        </TableCell>
+                        <TableCell className="whitespace-normal">
+                          {companyName || "-"}
+                        </TableCell>
+                        <TableCell>{viewCompanyId || "-"}</TableCell>
+                        <TableCell className="whitespace-normal">
+                          {hasSite ? (
+                            <div>
+                              <p className="font-medium text-gray-900">
+                                {site.siteName ||
+                                  (site.siteId ? `Site ${site.siteId}` : "-")}
+                              </p>
+                              <p className="mt-1 text-xs text-gray-500">
+                                Site ID: {site.siteId ?? "-"}
+                              </p>
+                            </div>
+                          ) : (
+                            "-"
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Switch
+                            checked={site.active === true}
+                            onCheckedChange={(active) =>
+                              handleToggleUserSite(site, active)
+                            }
+                            disabled={
+                              site.userSiteId === null ||
+                              updatingSiteIds.has(site.userSiteId)
+                            }
+                            aria-label={`Toggle access for ${site.siteName || `site ${site.siteId ?? ""}`}`}
+                          />
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
             </SectionCard>
 
             <SectionCard icon={Shield} title="Security & Additional">
