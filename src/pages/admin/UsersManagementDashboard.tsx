@@ -60,6 +60,9 @@ interface AdminUser {
   updated_at: string;
   company_name?: string | null;
   organization_id?: number | null;
+  organization?: { id?: number | string; name?: string } | null;
+  organizations?: Array<{ id?: number | string; name?: string }>;
+  organization_list?: string | string[];
   user_title?: string | null;
   [key: string]: any;
 }
@@ -284,8 +287,8 @@ export const UsersManagementDashboard = () => {
     }
   };
 
-  const handleViewUser = (userId: number) => {
-    navigate(`/ops-console/admin/users/edit/${userId}`);
+  const handleViewUser = (user: AdminUser) => {
+    navigate(`/ops-console/admin/users/edit/${user.id}`, { state: { user } });
   };
 
   const formatDate = (dateString: string) => {
@@ -308,11 +311,25 @@ export const UsersManagementDashboard = () => {
     return labels[userType] || userType;
   };
 
+  const getOrganizationNames = (user: AdminUser) => {
+    if (Array.isArray(user.organization_list) && user.organization_list.length > 0) {
+      return user.organization_list.join(", ");
+    }
+    if (typeof user.organization_list === "string" && user.organization_list.trim()) {
+      return user.organization_list;
+    }
+    const organizations = user.organizations
+      ?.map((organization) => organization.name)
+      .filter(Boolean)
+      .join(", ");
+    return organizations || user.organization?.name || "-";
+  };
+
   const renderRow = (user: AdminUser) => ({
     actions: (
       <div className="flex items-center gap-2">
         <button
-          onClick={() => handleViewUser(user.id)}
+          onClick={() => handleViewUser(user)}
           className="p-1.5 hover:bg-gray-100 rounded-md transition-colors"
           title="View Details"
         >
@@ -332,7 +349,7 @@ export const UsersManagementDashboard = () => {
       </a>
     ),
     mobile: user.mobile ? `+${user.country_code} ${user.mobile}` : "-",
-    user_organization_name: user.organization?.name || "-",
+    user_organization_name: getOrganizationNames(user),
     user_company_name: user.company?.name || "-",
     site_name: (
       <span
