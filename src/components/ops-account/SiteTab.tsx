@@ -219,7 +219,8 @@ export const SiteTab: React.FC<SiteTabProps> = ({
       "helloakshay27@gmail.com",
       "dev@lockated.com",
       "sumitra.patil@lockated.com",
-       "testpulse1@panchshil.com"
+      "testpulse1@panchshil.com",
+      "admin@lockated.com",
     ];
     setCanEditSite(allowedEmails.includes(userEmail));
   }, [user.email]);
@@ -750,7 +751,7 @@ export const SiteTab: React.FC<SiteTabProps> = ({
             govt_id_enabled: site.govt_id_enabled,
             visitor_host_mandatory: site.visitor_host_mandatory,
             // Optionally include all other fields from API response
-            ...site
+            ...site,
           };
           setSelectedSiteData(mappedSiteData);
           setIsEditModalOpen(true);
@@ -842,7 +843,7 @@ export const SiteTab: React.FC<SiteTabProps> = ({
             leftActions={
               <Button
                 // className="bg-primary text-primary-foreground hover:bg-primary/90"
-                 className="bg-[#C72030] hover:bg-[#A01020] text-white"
+                className="bg-[#C72030] hover:bg-[#A01020] text-white"
                 onClick={() => setIsAddModalOpen(true)}
                 disabled={!canEditSite}
               >

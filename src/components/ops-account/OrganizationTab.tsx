@@ -198,7 +198,8 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
       "dev@lockated.com",
       "atharv.karnekar@lockated.com",
       "sumitra.patil@lockated.com",
-      "testpulse1@panchshil.com"
+      "testpulse1@panchshil.com",
+      "admin@lockated.com",
     ];
     setCanEditOrganization(allowedEmails.includes(userEmail));
   };
@@ -478,10 +479,11 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
       <div className="flex items-center gap-2">
         <button
           onClick={() => org?.id && org?.active && handleView(org.id)}
-          className={`p-1 rounded ${org?.active
+          className={`p-1 rounded ${
+            org?.active
               ? "text-blue-600 hover:bg-blue-50 cursor-pointer"
               : "text-gray-400 cursor-not-allowed"
-            }`}
+          }`}
           title={org?.active ? "View" : "Inactive organization - View disabled"}
           disabled={!org?.id || !org?.active}
         >
@@ -708,27 +710,27 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
                 <Plus className="w-4 h-4 mr-2" /> Add Organization
               </Button>
             }
-          // rightActions={(
-          //   <div className="flex items-center gap-2">
-          //     <Button
-          //       variant="outline"
-          //       size="sm"
-          //       onClick={() => setIsBulkUploadOpen(true)}
-          //       disabled={!canEditOrganization}
-          //     >
-          //       <Upload className="w-4 h-4 mr-2" />
-          //       Bulk Upload
-          //     </Button>
-          //     <Button
-          //       variant="outline"
-          //       size="sm"
-          //       onClick={() => setIsExportOpen(true)}
-          //     >
-          //       <Download className="w-4 h-4 mr-2" />
-          //       Export
-          //     </Button>
-          //   </div>
-          // )}
+            // rightActions={(
+            //   <div className="flex items-center gap-2">
+            //     <Button
+            //       variant="outline"
+            //       size="sm"
+            //       onClick={() => setIsBulkUploadOpen(true)}
+            //       disabled={!canEditOrganization}
+            //     >
+            //       <Upload className="w-4 h-4 mr-2" />
+            //       Bulk Upload
+            //     </Button>
+            //     <Button
+            //       variant="outline"
+            //       size="sm"
+            //       onClick={() => setIsExportOpen(true)}
+            //     >
+            //       <Download className="w-4 h-4 mr-2" />
+            //       Export
+            //     </Button>
+            //   </div>
+            // )}
           />
 
           <TicketPagination
