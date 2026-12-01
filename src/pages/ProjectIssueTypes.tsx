@@ -4,6 +4,16 @@ import { ColumnConfig } from "@/hooks/useEnhancedTable"
 import { Edit, Plus, X, Trash2 } from "lucide-react";
 import { useState, useEffect } from "react";
 import axios from "axios";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { useDynamicPermissions } from "@/hooks/useDynamicPermissions";
 
@@ -46,6 +56,8 @@ const ProjectIssueTypes = () => {
     const [issueTypes, setIssueTypes] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [deleteId, setDeleteId] = useState<number | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     // Fetch issue types on component mount
     useEffect(() => {
@@ -189,9 +201,15 @@ const ProjectIssueTypes = () => {
     };
 
     const handleDelete = (id: number) => {
-        if (confirm('Are you sure you want to delete this issue type?')) {
-            deleteIssueType(id);
-        }
+        setDeleteId(id);
+    };
+
+    const confirmDelete = async () => {
+        if (deleteId === null) return;
+        setIsDeleting(true);
+        await deleteIssueType(deleteId);
+        setIsDeleting(false);
+        setDeleteId(null);
     };
 
     const deleteIssueType = async (id: number) => {
@@ -225,14 +243,14 @@ const ProjectIssueTypes = () => {
                     >
                         <Edit className="w-4 h-4" />
                     </Button>)}
-                {/* <Button
+                <Button
                     size="sm"
                     variant="ghost"
                     className="p-1 text-red-500 hover:text-red-700"
                     onClick={() => handleDelete(item.id)}
                 >
                     <Trash2 className="w-4 h-4" />
-                </Button> */}
+                </Button>
             </div>
         )
     };
@@ -338,6 +356,36 @@ const ProjectIssueTypes = () => {
                     </div>
                 </div>
             )}
+
+            {/* Delete confirmation */}
+            <AlertDialog
+                open={deleteId !== null}
+                onOpenChange={(open) => {
+                    if (!open && !isDeleting) setDeleteId(null);
+                }}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Delete Issue Type</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Are you sure you want to delete this issue type? This action cannot be undone.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                            className="bg-brand hover:bg-brand-hover text-white"
+                            disabled={isDeleting}
+                            onClick={(e) => {
+                                e.preventDefault();
+                                confirmDelete();
+                            }}
+                        >
+                            {isDeleting ? 'Deleting...' : 'Delete'}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     )
 }

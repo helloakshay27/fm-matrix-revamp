@@ -7,7 +7,7 @@ import {
     Typography,
 } from "@mui/material";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "./ui/button";
@@ -158,6 +158,58 @@ const EditMilestoneForm = ({ owners, handleClose, milestoneData, onUpdate }: Edi
         getMilestones()
     }, [])
 
+    // Fetch the project when the store doesn't already hold its team
+    const [fetchedProject, setFetchedProject] = useState<any>(null);
+    const projectId = project?.id ?? id;
+
+    useEffect(() => {
+        if ((project as any)?.project_team || !projectId) return;
+        const fetchProject = async () => {
+            try {
+                const response = await fetch(`https://${baseUrl}/project_managements/${projectId}.json`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                if (response.ok) setFetchedProject(await response.json());
+            } catch (error) {
+                console.log("Error fetching project:", error);
+            }
+        };
+        fetchProject();
+    }, [projectId]);
+
+    // Owners are limited to members (and lead) of the project's team
+    const projectTeam = ((project as any)?.project_team ?? fetchedProject?.project_team) as any;
+
+    const teamOwners = useMemo(() => {
+        if (!projectTeam) return [];
+        const teamUsers: any[] = [];
+        projectTeam.project_team_members?.forEach((member: any) => {
+            if (member?.user) teamUsers.push(member.user);
+        });
+        if (projectTeam.team_lead) teamUsers.push(projectTeam.team_lead);
+
+        const seen = new Set<string>();
+        const result: any[] = [];
+        teamUsers.forEach((u) => {
+            const key = String(u.id);
+            if (seen.has(key)) return;
+            seen.add(key);
+            // Prefer the entry from the owners list so labels stay consistent
+            const known = (owners || []).find((o: any) => String(o.id) === key);
+            result.push(
+                known || { ...u, full_name: u.full_name || u.name || [u.firstname, u.lastname].filter(Boolean).join(" ") }
+            );
+        });
+
+        // Keep the milestone's current owner visible even if no longer on the team
+        const currentId = milestoneData.owner_id;
+        if (currentId && !seen.has(String(currentId))) {
+            const current = (owners || []).find((o: any) => String(o.id) === String(currentId));
+            if (current) result.push(current);
+        }
+        return result;
+    }, [projectTeam, owners, milestoneData.owner_id]);
+
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData((prevData) => ({
@@ -254,7 +306,7 @@ const EditMilestoneForm = ({ owners, handleClose, milestoneData, onUpdate }: Edi
                                 <MenuItem value="">
                                     <em>Select Milestone Owner</em>
                                 </MenuItem>
-                                {owners?.map((owner) => (
+                                {teamOwners.map((owner) => (
                                     <MenuItem key={owner.id} value={owner.id}>
                                         {owner.full_name}
                                     </MenuItem>
