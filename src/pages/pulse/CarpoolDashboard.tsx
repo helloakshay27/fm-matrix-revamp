@@ -226,6 +226,25 @@ export const CarpoolDashboard = () => {
     useState<string>("Under Review");
   const itemsPerPage = 10;
 
+  // Calendar states. No date is selected on landing (all rides are shown).
+  const [calendarDates, setCalendarDates] = useState<CalendarDay[]>([]);
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState<string>("");
+  const [selectedCalendarDateForApi, setSelectedCalendarDateForApi] =
+    useState<string>("");
+  const [calendarMonth, setCalendarMonth] = useState<string>("");
+  const [calendarYear, setCalendarYear] = useState<number>(0);
+  // Month-wise rides cached per "YYYY-M" so a month is requested only once
+  const [monthWiseCache, setMonthWiseCache] = useState<
+    Record<string, MonthWiseDate[]>
+  >({});
+  const [monthWiseLoading, setMonthWiseLoading] = useState(false);
+  // Bumped to force a fresh all_rides request (e.g. "Total Rides" clicked)
+  const [allRidesRefresh, setAllRidesRefresh] = useState(0);
+  const isDateSelected = selectedCalendarDateForApi !== "";
+  // "YYYY-M" of the month being browsed via the calendar arrows ("" = not browsing)
+  const [monthViewKey, setMonthViewKey] = useState("");
+  const isMonthView = monthViewKey !== "";
+
   // API state management for all_rides
   const [apiData, setApiData] = useState<any>(null);
   const [apiLoading, setApiLoading] = useState(true);
@@ -422,6 +441,15 @@ export const CarpoolDashboard = () => {
     fetchActiveNowRides();
   }, [baseUrl, token]);
 
+  // The default / "Total Rides" table is paged by the server (page + per_page).
+  // Other ride views page client-side over their own lists, so all_rides stays
+  // on page 1 for them.
+  const isServerPagedView =
+    !isDateSelected &&
+    !isMonthView &&
+    (activeView === "" || activeView === "total");
+  const apiPage = isServerPagedView ? currentPage : 1;
+
   // Fetch all rides from API
   useEffect(() => {
     const fetchAllRides = async () => {
@@ -438,6 +466,7 @@ export const CarpoolDashboard = () => {
           `https://${baseUrl}/rides/all_rides.json`,
           {
             headers: { Authorization: `Bearer ${token}` },
+            params: { page: apiPage, per_page: itemsPerPage },
           }
         );
         setApiData(response.data);
@@ -451,7 +480,7 @@ export const CarpoolDashboard = () => {
     };
 
     fetchAllRides();
-  }, [baseUrl, token]);
+  }, [baseUrl, token, apiPage, allRidesRefresh]);
 
   // Create status cards from API data (useMemo to update when apiData, todaysRidesData, upcomingRidesData, or activeNowRidesData changes)
   const statusCards = useMemo(
@@ -480,12 +509,12 @@ export const CarpoolDashboard = () => {
         icon: Calendar,
         status: "upcoming",
       },
-      {
-        title: "Active Now",
-        count: activeNowRidesData?.rides?.length || 0,
-        icon: MapPin,
-        status: "active",
-      },
+      // {
+      //   title: "Active Now",
+      //   count: activeNowRidesData?.rides?.length || 0,
+      //   icon: MapPin,
+      //   status: "active",
+      // },
       // {
       //   title: "Active Report's",
       //   count: apiData?.active_reports || 0,
@@ -502,19 +531,12 @@ export const CarpoolDashboard = () => {
     [apiData, todaysRidesData, upcomingRidesData, activeNowRidesData]
   );
 
-  // Calendar states
-  const [calendarDates, setCalendarDates] = useState<CalendarDay[]>([]);
-  const [selectedCalendarDate, setSelectedCalendarDate] = useState<string>("");
-  const [selectedCalendarDateForApi, setSelectedCalendarDateForApi] =
-    useState<string>("");
-  const [calendarMonth, setCalendarMonth] = useState<string>("");
-  const [calendarYear, setCalendarYear] = useState<number>(0);
-  const [monthWiseRides, setMonthWiseRides] = useState<MonthWiseDate[]>([]);
   const datesContainerRef = useRef<HTMLDivElement | null>(null);
   const dateRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const fetchMonthWiseRidesData = useCallback(
     async (month: number, year: number) => {
+      setMonthWiseLoading(true);
       try {
         const token = localStorage.getItem("token");
         const baseUrl =
@@ -536,12 +558,14 @@ export const CarpoolDashboard = () => {
             },
           }
         );
-        if (response.data && response.data.dates) {
-          setMonthWiseRides(response.data.dates);
-        }
-        // console.log("Month-wise Rides:", response.data);
+        setMonthWiseCache((prev) => ({
+          ...prev,
+          [`${year}-${month}`]: response.data?.dates || [],
+        }));
       } catch (error) {
         console.error("Failed to fetch month-wise rides:", error);
+      } finally {
+        setMonthWiseLoading(false);
       }
     },
     []
@@ -550,13 +574,9 @@ export const CarpoolDashboard = () => {
   // Initialize calendar dates
   useEffect(() => {
     const today = new Date();
-    const initialDate = today.toLocaleDateString("en-GB");
-    const initialApiDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
     const initialMonth = today.toLocaleString("default", { month: "long" });
     const initialYear = today.getFullYear();
 
-    setSelectedCalendarDate(initialDate);
-    setSelectedCalendarDateForApi(initialApiDate);
     setCalendarMonth(initialMonth);
     setCalendarYear(initialYear);
 
@@ -626,42 +646,6 @@ export const CarpoolDashboard = () => {
     }
   }, [calendarMonth, calendarYear]);
 
-  // Handle date selection when month/year changes
-  useEffect(() => {
-    if (calendarDates.length === 0) return;
-
-    const monthIndex = new Date(
-      `${calendarMonth} 1, ${calendarYear}`
-    ).getMonth();
-
-    const selectedDateObj = selectedCalendarDateForApi
-      ? new Date(selectedCalendarDateForApi)
-      : null;
-    const isSelectedDateInCurrentMonth =
-      selectedDateObj &&
-      selectedDateObj.getMonth() === monthIndex &&
-      selectedDateObj.getFullYear() === calendarYear;
-
-    if (!isSelectedDateInCurrentMonth) {
-      const today = new Date();
-      const isTodayInCurrentMonth =
-        today.getMonth() === monthIndex && today.getFullYear() === calendarYear;
-
-      if (isTodayInCurrentMonth) {
-        const todayFormatted = today.toLocaleDateString("en-GB");
-        const todayApiFormat = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-        setSelectedCalendarDate(todayFormatted);
-        setSelectedCalendarDateForApi(todayApiFormat);
-      } else {
-        const firstAvailableDate = calendarDates.find((d) => !d.isOff);
-        if (firstAvailableDate) {
-          setSelectedCalendarDate(firstAvailableDate.date);
-          setSelectedCalendarDateForApi(firstAvailableDate.fullDate);
-        }
-      }
-    }
-  }, [calendarDates, calendarMonth, calendarYear, selectedCalendarDateForApi]);
-
   // Month navigation logic
   const handleMonthChange = (direction: "next" | "prev") => {
     const date = new Date(`${calendarMonth} 1, ${calendarYear}`);
@@ -670,6 +654,15 @@ export const CarpoolDashboard = () => {
     const newYear = date.getFullYear();
     setCalendarMonth(newMonth);
     setCalendarYear(newYear);
+
+    // Load (always refresh) the new month's rides and show them
+    const monthNumber = date.getMonth() + 1;
+    setMonthViewKey(`${newYear}-${monthNumber}`);
+    setSelectedCalendarDate("");
+    setSelectedCalendarDateForApi("");
+    setActiveView("");
+    setCurrentPage(1);
+    fetchMonthWiseRidesData(monthNumber, newYear);
   };
 
   // Map API rides data to RideRecord format
@@ -779,7 +772,79 @@ export const CarpoolDashboard = () => {
     }));
   }, [activeNowRidesData]);
 
+  // Month key for the selected date, e.g. "2026-1"
+  const selectedMonthKey = useMemo(() => {
+    if (!selectedCalendarDateForApi) return "";
+    const [y, m] = selectedCalendarDateForApi.split("-");
+    return `${Number(y)}-${Number(m)}`;
+  }, [selectedCalendarDateForApi]);
+
+  // Selecting a date loads that month's rides (once per month)
   useEffect(() => {
+    if (!selectedMonthKey || monthWiseCache[selectedMonthKey]) return;
+    const [y, m] = selectedMonthKey.split("-").map(Number);
+    fetchMonthWiseRidesData(m, y);
+  }, [selectedMonthKey, monthWiseCache, fetchMonthWiseRidesData]);
+
+  // Month-wise ride -> table RideRecord
+  const mapMonthWiseRide = (ride: any) => ({
+    id: String(ride.id),
+    driver: ride.driver?.name || "N/A",
+    registrationNumber: ride.vehicle?.registration_number || "N/A",
+    passengers:
+      ride.passengers && ride.passengers.length > 0
+        ? ride.passengers.map((p: any) => p.name).join(", ")
+        : `${ride.available_seats} seats available`,
+    leavingFrom: ride.start_location || "N/A",
+    destination: ride.end_location || "N/A",
+    carImage: ride.vehicle?.colour
+      ? getCarImageByColor(ride.vehicle.colour)
+      : carGrayImage,
+    status: ride.status || "scheduled",
+    departureTime: formatTime(ride.start_time),
+    rideDate: formatDate(ride.start_time),
+    price: `₹${ride.price?.toFixed(0) || "0"}`,
+  });
+
+  // All rides of the month being browsed, spread date-wise
+  const mapMonthRides = useMemo(() => {
+    if (!monthViewKey) return [];
+    return (monthWiseCache[monthViewKey] || []).flatMap((d) =>
+      (d.rides || []).map(mapMonthWiseRide)
+    );
+  }, [monthViewKey, monthWiseCache]);
+
+  // Rides of the selected date, mapped to the table's RideRecord shape
+  const mapSelectedDateRides = useMemo(() => {
+    if (!selectedCalendarDateForApi) return [];
+    const pad = (n: number | string) => String(n).padStart(2, "0");
+    const normalize = (value: string) => {
+      const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+      if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+      const dmy = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/.exec(value);
+      if (dmy) return `${dmy[3]}-${pad(dmy[2])}-${pad(dmy[1])}`;
+      const d = new Date(value);
+      return isNaN(d.getTime())
+        ? value
+        : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    };
+    const entry = (monthWiseCache[selectedMonthKey] || []).find(
+      (d) => normalize(d.date) === selectedCalendarDateForApi
+    );
+    return (entry?.rides || []).map(mapMonthWiseRide);
+  }, [selectedCalendarDateForApi, selectedMonthKey, monthWiseCache]);
+
+  useEffect(() => {
+    // A selected calendar date shows that date's rides
+    if (isDateSelected) {
+      setRidesData(mapSelectedDateRides);
+      return;
+    }
+    // Browsing a month (calendar arrows) shows that month's rides
+    if (isMonthView) {
+      setRidesData(mapMonthRides);
+      return;
+    }
     // Update rides data based on active view
     switch (activeView) {
       case "today":
@@ -809,9 +874,12 @@ export const CarpoolDashboard = () => {
       default:
         setRidesData(mapApiRides);
     }
-    setCurrentPage(1);
   }, [
     activeView,
+    isDateSelected,
+    mapSelectedDateRides,
+    isMonthView,
+    mapMonthRides,
     mapApiRides,
     mapTodaysRides,
     mapUpcomingRides,
@@ -822,13 +890,8 @@ export const CarpoolDashboard = () => {
   useEffect(() => {
     if (calendarMonth && calendarYear) {
       fetchCalendarData();
-
-      // Calculate month number (1-12)
-      const monthIndex =
-        new Date(`${calendarMonth} 1, ${calendarYear}`).getMonth() + 1;
-      fetchMonthWiseRidesData(monthIndex, calendarYear);
     }
-  }, [calendarMonth, calendarYear, fetchCalendarData, fetchMonthWiseRidesData]);
+  }, [calendarMonth, calendarYear, fetchCalendarData]);
 
   // Auto-scroll to selected date
   useEffect(() => {
@@ -858,12 +921,31 @@ export const CarpoolDashboard = () => {
       navigate("/pulse/carpool/active-sos");
       return;
     }
-    // If clicking the same card, toggle it off
-    if (activeView === status) {
+    setCurrentPage(1);
+    const hadDate = isDateSelected || isMonthView;
+    setMonthViewKey("");
+    setSelectedCalendarDate("");
+    setSelectedCalendarDateForApi("");
+    // Total Rides always reloads the full list
+    if (status === "total") {
+      setActiveView("total");
+      setAllRidesRefresh((n) => n + 1);
+      return;
+    }
+    // If clicking the same card, toggle it off (unless a date was just cleared)
+    if (activeView === status && !hadDate) {
       setActiveView("");
     } else {
       setActiveView(status);
     }
+  };
+
+  const handleDateSelect = (dateInfo: CalendarDay) => {
+    if (dateInfo.isOff) return;
+    setSelectedCalendarDate(dateInfo.date);
+    setSelectedCalendarDateForApi(dateInfo.fullDate);
+    setActiveView("");
+    setCurrentPage(1);
   };
 
   const handleSearch = (query: string) => {
@@ -935,10 +1017,18 @@ export const CarpoolDashboard = () => {
     );
   });
 
-  const totalPages = Math.ceil(filteredRides.length / itemsPerPage);
+  // Server-paged views already hold just the current page; others slice locally
+  const serverTotal = apiData?.rotal_rides ?? apiData?.total_rides; // API typo: "rotal"
+  const totalCount =
+    isServerPagedView && typeof serverTotal === "number"
+      ? serverTotal
+      : filteredRides.length;
+  const totalPages = Math.ceil(totalCount / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
-  const currentRides = filteredRides.slice(startIndex, endIndex);
+  const currentRides = isServerPagedView
+    ? filteredRides
+    : filteredRides.slice(startIndex, endIndex);
 
   const getViewTitle = () => {
     switch (activeView) {
@@ -1096,10 +1186,11 @@ export const CarpoolDashboard = () => {
         {statusCards.map((card, index) => (
           <div
             key={index}
-            className={`bg-[#F6F4EE] p-6 rounded-lg shadow-[0px_1px_8px_rgba(45,45,45,0.05)] flex items-center gap-4 cursor-pointer hover:shadow-lg transition-all ${activeView === card.status
+            className={`bg-[#F6F4EE] p-6 rounded-lg shadow-[0px_1px_8px_rgba(45,45,45,0.05)] flex items-center gap-4 cursor-pointer hover:shadow-lg transition-all ${
+              activeView === card.status
                 ? "ring-2 ring-[#C72030] shadow-lg"
                 : ""
-              }`}
+            }`}
             onClick={() => handleStatusCardClick(card.status)}
           >
             <div className="w-14 h-14 bg-[#C4B89D54] flex items-center justify-center">
@@ -1161,18 +1252,15 @@ export const CarpoolDashboard = () => {
                       dateRefs.current[dateInfo.fullDate] = el;
                     }
                   }}
-                  onClick={() =>
-                    !dateInfo.isOff &&
-                    (setSelectedCalendarDate(dateInfo.date),
-                      setSelectedCalendarDateForApi(dateInfo.fullDate))
-                  }
+                  onClick={() => handleDateSelect(dateInfo)}
                   className={`border-r border-[#c9c2b8] w-[115px] px-1 py-0.5 text-center cursor-pointer transition-all
-            ${selectedCalendarDate === dateInfo.date
-                      ? "bg-[#f5f1ea] border-b-2 border-b-[#C72030]"
-                      : dateInfo.isOff
-                        ? "bg-[#e6e6e6] text-gray-500 cursor-not-allowed"
-                        : "bg-[#efe9dd] hover:bg-[#f5f1ea]"
-                    }`}
+            ${
+              selectedCalendarDate === dateInfo.date
+                ? "bg-[#f5f1ea] border-b-2 border-b-[#C72030]"
+                : dateInfo.isOff
+                  ? "bg-[#e6e6e6] text-gray-500 cursor-not-allowed"
+                  : "bg-[#efe9dd] hover:bg-[#f5f1ea]"
+            }`}
                 >
                   <div className="text-xs font-medium">{dateInfo.date}</div>
 
@@ -1206,103 +1294,104 @@ export const CarpoolDashboard = () => {
       {(activeView === "" ||
         activeView === "today" ||
         activeView === "total") && (
-          <>
-            <EnhancedTaskTable
-              data={currentRides}
-              columns={[
-                {
-                  key: "actions",
-                  label: "Action",
-                  sortable: false,
-                  hideable: false,
-                  draggable: false,
-                },
-                {
-                  key: "carImage",
-                  label: "Car Image",
-                  sortable: false,
-                  hideable: true,
-                  draggable: true,
-                },
-                {
-                  key: "driver",
-                  label: "Driver",
-                  sortable: true,
-                  hideable: true,
-                  draggable: true,
-                },
-                {
-                  key: "registrationNumber",
-                  label: "Registration Number",
-                  sortable: true,
-                  hideable: true,
-                  draggable: true,
-                },
-                {
-                  key: "passengers",
-                  label: "Passenger's",
-                  sortable: false,
-                  hideable: true,
-                  draggable: true,
-                },
-                {
-                  key: "leavingFrom",
-                  label: "Leaving from",
-                  sortable: true,
-                  hideable: true,
-                  draggable: true,
-                },
-                {
-                  key: "destination",
-                  label: "Destination",
-                  sortable: true,
-                  hideable: true,
-                  draggable: true,
-                },
-              ]}
-              renderRow={(ride) => ({
-                actions: (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      navigate(`/pulse/carpool/ride-detail?id=${ride.id}`);
-                    }}
-                  >
-                    <Eye className="h-4 w-4" />
-                  </Button>
-                ),
-                carImage: (
-                  <img
-                    src={ride.carImage}
-                    alt="Car"
-                    className="w-10 h-auto object-contain"
-                  />
-                ),
-                driver: ride.driver,
-                registrationNumber: ride.registrationNumber,
-                passengers: (
-                  <div className="max-w-[200px]">{ride.passengers}</div>
-                ),
-                leavingFrom: ride.leavingFrom,
-                destination: ride.destination,
-              })}
-              enableSearch={true}
-              enableSelection={false}
-              selectable={false}
-              enableExport={true}
-              hideTableSearch={false}
-              storageKey="carpool-rides-table"
-              searchTerm={searchQuery}
-              onSearchChange={handleSearch}
-              emptyMessage="No rides found"
-              searchPlaceholder="Search rides..."
-              exportFileName="carpool-rides"
-            />
-          </>
-        )}
+        <>
+          <EnhancedTaskTable
+            data={currentRides}
+            columns={[
+              {
+                key: "actions",
+                label: "Action",
+                sortable: false,
+                hideable: false,
+                draggable: false,
+              },
+              {
+                key: "carImage",
+                label: "Car Image",
+                sortable: false,
+                hideable: true,
+                draggable: true,
+              },
+              {
+                key: "driver",
+                label: "Driver",
+                sortable: true,
+                hideable: true,
+                draggable: true,
+              },
+              {
+                key: "registrationNumber",
+                label: "Registration Number",
+                sortable: true,
+                hideable: true,
+                draggable: true,
+              },
+              {
+                key: "passengers",
+                label: "Passenger's",
+                sortable: false,
+                hideable: true,
+                draggable: true,
+              },
+              {
+                key: "leavingFrom",
+                label: "Leaving from",
+                sortable: true,
+                hideable: true,
+                draggable: true,
+              },
+              {
+                key: "destination",
+                label: "Destination",
+                sortable: true,
+                hideable: true,
+                draggable: true,
+              },
+            ]}
+            renderRow={(ride) => ({
+              actions: (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 w-8 p-0"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate(`/pulse/carpool/ride-detail?id=${ride.id}`);
+                  }}
+                >
+                  <Eye className="h-4 w-4" />
+                </Button>
+              ),
+              carImage: (
+                <img
+                  src={ride.carImage}
+                  alt="Car"
+                  className="w-10 h-auto object-contain"
+                />
+              ),
+              driver: ride.driver,
+              registrationNumber: ride.registrationNumber,
+              passengers: (
+                <div className="max-w-[200px]">{ride.passengers}</div>
+              ),
+              leavingFrom: ride.leavingFrom,
+              destination: ride.destination,
+            })}
+            enableSearch={true}
+            enableSelection={false}
+            selectable={false}
+            enableExport={true}
+            hideTableSearch={false}
+            storageKey="carpool-rides-table"
+            searchTerm={searchQuery}
+            onSearchChange={handleSearch}
+            loading={monthWiseLoading || (isServerPagedView && apiLoading)}
+            emptyMessage="No rides found"
+            searchPlaceholder="Search rides..."
+            exportFileName="carpool-rides"
+          />
+        </>
+      )}
 
       {/* Upcoming Rides View with Different Columns */}
       {activeView === "upcoming" && (
@@ -2330,47 +2419,49 @@ export const CarpoolDashboard = () => {
       )}
 
       {/* Pagination - only for ride table views */}
-      {activeView !== "sos" && activeView !== "users" && activeView !== "kyc" && totalPages > 1 && (
-        <>
-          <div className="flex justify-center mt-6">
-            <Pagination>
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    onClick={() =>
-                      handlePageChange(Math.max(1, currentPage - 1))
-                    }
-                    className={
-                      currentPage === 1
-                        ? "pointer-events-none opacity-50"
-                        : "cursor-pointer"
-                    }
-                  />
-                </PaginationItem>
-                {renderPaginationItems()}
-                <PaginationItem>
-                  <PaginationNext
-                    onClick={() =>
-                      handlePageChange(Math.min(totalPages, currentPage + 1))
-                    }
-                    className={
-                      currentPage === totalPages
-                        ? "pointer-events-none opacity-50"
-                        : "cursor-pointer"
-                    }
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
-          </div>
+      {activeView !== "sos" &&
+        activeView !== "users" &&
+        activeView !== "kyc" &&
+        totalPages > 1 && (
+          <>
+            <div className="flex justify-center mt-6">
+              <Pagination>
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious
+                      onClick={() =>
+                        handlePageChange(Math.max(1, currentPage - 1))
+                      }
+                      className={
+                        currentPage === 1
+                          ? "pointer-events-none opacity-50"
+                          : "cursor-pointer"
+                      }
+                    />
+                  </PaginationItem>
+                  {renderPaginationItems()}
+                  <PaginationItem>
+                    <PaginationNext
+                      onClick={() =>
+                        handlePageChange(Math.min(totalPages, currentPage + 1))
+                      }
+                      className={
+                        currentPage === totalPages
+                          ? "pointer-events-none opacity-50"
+                          : "cursor-pointer"
+                      }
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+            </div>
 
-          <div className="text-center mt-2 text-sm text-gray-600">
-            Showing page {currentPage} of {totalPages} ({filteredRides.length}{" "}
-            total rides)
-          </div>
-        </>
-      )}
-
+            <div className="text-center mt-2 text-sm text-gray-600">
+              Showing page {currentPage} of {totalPages} ({totalCount}{" "}
+              total rides)
+            </div>
+          </>
+        )}
     </div>
   );
 };
