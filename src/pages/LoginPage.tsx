@@ -1,5 +1,8 @@
 import React, { useState, useCallback, useEffect } from "react";
-import { GoogleReCaptchaProvider, useGoogleReCaptcha } from "react-google-recaptcha-v3";
+import {
+  GoogleReCaptchaProvider,
+  useGoogleReCaptcha,
+} from "react-google-recaptcha-v3";
 import posthog from "posthog-js";
 import { TextField, IconButton, InputAdornment } from "@mui/material";
 import { isMobileUiSite } from "@/utils/mobileUiSites";
@@ -64,7 +67,13 @@ const muiFieldStyles = {
   },
 };
 
-const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) => void; setToken: (token: string) => void }) => {
+const LoginPageContent = ({
+  setBaseUrl,
+  setToken,
+}: {
+  setBaseUrl: (url: string) => void;
+  setToken: (token: string) => void;
+}) => {
   const { executeRecaptcha } = useGoogleReCaptcha();
   const navigate = useNavigate();
   const location = useLocation();
@@ -82,9 +91,8 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
 
   const hostname = window.location.hostname;
 
-  // Check if it's Oman site
   const isOmanSite = hostname.includes("oig.gophygital.work");
-  // Check if it's VI site
+
   const isViSite = hostname.includes("vi-web.gophygital.work");
   const isWebSite = hostname.includes("web.gophygital.work");
   const isClubSite =
@@ -93,7 +101,6 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
   const org_id = localStorage.getItem("org_id");
 
   const isPulseSite =
-    hostname.includes("localhost") ||
     hostname === "pulse.lockated.com" ||
     hostname.includes("pulse-uat.panchshil.com") ||
     hostname.includes("pulse.panchshil.com") ||
@@ -101,7 +108,7 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
 
   const currentUser = getUser();
   const userEmail = currentUser?.email || "No email";
-  // Check URL for email and orgId parameters on components mount
+
   React.useEffect(() => {
     const searchParams = new URLSearchParams(location.search);
     const emailParam = searchParams.get("email");
@@ -110,7 +117,6 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
     if (emailParam) {
       setEmail(emailParam);
 
-      // Auto-fetch and select organization if orgId is provided
       if (orgIdParam) {
         handleAutoSelectOrganization(emailParam, orgIdParam);
       }
@@ -144,16 +150,15 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
       }
 
       if (orgs.length === 0) {
-        // VAPT Web-5.29 (account enumeration): avoid confirming whether an
-        // email/organization is registered. NOTE: this is defense-in-depth only —
-        // the enumeration vector is the API response itself
-        // (/api/users/get_organizations_by_email), which must be fixed backend-side.
         toast.error(
           "We couldn't continue with those details. Please check and try again, or contact your administrator."
         );
       }
     } catch (error) {
-      toast.error((error as Error).message || "Failed to fetch organizations. Please try again.");
+      toast.error(
+        (error as Error).message ||
+          "Failed to fetch organizations. Please try again."
+      );
       console.error("Auto-select organization error:", error);
     } finally {
       setIsLoading(false);
@@ -164,7 +169,6 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
     return email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/);
   };
 
-  // Smart validator — accepts a valid email OR a mobile number (7-15 digits, optional leading +)
   const validateEmailOrMobile = (
     value: string
   ): { isValid: boolean; message: string } => {
@@ -180,24 +184,26 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
       return valid
         ? { isValid: true, message: "" }
         : {
-          isValid: false,
-          message: "Please enter a valid email address (e.g. name@example.com).",
-        };
+            isValid: false,
+            message:
+              "Please enter a valid email address (e.g. name@example.com).",
+          };
     }
 
-    // Indian mobile: strip optional +91 / 91 prefix, then 10 digits starting 6–9
-    const normalized = trimmed.replace(/^(\+91|91)/, "").replace(/[\s\-().]/g, "");
+    const normalized = trimmed
+      .replace(/^(\+91|91)/, "")
+      .replace(/[\s\-().]/g, "");
     const valid = /^[6-9]\d{9}$/.test(normalized);
     return valid
       ? { isValid: true, message: "" }
       : {
-        isValid: false,
-        message: "Please enter a valid 10-digit mobile number (e.g. 9876543210).",
-      };
+          isValid: false,
+          message:
+            "Please enter a valid 10-digit mobile number (e.g. 9876543210).",
+        };
   };
 
   const validatePassword = (password: string) => {
-    // Password must be at least 8 characters long
     if (password.length < 8) {
       return {
         isValid: false,
@@ -205,7 +211,6 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
       };
     }
 
-    // Must contain at least one uppercase letter
     if (!/[A-Z]/.test(password)) {
       return {
         isValid: false,
@@ -213,7 +218,6 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
       };
     }
 
-    // Must contain at least one lowercase letter
     if (!/[a-z]/.test(password)) {
       return {
         isValid: false,
@@ -221,7 +225,6 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
       };
     }
 
-    // Must contain at least one number
     if (!/[0-9]/.test(password)) {
       return {
         isValid: false,
@@ -229,7 +232,6 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
       };
     }
 
-    // Must contain at least one special character
     if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
       return {
         isValid: false,
@@ -241,10 +243,22 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
     return { isValid: true, message: "Password is valid." };
   };
 
-  const fetchOrganizations = async (emailValue: string) => {
+  const handleContinue = async () => {
+    const emailValue = email.trim();
     const validation = validateEmailOrMobile(emailValue);
-    if (!validation.isValid) return;
-    if (emailValue === lastFetchedEmail) return;
+    if (!validation.isValid) {
+      toast.error(validation.message);
+      return;
+    }
+    if (!password) {
+      toast.error("Please enter your password.");
+      return;
+    }
+
+    if (selectedOrganization) {
+      handleLogin(selectedOrganization);
+      return;
+    }
 
     setIsLoading(true);
     setOrgsFetched(false);
@@ -255,63 +269,57 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
       setOrganizations(orgs);
       setOrgsFetched(true);
       setLastFetchedEmail(emailValue);
+      if (orgs.length === 1) {
+        handleOrganizationSelect(orgs[0]);
+        setIsLoading(false);
+        handleLogin(orgs[0]);
+        return;
+      }
       if (orgs.length === 0) {
-        // VAPT Web-5.29 (account enumeration): avoid confirming whether an
-        // email/organization is registered. NOTE: this is defense-in-depth only —
-        // the enumeration vector is the API response itself
-        // (/api/users/get_organizations_by_email), which must be fixed backend-side.
         toast.error(
           "We couldn't continue with those details. Please check and try again, or contact your administrator."
         );
       }
     } catch (error) {
-      toast.error((error as Error).message || "Failed to fetch organizations. Please try again.");
+      toast.error(
+        (error as Error).message ||
+          "Failed to fetch organizations. Please try again."
+      );
     } finally {
       setIsLoading(false);
     }
   };
 
-
   const handleOrganizationSelect = (org: Organization) => {
     const baseUrl = `${org.sub_domain}.${org.domain}`;
 
-    // Save org details
     localStorage.setItem("selectedOrg", org.name);
     localStorage.setItem("org_id", org.id.toString());
 
-    // Feature flag from the org's other_config; false when absent.
     savePatmBcLinked(org);
 
-    // Use saveBaseUrl for normalized URL storage
     saveBaseUrl(baseUrl);
 
-    //Session Storage For App-Level
     sessionStorage.setItem("selectedOrg", org.name);
-    sessionStorage.setItem("baseUrl", baseUrl); // Session storage doesn't need normalization
+    sessionStorage.setItem("baseUrl", baseUrl);
     sessionStorage.setItem("org_id", org.id.toString());
 
     setBaseUrl(baseUrl);
     setSelectedOrganization(org);
   };
 
-  const handleLogin = async () => {
-    if (!email || !password || !selectedOrganization) {
+  const handleLogin = async (orgOverride?: Organization) => {
+    const selectedOrg = orgOverride ?? selectedOrganization;
+    if (!email || !password || !selectedOrg) {
       toast.error("Please enter all required information.");
       return;
     }
 
-    // const passwordValidation = validatePassword(password);
-    // if (!passwordValidation.isValid) {
-    //   toast.error(passwordValidation.message);
-    //   return;
-    // }
-
     setLoginLoading(true);
     try {
-      const baseUrl = `${selectedOrganization.sub_domain}.${selectedOrganization.domain}`;
-      const organizationId = selectedOrganization.id;
+      const baseUrl = `${selectedOrg.sub_domain}.${selectedOrg.domain}`;
+      const organizationId = selectedOrg.id;
 
-      // reCAPTCHA v3 — silent, no user interaction required
       const token = (await executeRecaptcha?.("login")) ?? null;
       setCaptchaToken(token);
 
@@ -327,9 +335,7 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
         throw new Error("Invalid response received from server");
       }
       if (
-        (!response.web_enabled ||
-          response.web_enabled == null ||
-          response.web_enabled === false) &&
+        !response.web_enabled &&
         response.company_id === 145 &&
         (isViSite || isWebSite)
       ) {
@@ -339,9 +345,7 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
         return;
       }
 
-      // Check if number is verified first
       if (response.number_verified === 0 && isViSite) {
-        // Store email temporarily for OTP verification
         localStorage.setItem("temp_email", email);
         localStorage.setItem("temp_token", response.access_token);
 
@@ -355,7 +359,7 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
           longitude: response.longitude,
           country_code: response.country_code,
           user_type: response.user_type || "",
-          // spree_api_key: response.spree_api_key,
+
           lock_role: response.lock_role,
           is_vendor: response.is_vendor,
           is_customer: response.is_customer === true,
@@ -369,7 +373,7 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
         saveBaseUrl(baseUrl);
         localStorage.setItem("userId", response.id?.toString() || "");
         localStorage.setItem("userType", response.user_type?.toString() || "");
-        // Session Storage
+
         sessionStorage.setItem("userId", response.id?.toString() || "");
         sessionStorage.setItem(
           "userType",
@@ -380,11 +384,10 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
           "OTP sent successfully! Please verify your phone number to continue."
         );
 
-        // Redirect to OTP verification page
         setTimeout(() => {
           navigate("/otp-verification");
         }, 500);
-        return; // Exit early, don't save user data yet
+        return;
       }
 
       if (
@@ -393,7 +396,6 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
         isViSite &&
         response.access_token
       ) {
-        // Store email temporarily for OTP verification
         localStorage.setItem("temp_email", email);
         localStorage.setItem("temp_token", response.access_token);
 
@@ -407,7 +409,7 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
           longitude: response.longitude,
           country_code: response.country_code,
           user_type: response.user_type || "",
-          // spree_api_key: response.spree_api_key,
+
           lock_role: response.lock_role,
           is_vendor: response.is_vendor,
           is_customer: response.is_customer === true,
@@ -421,7 +423,7 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
         saveBaseUrl(baseUrl);
         localStorage.setItem("userId", response.id?.toString() || "");
         localStorage.setItem("userType", response.user_type?.toString() || "");
-        // Session Storage
+
         sessionStorage.setItem("userId", response.id?.toString() || "");
         sessionStorage.setItem(
           "userType",
@@ -432,14 +434,12 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
           "OTP sent successfully! Please verify your phone number to continue."
         );
 
-        // Redirect to OTP verification page
         setTimeout(() => {
           navigate("/otp-verification");
         }, 500);
-        return; // Exit early, don't save user data yet
+        return;
       }
 
-      // Save user data and token to localStorage (only for verified users)
       saveUser({
         id: response.id,
         email: response.email,
@@ -461,9 +461,7 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
         localStorage.setItem("vendor_id", response.supplier_id.toString());
       }
       saveToken(response.access_token);
-      // setToken() (app auth state) is deferred to redirectTo() below. Setting it
-      // now makes the /login route's <Navigate to="/"> fire before the role
-      // API answers, racing the role-based redirect.
+
       saveBaseUrl(baseUrl);
       localStorage.setItem("userId", response.id?.toString() || "");
       localStorage.setItem("userType", response.user_type?.toString() || "");
@@ -476,40 +474,28 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
         }
       }
 
-      // Identify user in PostHog (spec: user_role, is_internal, company_id)
       posthog.identify(response.id?.toString(), {
         email: response.email,
         name: `${response.firstname || ""} ${response.lastname || ""}`.trim(),
-        // §6.5 names this property `user_name`; `name` is kept alongside it so existing
-        // queries and the PostHog person UI keep working.
-        user_name: `${response.firstname || ""} ${response.lastname || ""}`.trim(),
-        // Read by the usage-analytics download's first_name / last_name columns.
+
+        user_name:
+          `${response.firstname || ""} ${response.lastname || ""}`.trim(),
+
         first_name: response.firstname || undefined,
         last_name: response.lastname || undefined,
         contact_number: response.mobile ?? response.phone ?? undefined,
         user_type: response.user_type,
         user_role: response.user_type,
         is_logged_in: true,
-        // CAUTION: this means "has a @lockated.com address", i.e. Lockated's own staff.
-        // It is NOT the Internal-FTE-vs-External-contractor split that A9 (Adoption by
-        // Employment Type) needs — no employment_type property exists on any event yet.
-        // Do not wire A9 to this.
+
         is_internal: response.email?.endsWith("@lockated.com") ?? false,
       });
 
-      // Fetch and store lock_account_id
       await fetchLockAccount();
-      // Session storage
+
       sessionStorage.setItem("userId", response.id?.toString() || "");
       sessionStorage.setItem("userType", response.user_type?.toString() || "");
 
-      // const from =
-      //   (location.state as { from?: Location })?.from?.pathname +
-      //     (location.state as { from?: Location })?.from?.search ||
-      //   "/maintenance/asset";
-
-      // Show the welcome toast, then set auth state and navigate together, so
-      // the /login route's <Navigate to="/"> can't fire first.
       const redirectTo = (path: string) => {
         toast.success(`Welcome back, ${response.firstname}! Login successful.`);
         setTimeout(() => {
@@ -518,31 +504,26 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
         }, 500);
       };
 
-      // PRE-CHECKS (run before the role lookup)
       const searchParams = new URLSearchParams(location.search);
       const isFMAdminLogin =
         searchParams.get("fm_admin_login") !== null ||
         location.pathname.includes("login-page");
 
-      // Customer users -> locked customer page (takes priority over everything)
       if (response.is_customer === true) {
         redirectTo(CUSTOMER_USER_ROUTE);
         return;
       }
 
-      // FM Admin Login -> ops-console user list
       if (isFMAdminLogin) {
         redirectTo("/ops-console/settings/account/user-list-otp");
         return;
       }
 
-      // Vendors -> vendor dashboard
       if (response.is_vendor && response.supplier_id) {
         redirectTo("/vendor/dashboard");
         return;
       }
 
-      // View-selection hosts -> Index, which shows the view-selection modal
       const loggedInEmail = response.email || "";
       const isViewSelectionHost =
         hostname.includes("lockated.gophygital.work") ||
@@ -556,17 +537,13 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
         return;
       }
 
-      // ROLE-BASED: land on the first active react_link from the role API
-      const freshRole = await permissionService
-        .getUserRole()
-        .catch(() => null);
+      const freshRole = await permissionService.getUserRole().catch(() => null);
       const firstRoute = findFirstAccessibleRoute(freshRole);
       if (isSafePath(firstRoute)) {
         redirectTo(firstRoute);
         return;
       }
 
-      // FALLBACKS (role gave no usable route)
       if (
         response.company_id === 300 ||
         response.company_id === 295 ||
@@ -586,9 +563,7 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
     } catch (error: any) {
       console.error("Login error:", error);
 
-      // Handle specific error messages from API
       if (error?.status === 401) {
-        // Check for specific error messages
         const errorMessage = error?.message?.toLowerCase() || "";
 
         if (errorMessage.includes("locked") || errorMessage.includes("lock")) {
@@ -611,63 +586,122 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
     }
   };
 
+  const showOrgStep = orgsFetched && organizations.length > 1;
 
   const renderLoginForm = () => (
     <>
-      {/* Email field */}
-      <div className="mb-4">
-        <Label htmlFor="email" className="text-gray-700 font-medium text-base block mb-2">
-          Email Address or Mobile Number
-        </Label>
-        <TextField
-          variant="outlined"
-          placeholder="Enter email or mobile number"
-          type="text"
-          value={email}
-          onChange={(e) => {
-            const val = e.target.value;
-            setEmail(val);
-            if (orgsFetched && val.trim() !== lastFetchedEmail) {
-              setOrgsFetched(false);
-              setOrganizations([]);
-              setSelectedOrganization(null);
-              setLastFetchedEmail("");
-            }
-          }}
-          onBlur={() => fetchOrganizations(email.trim())}
-          onKeyDown={(e: React.KeyboardEvent) => {
-            if (e.key === "Enter") fetchOrganizations(email.trim());
-          }}
-          sx={{
-            ...muiFieldStyles,
-            "& .MuiOutlinedInput-root": { borderRadius: "0.5rem" },
-            "& .MuiOutlinedInput-input::placeholder": {
-              fontSize: "17px",
-              color: "#424651ff",
-              opacity: 1,
-              fontWeight: 500,
-            },
-            ...(isViSite && {
-              "& .MuiOutlinedInput-input": { fontSize: "16px" },
-            }),
-          }}
-          fullWidth
-        />
-      </div>
+      {!showOrgStep && (
+        <>
+          <div className="mb-4">
+            <Label
+              htmlFor="email"
+              className="text-gray-700 font-medium text-base block mb-2"
+            >
+              Email Address or Mobile Number
+            </Label>
+            <TextField
+              variant="outlined"
+              placeholder="Enter email or mobile number"
+              type="text"
+              value={email}
+              onChange={(e) => {
+                const val = e.target.value;
+                setEmail(val);
+                if (orgsFetched || selectedOrganization) {
+                  setOrgsFetched(false);
+                  setOrganizations([]);
+                  setSelectedOrganization(null);
+                  setLastFetchedEmail("");
+                }
+              }}
+              onKeyDown={(e: React.KeyboardEvent) => {
+                if (e.key === "Enter") handleContinue();
+              }}
+              sx={{
+                ...muiFieldStyles,
+                marginBottom: 0,
+                ...(isViSite && {
+                  "& .MuiOutlinedInput-input": { fontSize: "16px" },
+                }),
+              }}
+              fullWidth
+            />
+          </div>
 
-      {
-        !orgsFetched && (
-          <Button
-            onClick={() => fetchOrganizations(email.trim())}
-            disabled={!email.trim() || isLoading}
-            className="w-full h-12 bg-[#C72030] hover:bg-[#a81c29] text-white font-semibold rounded-lg text-base transition-all duration-200 transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Continue
-          </Button>
-        )
-      }
+          <div className="mb-4">
+            <Label
+              htmlFor="password"
+              className="text-gray-700 font-medium text-base block mb-2"
+            >
+              Password
+            </Label>
+            <TextField
+              variant="outlined"
+              type={showPassword ? "text" : "password"}
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              sx={{
+                ...muiFieldStyles,
+                marginBottom: 0,
+                ...(isViSite && {
+                  "& .MuiOutlinedInput-input": { fontSize: "16px" },
+                }),
+              }}
+              onKeyDown={(e: React.KeyboardEvent) =>
+                e.key === "Enter" && handleContinue()
+              }
+              fullWidth
+              InputProps={{
+                endAdornment: (
+                  <InputAdornment position="end">
+                    <IconButton
+                      onClick={() => setShowPassword(!showPassword)}
+                      edge="end"
+                      sx={{
+                        color: "#64748b",
+                        "&:hover": { backgroundColor: "rgba(0,0,0,0.04)" },
+                      }}
+                    >
+                      {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              }}
+            />
+          </div>
 
-      {/* Org fetch loading */}
+          <div className="text-center text-sm text-gray-300 mb-4">
+            By clicking Continue you are accepting our{" "}
+            <span className="text-blue-300 hover:underline cursor-pointer">
+              Privacy Policy
+            </span>{" "}
+            & agree to the{" "}
+            <span className="text-blue-300 hover:underline cursor-pointer">
+              Terms & Conditions
+            </span>
+            .
+          </div>
+
+          {
+            <Button
+              onClick={() => handleContinue()}
+              disabled={!email.trim() || !password || isLoading || loginLoading}
+              className="w-full h-12 bg-[#C72030] hover:bg-[#a81c29] text-white font-semibold rounded-lg text-base transition-all duration-200 transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {loginLoading ? (
+                <div className="flex items-center justify-center">
+                  <span className="animate-spin mr-2 h-5 w-5 border-2 border-white border-t-transparent rounded-full" />
+                  <span>Logging in...</span>
+                </div>
+              ) : (
+                "Continue"
+              )}
+            </Button>
+          }
+        </>
+      )}
+
       {isLoading && (
         <div className="flex items-center justify-center py-3 text-gray-500 text-sm">
           <span className="animate-spin mr-2 h-4 w-4 border-2 border-[#C72030] border-t-transparent rounded-full" />
@@ -675,7 +709,6 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
         </div>
       )}
 
-      {/* No orgs message */}
       {orgsFetched && !isLoading && organizations.length === 0 && (
         <div className="text-center text-red-500 text-sm py-2 mb-2">
           We couldn't continue with those details. Please check and try again,
@@ -683,124 +716,66 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
         </div>
       )}
 
-      {/* Org selection list */}
-      {orgsFetched && !isLoading && organizations.length >= 1 && !selectedOrganization && (
+      {showOrgStep && !isLoading && (
         <div className="mb-4">
-          <p className="text-gray-500 text-sm mb-2">Select your organization to continue:</p>
+          <p className="text-gray-700 font-medium text-base mb-1">
+            Select your organization
+          </p>
+          <p className="text-gray-500 text-sm mb-3">{email}</p>
           <div className="space-y-2 max-h-[220px] overflow-y-auto scrollbar">
             {organizations.map((org) => (
               <div
                 key={org.id}
-                onClick={() => handleOrganizationSelect(org)}
-                className="bg-white shadow-md rounded-xl p-3 cursor-pointer hover:bg-gray-50 border border-gray-100 hover:border-[#C72030]"
+                onClick={() => {
+                  if (loginLoading) return;
+                  handleOrganizationSelect(org);
+                  handleLogin(org);
+                }}
+                className={`bg-white shadow-md rounded-xl p-3 border border-gray-100 hover:border-[#C72030] ${loginLoading ? "opacity-60 cursor-not-allowed" : "cursor-pointer hover:bg-gray-50"}`}
               >
                 <div className="flex items-center">
                   <div className="w-10 h-10 bg-[#C72030] bg-opacity-10 rounded-lg flex items-center justify-center mr-3">
                     <Building2 className="text-[#C72030]" size={20} />
                   </div>
                   <div>
-                    <h3 className="text-gray-900 font-medium text-sm">{org.name}</h3>
+                    <h3 className="text-gray-900 font-medium text-sm">
+                      {org.name}
+                    </h3>
                     <p className="text-gray-500 text-xs">{org.domain}</p>
                   </div>
                 </div>
               </div>
             ))}
           </div>
+          {loginLoading && (
+            <div className="flex items-center justify-center py-3 text-gray-500 text-sm">
+              <span className="animate-spin mr-2 h-4 w-4 border-2 border-[#C72030] border-t-transparent rounded-full" />
+              Logging in...
+            </div>
+          )}
         </div>
       )}
 
-      {/* Selected org badge */}
-      {selectedOrganization && (
-        <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 mb-4 flex items-center justify-between">
-          <div className="flex items-center">
-            <div className="w-9 h-9 bg-[#C72030] bg-opacity-10 rounded-lg flex items-center justify-center mr-3">
-              <Building2 className="text-[#C72030]" size={18} />
-            </div>
-            <div>
-              <p className="text-gray-800 font-medium text-sm">{selectedOrganization.name}</p>
-              <p className="text-gray-400 text-xs">{email}</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedOrganization(null);
-            }}
-            className="text-xs text-[#C72030] hover:underline font-medium ml-2"
-          >
-            Change
-          </button>
-        </div>
-      )}
-
-      {/* Password + Login (revealed after org selected) */}
-      {selectedOrganization && (
-        <>
-          <TextField
-            variant="outlined"
-            type={showPassword ? "text" : "password"}
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            sx={muiFieldStyles}
-            onKeyDown={(e: React.KeyboardEvent) => e.key === "Enter" && handleLogin()}
-            InputProps={{
-              endAdornment: (
-                <InputAdornment position="end">
-                  <IconButton
-                    onClick={() => setShowPassword(!showPassword)}
-                    edge="end"
-                    sx={{
-                      color: "#64748b",
-                      "&:hover": { backgroundColor: "rgba(0,0,0,0.04)" },
-                    }}
-                  >
-                    {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-                  </IconButton>
-                </InputAdornment>
-              ),
-            }}
-          />
-
-          <div className="text-center text-sm text-gray-300 mb-4">
-            By clicking Log in you are accepting our{" "}
-            <span className="text-blue-300 hover:underline cursor-pointer">Privacy Policy</span>{" "}
-            & agree to the{" "}
-            <span className="text-blue-300 hover:underline cursor-pointer">Terms & Conditions</span>.
-          </div>
-
-          <Button
-            onClick={handleLogin}
-            disabled={!password || loginLoading}
-            className="w-full h-12 bg-[#C72030] hover:bg-[#a81c29] text-white font-semibold rounded-lg text-base transition-all duration-200 transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {loginLoading ? (
-              <div className="flex items-center justify-center">
-                <span className="animate-spin mr-2 h-5 w-5 border-2 border-white border-t-transparent rounded-full" />
-                <span>Logging in...</span>
-              </div>
-            ) : (
-              "LOG IN"
-            )}
-          </Button>
-
-          <div className="text-center mt-6">
-            <button
-              className="text-[#C72030] hover:text-[#a81c29] text-sm font-medium transition-colors"
-              onClick={() => navigate("/forgot-password", { state: { email } })}
-            >
-              Forgot your password?
-            </button>
-          </div>
-        </>
-      )}
+      <div className="text-center mt-6">
+        <button
+          className="text-[#C72030] hover:text-[#a81c29] text-sm font-medium transition-colors"
+          onClick={() => navigate("/forgot-password", { state: { email } })}
+        >
+          Forgot your password?
+        </button>
+      </div>
     </>
   );
 
   return (
     <div className="min-h-screen flex">
-      {/* Left Side - Background Image */}
-      <div className={isMobileUiSite() ? "relative hidden flex-1 md:block" : "flex-1 relative"}>
+      <div
+        className={
+          isMobileUiSite()
+            ? "relative hidden flex-1 md:block"
+            : "flex-1 relative"
+        }
+      >
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
           style={{
@@ -809,17 +784,25 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
         />
       </div>
 
-      {/* Right Side - Forgot Password Form */}
-      <div className={isMobileUiSite() ? "w-full max-w-lg bg-white/90 backdrop-blur-lg rounded-xl flex flex-col justify-center px-4 py-6 md:p-4 md:px-12 md:py-12" : "w-full max-w-lg bg-white/90 backdrop-blur-lg p-4 rounded-xl flex flex-col justify-center px-12 py-12"}>
-        {/* Logo and Branding */}
-
-        {/* Title and Description */}
+      <div
+        className={
+          isMobileUiSite()
+            ? "w-full max-w-lg bg-white/90 backdrop-blur-lg rounded-xl flex flex-col justify-center px-4 py-6 md:p-4 md:px-12 md:py-12"
+            : "w-full max-w-lg bg-white/90 backdrop-blur-lg p-4 rounded-xl flex flex-col justify-center px-12 py-12"
+        }
+      >
         <div className="w-full max-w-md">
-          <div className={isMobileUiSite() ? "rounded-2xl p-3 sm:p-10 relative z-10 animate-fade-in" : " rounded-2xl  p-8 sm:p-10 relative z-10 animate-fade-in"}>
-            {/* Logo */}
+          <div
+            className={
+              isMobileUiSite()
+                ? "rounded-2xl p-3 sm:p-10 relative z-10 animate-fade-in"
+                : " rounded-2xl  p-8 sm:p-10 relative z-10 animate-fade-in"
+            }
+          >
             <div
-              className={`text-center mb-5 flex flex-col items-center space-y-2 ${isViSite ? "-mt-4" : ""
-                }`}
+              className={`text-center mb-5 flex flex-col items-center space-y-2 ${
+                isViSite ? "-mt-4" : ""
+              }`}
             >
               {isOmanSite ? (
                 <svg
@@ -857,7 +840,6 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
                   </defs>
                 </svg>
               ) : isViSite ? (
-                // Enlarged VI logo for better visual anchor
                 <svg
                   width="260"
                   height="56"
@@ -945,19 +927,17 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
               )}
 
               <p
-                className={`${isViSite
-                  ? "text-gray-800 text-base sm:text-lg font-semibold tracking-tight"
-                  : "text-gray-600 text-sm font-medium"
-                  }`}
+                className={`${
+                  isViSite
+                    ? "text-gray-800 text-base sm:text-lg font-semibold tracking-tight"
+                    : "text-gray-600 text-sm font-medium"
+                }`}
               >
                 Sign in to your account
               </p>
             </div>
 
-            {/* Login Form */}
-            <div className="mt-8 space-y-5">
-              {renderLoginForm()}
-            </div>
+            <div className="mt-8 space-y-5">{renderLoginForm()}</div>
           </div>
         </div>
       </div>
@@ -965,8 +945,16 @@ const LoginPageContent = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) 
   );
 };
 
-export const LoginPage = ({ setBaseUrl, setToken }: { setBaseUrl: (url: string) => void; setToken: (token: string) => void }) => (
-  <GoogleReCaptchaProvider reCaptchaKey={import.meta.env.VITE_RECAPTCHA_SITE_KEY || ""}>
+export const LoginPage = ({
+  setBaseUrl,
+  setToken,
+}: {
+  setBaseUrl: (url: string) => void;
+  setToken: (token: string) => void;
+}) => (
+  <GoogleReCaptchaProvider
+    reCaptchaKey={import.meta.env.VITE_RECAPTCHA_SITE_KEY || ""}
+  >
     <LoginPageContent setBaseUrl={setBaseUrl} setToken={setToken} />
   </GoogleReCaptchaProvider>
 );

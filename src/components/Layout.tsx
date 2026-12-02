@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import { useSelector } from "react-redux";
-import { RootState } from "@/store/store";
+import { useDispatch, useSelector } from "react-redux";
+import { RootState, AppDispatch } from "@/store/store";
+import { fetchAllowedSites } from "@/store/slices/siteSlice";
 import { Sidebar } from "./Sidebar";
 import { DynamicHeader } from "./DynamicHeader";
 import { Header } from "./Header";
@@ -175,8 +176,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
   // Check if non-employee user needs to select project/site
   const isViSite =
     hostname.includes("vi-web.gophygital.work") ||
-    hostname.includes("vi-uat.gophygital.work") ||
-    hostname === "localhost";
+    hostname.includes("vi-uat.gophygital.work");
 
   // On localhost, isViSite is always true, which forced the Vi sidebar/header onto
   // Business Compass, Admin Compass and Project Task. Let those sections use their own layout there.
@@ -238,7 +238,30 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
   // Vi keeps its own shell even when userType is pms_occupant, otherwise the employee
   // branches strip the header and the main-content margin the Vi sidebar needs.
   // Club pages likewise always keep the regular Header + ClubSidebar shell, never the Company Hub one.
-  const isEmployeeLayout = isEmployeeUser && !isViLayout && !isClubManagementRoute;
+  const isEmployeeLayout =
+    isEmployeeUser && !isViLayout && !isClubManagementRoute;
+
+  // Employee view renders EmployeeHeader/TopNavigationStatic instead of Header, so the
+  // admin Header's allowed_sites call never runs. Fetch it here so `selectedSiteId`
+  // (written by the siteSlice fulfilled reducer) and `selectedSiteName` are stored
+  // in localStorage with the same keys as the admin view.
+  const dispatch = useDispatch<AppDispatch>();
+  const employeeUserId = currentUser?.id;
+
+  useEffect(() => {
+    if (isEmployeeLayout && !isEmbedded && employeeUserId) {
+      dispatch(fetchAllowedSites(employeeUserId));
+    }
+  }, [isEmployeeLayout, isEmbedded, employeeUserId, dispatch]);
+
+  useEffect(() => {
+    if (isEmployeeLayout && selectedSite) {
+      localStorage.setItem("selectedSiteName", selectedSite.name);
+      if (selectedSite.id) {
+        localStorage.setItem("selectedSiteId", selectedSite.id.toString());
+      }
+    }
+  }, [isEmployeeLayout, selectedSite]);
 
   // Layout behavior:
   // - Company ID 189 (Lockated HO): Default layout (Sidebar + DynamicHeader)

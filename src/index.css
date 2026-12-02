@@ -1830,6 +1830,19 @@ body {
   }
 }
 
+/* Keep field grids consistent without changing grids with explicit spans or action buttons. */
+@media (min-width: 768px) {
+  :is(.rounded, [class*="rounded-"]) .grid:has(
+      > :nth-child(1):is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, [role="combobox"]),
+      > :nth-child(1) :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, [role="combobox"])
+    ):has(
+      > :nth-child(2):is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, [role="combobox"]),
+      > :nth-child(2) :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, [role="combobox"])
+    ):not(:has(> [class*="col-span-"], > button:not([role="combobox"]), > div > button:not([role="combobox"]))) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
 /* 10. Modal / dialog responsive width */
 @media (max-width: 639px) {
   [role="dialog"] {
@@ -1898,6 +1911,12 @@ body {
    Mobile (<640px): full-width bottom sheet
    =========================================== */
 
+html body .selection-panel [class*="bg-[#C4B59A]"],
+html body .selection-panel [class*="bg-[#C4B89D]"],
+html body .selection-panel [class*="bg-[#F6F4EE]"] {
+  background-color: var(--color-surface, hsl(var(--background))) !important;
+}
+
 /* ── Desktop only (640px+) ── */
 @media (min-width: 640px) {
   .selection-panel {
@@ -1919,7 +1938,8 @@ body {
   }
 
   /* Badge — flush left with rounded left corners matching panel */
-  .selection-panel [class*="bg-[#C4B89D]"] {
+  .selection-panel [class*="bg-[#C4B89D]"],
+  .selection-panel [class*="bg-[#F6F4EE]"] {
     border-radius: 12px 0 0 12px !important;
     height: 105px !important;
     align-self: stretch !important;
@@ -1973,7 +1993,8 @@ body {
   }
 
   /* Badge (coloured block on far left) */
-  .selection-panel [class*="bg-[#C4B89D]"] {
+  .selection-panel [class*="bg-[#C4B89D]"],
+  .selection-panel [class*="bg-[#F6F4EE]"] {
     width: 56px !important;
     min-width: 56px !important;
     max-width: 56px !important;

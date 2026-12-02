@@ -25,7 +25,7 @@ import {
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { Add, ArrowBack, Close, AttachFile } from '@mui/icons-material';
-import { FileText, ListChecks, CalendarClock, type LucideIcon } from 'lucide-react';
+import { FileText, CalendarClock, Cog, type LucideIcon } from 'lucide-react';
 import { API_CONFIG, getAuthHeader } from '@/config/apiConfig';
 import { assetService, Asset, AssetGroup, AssetSubGroup, EmailRule, User as UserType, Supplier } from '../services/assetService';
 
@@ -84,22 +84,16 @@ const secondaryActionSx = {
   '&:hover': { backgroundColor: '#F7F6F2', borderColor: 'rgba(26, 26, 24, 0.28)', boxShadow: 'none' },
 } as const;
 
-// Small inline "+ value" actions: outline/edit variant (30px, 1.5px ink border).
+// Small inline "Add Option" actions in the Task step — same brand outline as Add Schedule → Question Setup.
 const outlineActionSx = {
-  height: 30,
-  padding: '0 12px',
-  gap: '6px',
-  borderRadius: '8px',
-  backgroundColor: '#FFFFFF',
-  border: '1.5px solid #1A1A18',
-  color: '#1A1A18',
-  fontFamily: 'inherit',
-  fontSize: '11.5px',
-  fontWeight: 600,
-  textTransform: 'none',
-  '& .MuiButton-startIcon': { marginRight: 0, marginLeft: 0 },
-  '& .MuiSvgIcon-root': { fontSize: 14, color: '#1A1A18' },
-  '&:hover': { backgroundColor: '#F7F6F2', border: '1.5px solid #1A1A18' },
+  color: 'var(--color-primary)',
+  borderColor: 'var(--color-primary)',
+  fontSize: '12px',
+  padding: '4px 12px',
+  '&:hover': {
+    borderColor: 'var(--color-primary)',
+    backgroundColor: 'var(--color-primary-light)',
+  },
 } as const;
 
 const fieldStyles = {
@@ -266,6 +260,17 @@ export const AddOperationalAuditSchedulePage = () => {
   const [graceTimeValue, setGraceTimeValue] = useState('');
   const [submissionTime, setSubmissionTime] = useState('');
   const [submissionTimeValue, setSubmissionTimeValue] = useState('');
+
+  // Task step toggles (same as Add Schedule → Question Setup)
+  const [createNew, setCreateNew] = useState(false);
+  const [weightage, setWeightage] = useState(false);
+  const [autoTicket, setAutoTicket] = useState(false);
+  const [templates, setTemplates] = useState<any[]>([]);
+  const [templatesLoading, setTemplatesLoading] = useState(false);
+  const [selectedTemplate, setSelectedTemplate] = useState('');
+  const [ticketLevel, setTicketLevel] = useState('checklist');
+  const [ticketAssignedTo, setTicketAssignedTo] = useState('');
+  const [ticketCategory, setTicketCategory] = useState('');
 
   // Track wizard step views (fires on mount for step 0, then on every step change)
   useEffect(() => {
@@ -589,6 +594,202 @@ export const AddOperationalAuditSchedulePage = () => {
     } catch (error) {
       console.error('Error fetching helpdesk categories:', error);
     }
+  };
+
+  const loadTemplates = async () => {
+    setTemplatesLoading(true);
+    try {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/pms/custom_forms/get_templates.json`, {
+        method: 'GET',
+        headers: {
+          'Authorization': getAuthHeader(),
+          'Content-Type': 'application/json',
+        },
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const data = await response.json();
+      setTemplates(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error('Failed to load templates:', error);
+      toast.error('Failed to load templates.', {
+        position: 'top-right',
+        duration: 4000,
+        style: { background: '#fff', color: 'black', border: 'none' }
+      });
+    } finally {
+      setTemplatesLoading(false);
+    }
+  };
+
+  // Map template API question types to this page's input types
+  const mapTemplateInputType = (apiType: string): string => {
+    const typeMapping: { [key: string]: string } = {
+      'radio-group': 'radio',
+      'select': 'dropdown',
+      'text': 'text',
+      'number': 'number',
+      'checkbox-group': 'checkbox',
+      'textarea': 'text',
+      'date': 'date'
+    };
+    return typeMapping[apiType] || 'text';
+  };
+
+  const createEmptyTaskSection = (): TaskSection => ({
+    id: Date.now().toString(),
+    title: 'Questions',
+    autoTicket: false,
+    ticketLevel: 'checklist',
+    ticketAssignedTo: '',
+    ticketCategory: '',
+    tasks: [{
+      id: (Date.now() + 1).toString(),
+      group: '',
+      subGroup: '',
+      task: '',
+      inputType: '',
+      mandatory: false,
+      helpText: false,
+      helpTextValue: '',
+      helpTextAttachments: [],
+      autoTicket: false,
+      weightage: '',
+      rating: false,
+      reading: false,
+      dropdownValues: [{ label: '', type: 'positive' }],
+      radioValues: [{ label: '', type: 'positive' }],
+      checkboxValues: [''],
+      checkboxSelectedStates: [false],
+      optionsInputsValues: ['']
+    }]
+  });
+
+  // Load a template's questions into the task sections (same as Add Schedule)
+  const loadTemplateData = async (templateId: string) => {
+    if (!templateId) {
+      setTaskSections([createEmptyTaskSection()]);
+      return;
+    }
+
+    setTemplatesLoading(true);
+    try {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/exisiting_checklist.json?id=${templateId}`, {
+        method: 'GET',
+        headers: {
+          'Authorization': getAuthHeader(),
+          'Content-Type': 'application/json',
+        },
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const templateData = await response.json();
+      if (!templateData?.content) {
+        toast.error('Template data is empty or invalid.', {
+          position: 'top-right',
+          duration: 4000,
+          style: { background: '#fff', color: 'black', border: 'none' }
+        });
+        return;
+      }
+
+      const templateTasks: TaskQuestion[] = templateData.content.map((question: any, index: number) => {
+        const inputType = mapTemplateInputType(question.type);
+        let dropdownValues = [{ label: '', type: 'positive' }];
+        let radioValues = [{ label: '', type: 'positive' }];
+        let checkboxValues = [''];
+        let checkboxSelectedStates = [false];
+        let optionsInputsValues = [''];
+
+        if (Array.isArray(question.values) && question.values.length > 0) {
+          if (inputType === 'dropdown') {
+            dropdownValues = question.values.map((val: any) => ({ label: val.label || val.value || '', type: val.type || 'positive' }));
+          } else if (inputType === 'radio') {
+            radioValues = question.values.map((val: any) => ({ label: val.label || val.value || '', type: val.type || 'positive' }));
+          } else if (inputType === 'checkbox') {
+            checkboxValues = question.values.map((val: any) => val.label || val.value || '');
+            checkboxSelectedStates = question.values.map(() => false);
+          } else if (inputType === 'options-inputs') {
+            optionsInputsValues = question.values.map((val: any) => val.label || val.value || '');
+          }
+        }
+
+        return {
+          id: (Date.now() + index).toString(),
+          group: question.group_id ? String(question.group_id) : '',
+          subGroup: question.sub_group_id ? String(question.sub_group_id) : '',
+          task: question.label || '',
+          inputType,
+          mandatory: question.required === 'true',
+          helpText: !!question.hint,
+          helpTextValue: question.hint || '',
+          helpTextAttachments: [],
+          autoTicket: false,
+          weightage: question.weightage || '',
+          rating: question.rating_enabled === 'true',
+          reading: question.is_reading === 'true',
+          dropdownValues,
+          radioValues,
+          checkboxValues,
+          checkboxSelectedStates,
+          optionsInputsValues
+        };
+      });
+
+      // One section per unique group + sub-group pair
+      const sectionOrder: string[] = [];
+      const sectionTaskMap: Record<string, TaskQuestion[]> = {};
+      templateTasks.forEach(task => {
+        const key = `${task.group}__${task.subGroup}`;
+        if (!sectionTaskMap[key]) {
+          sectionOrder.push(key);
+          sectionTaskMap[key] = [];
+        }
+        sectionTaskMap[key].push(task);
+      });
+
+      const newSections: TaskSection[] = sectionOrder.map((key, i) => ({
+        id: (Date.now() + i).toString(),
+        title: 'Questions',
+        autoTicket: false,
+        ticketLevel: 'checklist',
+        ticketAssignedTo: '',
+        ticketCategory: '',
+        tasks: sectionTaskMap[key],
+      }));
+      setTaskSections(newSections.length > 0 ? newSections : [createEmptyTaskSection()]);
+
+      // Populate sub-group options for every group in the template
+      const uniqueGroupIds = [...new Set(templateTasks.map(t => t.group).filter(Boolean))];
+      uniqueGroupIds.forEach(gid => loadTaskSubGroups(gid));
+
+      // Don't overwrite what the user already typed
+      setActivityName(prev => prev || templateData.form_name || '');
+      setDescription(prev => prev || templateData.description || '');
+
+      toast.success(`Template "${templateData.form_name}" loaded successfully!`, {
+        position: 'top-right',
+        duration: 4000,
+        style: { background: '#fff', color: 'black', border: 'none' }
+      });
+    } catch (error) {
+      console.error('Failed to load template data:', error);
+      toast.error('Failed to load template data.', {
+        position: 'top-right',
+        duration: 4000,
+        style: { background: '#fff', color: 'black', border: 'none' }
+      });
+    } finally {
+      setTemplatesLoading(false);
+    }
+  };
+
+  const handleTemplateChange = (templateId: string) => {
+    setSelectedTemplate(templateId);
+    loadTemplateData(templateId);
   };
 
   const loadTaskSubGroups = async (groupId: string) => {
@@ -955,50 +1156,76 @@ export const AddOperationalAuditSchedulePage = () => {
 
     try {
       // Build content array from taskSections
+      const mapInputTypeToAPI = (inputType: string): string => {
+        const typeMapping: { [key: string]: string } = {
+          'radio': 'radio-group',
+          'dropdown': 'select',
+          'text': 'text',
+          'number': 'number',
+          'checkbox': 'checkbox-group',
+          'date': 'date'
+        };
+        return typeMapping[inputType] || 'text';
+      };
+
       const content = taskSections.flatMap(section =>
-        section.tasks.map(task => {
-          const baseTask: any = {
-            task: task.task,
-            input_type: task.inputType,
-            mandatory: task.mandatory ? '1' : '0',
-            reading: task.reading ? '1' : '0',
-            help_text: task.helpText ? '1' : '0',
-            help_text_value: task.helpTextValue || '',
-            auto_ticket: task.autoTicket ? '1' : '0',
+        section.tasks.filter(task => task.task.trim()).map(task => {
+          let values: any[] = [];
+
+          switch (task.inputType) {
+            case 'dropdown':
+              values = task.dropdownValues
+                .filter(val => val.label.trim())
+                .map(val => ({ label: val.label, type: val.type, value: val.label }));
+              break;
+            case 'radio':
+              values = task.radioValues
+                .filter(val => val.label.trim())
+                .map(val => ({ label: val.label, type: val.type, value: val.label }));
+              break;
+            case 'checkbox':
+              values = task.checkboxValues.filter(val => val.trim());
+              break;
+            case 'options-inputs':
+              values = task.optionsInputsValues.filter(val => val.trim());
+              break;
+            default:
+              values = [];
+          }
+
+          return {
+            label: task.task,
+            name: `qnm_${Math.random().toString(36).substr(2, 5)}`,
+            className: 'form-group',
+            group_id: task.group || '',
+            sub_group_id: task.subGroup || '',
+            type: mapInputTypeToAPI(task.inputType),
+            subtype: '',
+            required: task.mandatory ? 'true' : 'false',
+            is_reading: task.reading ? 'true' : 'false',
+            hint: task.helpText ? (task.helpTextValue || '') : '',
+            values: values,
             weightage: task.weightage || '',
-            rating: task.rating ? '1' : '0'
+            rating_enabled: task.rating ? 'true' : 'false'
           };
-
-          // Add dropdown values if input type is dropdown
-          if (task.inputType === 'dropdown') {
-            baseTask.dropdown_values = task.dropdownValues.map(v => ({
-              label: v.label,
-              type: v.type
-            }));
-          }
-
-          // Add radio values if input type is radio
-          if (task.inputType === 'radio') {
-            baseTask.radio_values = task.radioValues.map(v => ({
-              label: v.label,
-              type: v.type
-            }));
-          }
-
-          // Add checkbox values if input type is checkbox
-          if (task.inputType === 'checkbox') {
-            baseTask.checkbox_values = task.checkboxValues;
-            baseTask.checkbox_selected_states = task.checkboxSelectedStates;
-          }
-
-          // Add options-inputs values if input type is options-inputs
-          if (task.inputType === 'options-inputs') {
-            baseTask.options_inputs_values = task.optionsInputsValues;
-          }
-
-          return baseTask;
         })
       );
+
+      // Build custom_form with help-text attachments (question_for_N)
+      const customForm: any = {};
+      let taskCounter = 1;
+      taskSections.forEach(section => {
+        section.tasks
+          .filter(task => task.task.trim() && task.helpText)
+          .forEach(task => {
+            customForm[`question_for_${taskCounter}`] = (task.helpTextAttachments || []).map(attachment => ({
+              filename: attachment.name,
+              content: attachment.content,
+              content_type: attachment.content_type
+            }));
+            taskCounter++;
+          });
+      });
 
       // Map scheduleFor to checklist_type
       const checklistTypeMap: { [key: string]: string } = {
@@ -1013,17 +1240,18 @@ export const AddOperationalAuditSchedulePage = () => {
         schedule_type: 'ppm',
         pms_custom_form: {
           created_source: 'audit',
-          create_ticket: '0',
-          ticket_level: 'checklist',
-          task_assigner_id: '',
-          helpdesk_category_id: '',
-          weightage_enabled: '0',
+          create_ticket: autoTicket ? '1' : '0',
+          ticket_level: ticketLevel,
+          task_assigner_id: ticketAssignedTo || '',
+          helpdesk_category_id: ticketCategory || '',
+          weightage_enabled: weightage ? '1' : '0',
           schedule_type: 'PPM',
           form_name: activityName,
           description: description,
           observations_enabled: '1',
           supervisors: supervisors ? [supervisors] : [],
-          supplier_id: supplier || ''
+          supplier_id: supplier || '',
+          custom_form: customForm
         },
         custom_form_code: '',
         sch_type: 'PPM',
@@ -1864,44 +2092,183 @@ export const AddOperationalAuditSchedulePage = () => {
 
         {/* Step 2: Task */}
         {activeStep === 1 && (
-          <SectionCard>
-            <SectionHeader>
-              <SectionIcon icon={ListChecks} />
-              <Box>
-                <Typography variant="caption" sx={{ color: '#666', display: 'block', fontSize: '12px' }}>
-                  Step 2 of 3
+          <div>
+            {/* Header outside the box (same as Add Schedule → Question Setup) */}
+            <div className="flex justify-between items-center p-6">
+              <div className="flex items-center gap-2 text-[var(--color-primary)] text-lg font-semibold uppercase">
+                <span className="bg-[var(--color-primary)] text-white rounded-full w-8 h-8 flex items-center justify-center text-xs sm:text-sm">
+                  <Cog className="w-6 h-6" />
+                </span>
+                TASK
+              </div>
+
+              {/* Toggles (same as Add Schedule → Question Setup) */}
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-1">
+                  <label className={`flex items-center w-12 h-6 rounded-full cursor-pointer transition-colors ${createNew ? 'bg-[var(--color-primary)]' : 'bg-gray-300'}`}>
+                    <input
+                      type="checkbox"
+                      checked={createNew}
+                      onChange={(e) => {
+                        const isChecked = e.target.checked;
+                        setCreateNew(isChecked);
+                        if (isChecked && templates.length === 0) {
+                          loadTemplates();
+                        }
+                        // Turning it off clears the selected template
+                        if (!isChecked) {
+                          setSelectedTemplate('');
+                        }
+                      }}
+                      className="sr-only"
+                    />
+                    <span className={`block w-5 h-5 bg-white rounded-full shadow-md transform transition-transform ${createNew ? 'translate-x-6' : 'translate-x-1'}`}></span>
+                  </label>
+                  <span className="text-sm text-gray-600 ml-2" style={{ fontFamily: 'Work Sans, sans-serif' }}>Create Template</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <label className={`flex items-center w-12 h-6 rounded-full cursor-pointer transition-colors ${weightage ? 'bg-[var(--color-primary)]' : 'bg-gray-300'}`}>
+                    <input
+                      type="checkbox"
+                      checked={weightage}
+                      onChange={(e) => setWeightage(e.target.checked)}
+                      className="sr-only"
+                    />
+                    <span className={`block w-5 h-5 bg-white rounded-full shadow-md transform transition-transform ${weightage ? 'translate-x-6' : 'translate-x-1'}`}></span>
+                  </label>
+                  <span className="text-sm text-gray-600 ml-2" style={{ fontFamily: 'Work Sans, sans-serif' }}>Weightage</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <label className={`flex items-center w-12 h-6 rounded-full cursor-pointer transition-colors ${autoTicket ? 'bg-[var(--color-primary)]' : 'bg-gray-300'}`}>
+                    <input
+                      type="checkbox"
+                      checked={autoTicket}
+                      onChange={(e) => setAutoTicket(e.target.checked)}
+                      className="sr-only"
+                    />
+                    <span className={`block w-5 h-5 bg-white rounded-full shadow-md transform transition-transform ${autoTicket ? 'translate-x-6' : 'translate-x-1'}`}></span>
+                  </label>
+                  <span className="text-sm text-gray-600 ml-2" style={{ fontFamily: 'Work Sans, sans-serif' }}>Auto Ticket</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Create Template → Select Template */}
+            {createNew && (
+              <SectionCard style={{ padding: '24px', margin: 0, borderRadius: '3px' }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 2 }}>
+                  Select Template
                 </Typography>
-                <Typography variant="h6" sx={sectionTitleSx}>
-                  TASK
+                <FormControl fullWidth variant="outlined" sx={{ '& .MuiInputBase-root': fieldStyles }}>
+                  <InputLabel shrink>Template <span style={{ color: 'red' }}>*</span></InputLabel>
+                  <MuiSelect
+                    label="Template"
+                    notched
+                    displayEmpty
+                    value={selectedTemplate}
+                    onChange={(e) => handleTemplateChange(e.target.value as string)}
+                    disabled={templatesLoading}
+                  >
+                    <MenuItem value="">None</MenuItem>
+                    {templates.map((template: any) => (
+                      <MenuItem key={template.id} value={String(template.id)}>{template.form_name}</MenuItem>
+                    ))}
+                  </MuiSelect>
+                </FormControl>
+                {templatesLoading && (
+                  <Typography variant="caption" color="textSecondary" sx={{ mt: 0.5 }}>
+                    Loading templates...
+                  </Typography>
+                )}
+              </SectionCard>
+            )}
+
+            {/* Auto Ticket Configuration */}
+            {autoTicket && (
+              <SectionCard style={{ padding: '24px', margin: 0, borderRadius: '3px' }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 2 }}>
+                  Auto Ticket Configuration
                 </Typography>
-              </Box>
-            </SectionHeader>
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 3 }}>
+                  <Box>
+                    <Typography variant="body2" sx={{ mb: 1, fontWeight: 500 }}>Ticket Level</Typography>
+                    <MuiRadioGroup row value={ticketLevel} onChange={(e) => setTicketLevel(e.target.value)}>
+                      <FormControlLabel
+                        value="checklist"
+                        control={<Radio sx={{ color: 'var(--color-primary)', '&.Mui-checked': { color: 'var(--color-primary)' } }} />}
+                        label="Checklist Level"
+                      />
+                      <FormControlLabel
+                        value="question"
+                        control={<Radio sx={{ color: 'var(--color-primary)', '&.Mui-checked': { color: 'var(--color-primary)' } }} />}
+                        label="Question Level"
+                      />
+                    </MuiRadioGroup>
+                  </Box>
+
+                  <FormControl fullWidth variant="outlined" sx={{ '& .MuiInputBase-root': fieldStyles }}>
+                    <InputLabel shrink>Assigned To <span style={{ color: 'red' }}>*</span></InputLabel>
+                    <MuiSelect
+                      label="Assigned To"
+                      notched
+                      displayEmpty
+                      value={ticketAssignedTo}
+                      onChange={(e) => setTicketAssignedTo(e.target.value as string)}
+                      disabled={loading.users}
+                    >
+                      <MenuItem value="">Select Assigned To</MenuItem>
+                      {users.map((user: any) => (
+                        <MenuItem key={user.id} value={user.id.toString()}>{user.full_name}</MenuItem>
+                      ))}
+                    </MuiSelect>
+                  </FormControl>
+
+                  <FormControl fullWidth variant="outlined" sx={{ '& .MuiInputBase-root': fieldStyles }}>
+                    <InputLabel shrink>Category <span style={{ color: 'red' }}>*</span></InputLabel>
+                    <MuiSelect
+                      label="Category"
+                      notched
+                      displayEmpty
+                      value={ticketCategory}
+                      onChange={(e) => setTicketCategory(e.target.value as string)}
+                    >
+                      <MenuItem value="">Select Category</MenuItem>
+                      {helpdeskCategories.map((cat: any) => (
+                        <MenuItem key={cat.id} value={cat.id.toString()}>{cat.name}</MenuItem>
+                      ))}
+                    </MuiSelect>
+                  </FormControl>
+                </Box>
+              </SectionCard>
+            )}
 
             {taskSections.map((section, sectionIndex) => (
-              <Box key={section.id} sx={{ mb: 3, p: 3, border: '1px solid #e0e0e0', backgroundColor: '#fafafa' }}>
+              <div key={section.id} className="overflow-hidden">
+              <div className="p-4 sm:p-6 bg-white">
                 {/* Section Header */}
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                <div className="flex justify-between items-center mb-4">
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2 }}>
                     Section {sectionIndex + 1}
                   </Typography>
                   {taskSections.length > 1 && (
                     <IconButton
                       onClick={() => removeTaskSection(section.id)}
                       sx={{ color: 'var(--color-primary)' }}
-                      size="small"
                     >
                       <Close />
                     </IconButton>
                   )}
-                </Box>
+                </div>
 
                 {/* Group and SubGroup Selection */}
-                <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, mb: 3 }}>
-                  <FormControl fullWidth sx={fieldStyles}>
-                    <InputLabel>Group</InputLabel>
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, mb: 3 }}>
+                  <FormControl fullWidth variant="outlined" sx={{ '& .MuiInputBase-root': fieldStyles }}>
+                    <InputLabel shrink>Group</InputLabel>
                     <MuiSelect
                       value={section.tasks[0]?.group || ''}
                       label="Group"
+                      notched
+                      displayEmpty
                       onChange={(e) => {
                         const selectedValue = e.target.value;
                         section.tasks.forEach(task => {
@@ -1916,11 +2283,14 @@ export const AddOperationalAuditSchedulePage = () => {
                     </MuiSelect>
                   </FormControl>
 
-                  <FormControl fullWidth sx={fieldStyles}>
-                    <InputLabel>SubGroup</InputLabel>
+                  <Box>
+                  <FormControl fullWidth variant="outlined" sx={{ '& .MuiInputBase-root': fieldStyles }}>
+                    <InputLabel shrink>Sub-Group</InputLabel>
                     <MuiSelect
                       value={section.tasks[0]?.subGroup || ''}
-                      label="SubGroup"
+                      label="Sub-Group"
+                      notched
+                      displayEmpty
                       onChange={(e) => {
                         const selectedValue = e.target.value;
                         section.tasks.forEach(task => {
@@ -1929,21 +2299,37 @@ export const AddOperationalAuditSchedulePage = () => {
                       }}
                       disabled={!section.tasks[0]?.group}
                     >
-                      <MenuItem value="">Select Sub Group</MenuItem>
+                      <MenuItem value="">Select Sub-Group</MenuItem>
                       {section.tasks[0]?.group && taskSubGroups[section.tasks[0].group] && taskSubGroups[section.tasks[0].group].map((sg: any) => (
                         <MenuItem key={sg.id} value={sg.id.toString()}>{sg.name}</MenuItem>
                       ))}
                     </MuiSelect>
                   </FormControl>
+                  {!section.tasks[0]?.group && (
+                    <Typography variant="caption" color="textSecondary" sx={{ mt: 0.5 }}>
+                      Please select a group first
+                    </Typography>
+                  )}
+                  </Box>
                 </Box>
 
                 {/* Tasks */}
                 {section.tasks.map((task, taskIndex) => (
-                  <Box key={task.id} sx={{ mb: 2, p: 2, backgroundColor: 'white', border: '2px dashed #E0E0E0', position: 'relative' }}>
-                    {section.tasks.length > 1 && (
+                  <Box key={task.id} sx={{ mb: 3 }}>
+                  <Box sx={{ border: '2px dashed #E0E0E0', padding: 2, borderRadius: 0, backgroundColor: '#FAFAFA', position: 'relative' }}>
+                    {/* Close button: every task except the first task of the first section */}
+                    {!(sectionIndex === 0 && taskIndex === 0) && (
                       <IconButton
                         onClick={() => removeTaskFromSection(section.id, task.id)}
-                        sx={{ position: 'absolute', top: 8, right: 8, color: 'var(--color-primary)' }}
+                        sx={{
+                          position: 'absolute',
+                          top: 8,
+                          right: 8,
+                          color: '#666',
+                          padding: '4px',
+                          backgroundColor: 'rgba(255, 255, 255, 0.8)',
+                          '&:hover': { backgroundColor: 'rgba(255, 255, 255, 1)', color: 'var(--color-primary)' }
+                        }}
                         size="small"
                       >
                         <Close fontSize="small" />
@@ -1951,7 +2337,7 @@ export const AddOperationalAuditSchedulePage = () => {
                     )}
 
                     {/* Checkboxes */}
-                    <Box sx={{ display: 'flex', gap: 3, mb: 2 }}>
+                    <Box sx={{ display: 'flex', gap: 4, mb: 2 }}>
                       <FormControlLabel
                         control={
                           <MuiCheckbox
@@ -1982,24 +2368,37 @@ export const AddOperationalAuditSchedulePage = () => {
                         }
                         label="Reading"
                       />
+                      {weightage && (
+                        <FormControlLabel
+                          control={
+                            <MuiCheckbox
+                              checked={task.rating}
+                              onChange={(e) => updateTaskInSection(section.id, task.id, 'rating', e.target.checked)}
+                              sx={{ color: 'var(--color-primary)', '&.Mui-checked': { color: 'var(--color-primary)' } }}
+                            />
+                          }
+                          label="Rating"
+                        />
+                      )}
                     </Box>
 
-                    {/* Task and Input Type */}
-                    <Box sx={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 2, mb: 2 }}>
+                    {/* Task and Input Type (+ Weightage when enabled) */}
+                    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: weightage ? '2fr 1fr 1fr' : '2fr 1fr' }, gap: 2 }}>
                       <TextField
                         fullWidth
                         label={<span>Task{task.mandatory && <span style={{ color: 'red' }}>&nbsp;*</span>}</span>}
                         value={task.task}
                         onChange={(e) => updateTaskInSection(section.id, task.id, 'task', e.target.value)}
                         placeholder="Enter Task"
-                        sx={fieldStyles}
                       />
 
-                      <FormControl fullWidth sx={fieldStyles}>
-                        <InputLabel>Input Type{task.mandatory && <span style={{ color: 'red' }}>&nbsp;*</span>}</InputLabel>
+                      <FormControl fullWidth variant="outlined" sx={{ '& .MuiInputBase-root': fieldStyles }}>
+                        <InputLabel shrink>Input Type{task.mandatory && <span style={{ color: 'red' }}>&nbsp;*</span>}</InputLabel>
                         <MuiSelect
-                          value={task.inputType}
+                          value={task.inputType || ''}
                           label="Input Type"
+                          notched
+                          displayEmpty
                           onChange={(e) => {
                             const value = e.target.value;
                             updateTaskInSection(section.id, task.id, 'inputType', value);
@@ -2045,6 +2444,25 @@ export const AddOperationalAuditSchedulePage = () => {
                           <MenuItem value="options-inputs">Options & Inputs</MenuItem>
                         </MuiSelect>
                       </FormControl>
+
+                      {weightage && (
+                        <TextField
+                          label={<span>Weightage{task.mandatory && <span style={{ color: 'red' }}>&nbsp;*</span>}</span>}
+                          type="number"
+                          fullWidth
+                          value={task.weightage}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            if (Number(value) < 0) return;
+                            updateTaskInSection(section.id, task.id, 'weightage', value);
+                          }}
+                          inputProps={{
+                            min: 0,
+                            onWheel: (e) => (e.target as HTMLInputElement).blur(), // Disable wheel input
+                          }}
+                          placeholder="Enter weightage"
+                        />
+                      )}
                     </Box>
 
                     {/* Help Text */}
@@ -2340,33 +2758,34 @@ export const AddOperationalAuditSchedulePage = () => {
                       </Box>
                     )}
                   </Box>
+                  </Box>
                 ))}
 
-                <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
-                  <MuiButton
-                    variant="outlined"
+                <div className="flex justify-end mt-4 gap-4">
+                  <button
+                    type="button"
                     onClick={() => addTaskToSection(section.id)}
-                    startIcon={<Add />}
-                    sx={secondaryActionSx}
+                    className="flex items-center gap-1 text-[var(--color-primary)] text-sm font-medium bg-[#f6f4ee] px-3 py-1 rounded-md hover:bg-[#f0ebe0] transition-colors"
                   >
+                    <Add className="w-4 h-4" />
                     Add Question
-                  </MuiButton>
-                </Box>
-              </Box>
+                  </button>
+                  {sectionIndex === taskSections.length - 1 && (
+                    <button
+                      type="button"
+                      onClick={addTaskSection}
+                      className="flex items-center gap-1 text-[var(--color-primary)] text-sm font-medium bg-[#f6f4ee] px-3 py-1 rounded-md hover:bg-[#f0ebe0] transition-colors"
+                    >
+                      <Add className="w-4 h-4" />
+                      Add Section
+                    </button>
+                  )}
+                </div>
+                {sectionIndex < taskSections.length - 1 && <hr className="my-6 border-t border-gray-200" />}
+              </div>
+              </div>
             ))}
-
-            {/* Add Section Button */}
-            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
-              <MuiButton
-                variant="outlined"
-                startIcon={<Add />}
-                onClick={addTaskSection}
-                sx={secondaryActionSx}
-              >
-                Add Section
-              </MuiButton>
-            </Box>
-          </SectionCard>
+          </div>
         )}
 
         {/* Step 3: Schedule Setup */}

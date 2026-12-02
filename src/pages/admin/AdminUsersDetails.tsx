@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
   ArrowLeft,
@@ -17,6 +17,15 @@ import {
   ShieldCheck,
   ShieldAlert,
 } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   TextField,
   CircularProgress,
@@ -28,6 +37,11 @@ import {
 } from "@mui/material";
 import { toast } from "sonner";
 import { useApiConfig } from "@/hooks/useApiConfig";
+
+interface OrganizationReference {
+  id?: number | string | null;
+  name?: string | null;
+}
 
 interface AdminUser {
   id: number;
@@ -43,11 +57,46 @@ interface AdminUser {
   company_name?: string | null;
   organization_id?: number | null;
   company_id?: number | null;
+  organization?: OrganizationReference | null;
+  organizations?: OrganizationReference[] | null;
+  company?: { id?: number | null; name?: string | null } | null;
+  organization_list?: string | string[] | null;
+  user_organization_name?: string | null;
+  user_company_name?: string | null;
+  site_name?: string | null;
+  site_id?: number | string | null;
   // Kept as a fallback in case the API still returns these as arrays.
-  organization_ids?: number[] | null;
+  organization_ids?: Array<number | string> | null;
   company_ids?: number[] | null;
+  user_sites?: AdminUserSiteRecord[] | null;
+  sites?: AdminUserSiteRecord[] | null;
   otp?: string | null;
   [key: string]: any;
+}
+
+interface AdminUserSiteRecord {
+  id?: number | string;
+  user_site_id?: number | string;
+  userSiteId?: number | string;
+  site_id?: number | string;
+  site_name?: string;
+  name?: string;
+  active?: boolean;
+  site?: { id?: number | string; name?: string };
+  user_site?: { id?: number | string };
+}
+
+interface AdminUserDetailsResponse extends Partial<AdminUser> {
+  success?: boolean;
+  user?: AdminUser;
+  user_sites?: AdminUserSiteRecord[] | null;
+}
+
+interface AdminUserSite {
+  userSiteId: number | string | null;
+  siteId: number | string | null;
+  siteName: string;
+  active: boolean | null;
 }
 
 interface Organization {
@@ -155,8 +204,31 @@ const formatDateTime = (value: string) =>
   });
 
 /** A singular organization_id/company_id wins; falls back to the first entry of a legacy array field. */
-const normalizeId = (singular?: number | null, arr?: number[] | null): string =>
+const normalizeId = (
+  singular?: number | string | null,
+  arr?: Array<number | string> | null
+): string =>
   singular ? String(singular) : Array.isArray(arr) && arr[0] ? String(arr[0]) : "";
+
+const normalizeUserSites = (response: AdminUserDetailsResponse): AdminUserSite[] => {
+  const user = response.user || response;
+  const userSites = user.user_sites || response.user_sites || user.sites || [];
+  const hasUserSiteRecords = Boolean(user.user_sites || response.user_sites);
+
+  return userSites.map((site) => ({
+    userSiteId:
+      site.user_site_id ??
+      site.userSiteId ??
+      site.user_site?.id ??
+      (hasUserSiteRecords ? site.id ?? null : null),
+    siteId:
+      site.site_id ??
+      site.site?.id ??
+      (!hasUserSiteRecords ? site.id ?? null : null),
+    siteName: site.site_name ?? site.site?.name ?? site.name ?? "",
+    active: typeof site.active === "boolean" ? site.active : null,
+  }));
+};
 
 /** Section wrapper matching AddTicketDashboard's icon-badge card header. */
 const SectionCard = ({
@@ -206,9 +278,12 @@ export const AdminUsersDetails = () => {
   const params = useParams<{ userId?: string; id?: string }>();
   const userId = params.userId || params.id;
   const navigate = useNavigate();
+  const location = useLocation();
   const { getFullUrl, getAuthHeader } = useApiConfig();
 
   const [user, setUser] = useState<AdminUser | null>(null);
+  const [userSites, setUserSites] = useState<AdminUserSite[]>([]);
+  const [updatingSiteIds, setUpdatingSiteIds] = useState<Set<number | string>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -332,24 +407,31 @@ export const AdminUsersDetails = () => {
       });
 
       if (response.ok) {
-        const data = await response.json();
-        console.log("API Response:", data);
+        const data: AdminUserDetailsResponse = await response.json();
+        const listUser = (
+          location.state as { user?: Partial<AdminUser> } | null
+        )?.user;
+        const userData = data.user || (data as AdminUser);
+        const mergedUser: AdminUser = { ...listUser, ...userData };
 
-        // Handle nested user object response
-        const userData = data.user || data;
-        console.log("User details:", userData);
-
-        setUser(userData);
+        setUser(mergedUser);
+        setUserSites(normalizeUserSites({ ...data, user: mergedUser }));
         setFormData({
-          email: userData.email || "",
-          firstname: userData.firstname || "",
-          lastname: userData.lastname || "",
-          mobile: userData.mobile || "",
+          email: mergedUser.email || "",
+          firstname: mergedUser.firstname || "",
+          lastname: mergedUser.lastname || "",
+          mobile: mergedUser.mobile || "",
           password: "",
           password_confirmation: "",
-          otp: userData.otp || "",
-          organization_id: normalizeId(userData.organization_id, userData.organization_ids),
-          company_id: normalizeId(userData.company_id, userData.company_ids),
+          otp: mergedUser.otp || "",
+          organization_id: normalizeId(
+            mergedUser.organization_id ?? mergedUser.organization?.id,
+            mergedUser.organization_ids
+          ),
+          company_id: normalizeId(
+            mergedUser.company_id ?? mergedUser.company?.id,
+            mergedUser.company_ids
+          ),
         });
       } else {
         toast.error("Failed to load user details");
@@ -389,6 +471,49 @@ export const AdminUsersDetails = () => {
       ...prev,
       company_id: value,
     }));
+  };
+
+  const handleToggleUserSite = async (site: AdminUserSite, active: boolean) => {
+    if (!user || site.userSiteId === null) return;
+    const userSiteId = site.userSiteId;
+
+    setUpdatingSiteIds((current) => new Set(current).add(userSiteId));
+    try {
+      const response = await fetch(
+        getFullUrl(`/admin/users/${user.id}/user_sites/${userSiteId}`),
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: getAuthHeader(),
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ active }),
+        }
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("User site status update failed:", response.status, errorText);
+        toast.error("Failed to update site access");
+        return;
+      }
+
+      setUserSites((current) =>
+        current.map((item) =>
+          item.userSiteId === userSiteId ? { ...item, active } : item
+        )
+      );
+      toast.success(`Site access ${active ? "activated" : "deactivated"}`);
+    } catch (error) {
+      console.error("Error updating user site status:", error);
+      toast.error("Error updating site access");
+    } finally {
+      setUpdatingSiteIds((current) => {
+        const next = new Set(current);
+        next.delete(userSiteId);
+        return next;
+      });
+    }
   };
 
   const handleSave = async () => {
@@ -465,8 +590,11 @@ export const AdminUsersDetails = () => {
         password: "",
         password_confirmation: "",
         otp: user.otp || "",
-        organization_id: normalizeId(user.organization_id, user.organization_ids),
-        company_id: normalizeId(user.company_id, user.company_ids),
+        organization_id: normalizeId(
+          user.organization_id ?? user.organization?.id,
+          user.organization_ids
+        ),
+        company_id: normalizeId(user.company_id ?? user.company?.id, user.company_ids),
       });
     }
   };
@@ -502,8 +630,59 @@ export const AdminUsersDetails = () => {
     );
   }
 
-  const viewOrganizationId = normalizeId(user.organization_id, user.organization_ids);
-  const viewCompanyId = normalizeId(user.company_id, user.company_ids);
+  const viewOrganizationId = normalizeId(
+    user.organization_id ?? user.organization?.id,
+    user.organization_ids
+  );
+  const organizationIds = Array.from(
+    new Set([
+      ...(user.organization_ids || []).map(String),
+      ...(user.organizations || [])
+        .map((organization) => organization.id)
+        .filter((id): id is number | string => id !== undefined && id !== null)
+        .map(String),
+      ...(user.organization_id !== undefined && user.organization_id !== null
+        ? [String(user.organization_id)]
+        : []),
+      ...(user.organization?.id !== undefined && user.organization.id !== null
+        ? [String(user.organization.id)]
+        : []),
+    ])
+  );
+  const organizationList = Array.isArray(user.organization_list)
+    ? user.organization_list.filter(Boolean).join(", ")
+    : user.organization_list?.trim();
+  const organizationNamesFromIds = organizationIds
+    .map((id) => getNameForId(id, organizations))
+    .filter((name): name is string => Boolean(name))
+    .join(", ");
+  const viewCompanyId = normalizeId(
+    user.company_id ?? user.company?.id,
+    user.company_ids
+  );
+  const organizationName =
+    organizationList ||
+    user.organizations?.map((organization) => organization.name).filter(Boolean).join(", ") ||
+    organizationNamesFromIds ||
+    user.user_organization_name ||
+    user.organization?.name ||
+    getNameForId(viewOrganizationId, organizations);
+  const companyName =
+    user.company?.name ||
+    user.user_company_name ||
+    user.company_name ||
+    getNameForId(viewCompanyId, companies);
+  const siteRows =
+    userSites.length > 0
+      ? userSites
+      : [
+          {
+            userSiteId: null,
+            siteId: user.site_id ?? null,
+            siteName: user.site_name ?? "",
+            active: null,
+          },
+        ];
 
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
@@ -590,13 +769,71 @@ export const AdminUsersDetails = () => {
             </SectionCard>
 
             <SectionCard icon={Building2} title="Organization & Company">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <ViewField
-                  label="Organization"
-                  value={getNameForId(viewOrganizationId, organizations)}
-                />
-                <ViewField label="Company" value={getNameForId(viewCompanyId, companies)} />
-              </div>
+              <Table className="min-w-[1000px] table-fixed">
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="w-[18%]">Organization(s)</TableHead>
+                    <TableHead className="w-[14%]">Organization ID(s)</TableHead>
+                    <TableHead className="w-[18%]">Company</TableHead>
+                    <TableHead className="w-[12%]">Company ID</TableHead>
+                    <TableHead className="w-[26%]">Sites</TableHead>
+                    <TableHead className="w-[12%]">Site Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {siteRows.map((site, index) => {
+                    const hasSite = Boolean(
+                      site.siteName || site.siteId !== null || site.userSiteId !== null
+                    );
+
+                    return (
+                      <TableRow
+                        key={site.userSiteId ?? `${site.siteId ?? "site"}-${index}`}
+                        className="hover:bg-transparent"
+                      >
+                        <TableCell className="whitespace-normal font-medium">
+                          {organizationName || "-"}
+                        </TableCell>
+                        <TableCell className="whitespace-normal">
+                          {organizationIds.join(", ") || viewOrganizationId || "-"}
+                        </TableCell>
+                        <TableCell className="whitespace-normal">
+                          {companyName || "-"}
+                        </TableCell>
+                        <TableCell>{viewCompanyId || "-"}</TableCell>
+                        <TableCell className="whitespace-normal">
+                          {hasSite ? (
+                            <div>
+                              <p className="font-medium text-gray-900">
+                                {site.siteName ||
+                                  (site.siteId ? `Site ${site.siteId}` : "-")}
+                              </p>
+                              <p className="mt-1 text-xs text-gray-500">
+                                Site ID: {site.siteId ?? "-"}
+                              </p>
+                            </div>
+                          ) : (
+                            "-"
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Switch
+                            checked={site.active === true}
+                            onCheckedChange={(active) =>
+                              handleToggleUserSite(site, active)
+                            }
+                            disabled={
+                              site.userSiteId === null ||
+                              updatingSiteIds.has(site.userSiteId)
+                            }
+                            aria-label={`Toggle access for ${site.siteName || `site ${site.siteId ?? ""}`}`}
+                          />
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
             </SectionCard>
 
             <SectionCard icon={Shield} title="Security & Additional">

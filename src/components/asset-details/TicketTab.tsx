@@ -3,10 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
-  Lock,
-  MessageSquareHeart,
-  AlertTriangle,
-  FileText,
   Eye,
   ChevronDown,
 } from 'lucide-react';
@@ -193,12 +189,11 @@ export const TicketTab: React.FC<TicketTabProps> = ({ assetId }) => {
   }, [statusFilter]);
 
   const statusCards = [
-    { label: 'Open', icon: Lock },
-    { label: 'Closed', icon: Lock },
-    { label: 'Complaints', icon: MessageSquareHeart },
-    { label: 'Suggestion', icon: AlertTriangle },
-    { label: 'Requests', icon: FileText },
-    // { label: 'Duplicate', icon: Grid3X3 },
+    { label: 'Open' },
+    { label: 'Closed' },
+    { label: 'Complaints' },
+    { label: 'Suggestion' },
+    { label: 'Requests' },
   ];
 
   const filteredTickets = tickets.filter((ticket) =>
@@ -282,27 +277,23 @@ export const TicketTab: React.FC<TicketTabProps> = ({ assetId }) => {
       {/* Status Cards */}
       <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
         {statusCards.map((card, index) => {
-          const Icon = card.icon;
           const key = statusMapping[card.label];
           const count = ticketCounts[key as keyof TicketCounts] || 0;
 
           return (
             <div
               key={index}
-              className={`p-4 rounded-lg flex items-center gap-3 cursor-pointer ${statusFilter === key ? 'border-2 border-[#C72030]' : ''
+              className={`p-4 rounded-lg cursor-pointer ${statusFilter === key ? 'border-2 border-[#C72030]' : ''
                 }`}
               style={{ backgroundColor: '#F6F4EE' }}
               onClick={() => setStatusFilter(key)}
             >
-              <div className="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center">
-                <Icon className="w-5 h-5" style={{ color: '#C72030' }} />
-              </div>
-              <div>
-                <div className="text-2xl font-bold text-black">
-                  {count.toString().padStart(2, '0')}
-                </div>
-                <div className="text-sm font-medium text-black">
+              <div className="text-left">
+                <div className="mb-[6px] text-[11px] font-medium text-gray-500">
                   {card.label}
+                </div>
+                <div className="text-[24px] font-semibold leading-none tabular-nums text-black">
+                  {count.toString().padStart(2, '0')}
                 </div>
               </div>
             </div>

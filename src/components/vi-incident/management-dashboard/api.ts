@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { getMsafeAuthHeader, getViApiUrl, getViCompanyId, msafeFetch } from "@/features/msafe-dashboard/freeLink/msafeApi";
 import { CHARTS, PALETTE, BRAND, type ChartSpec } from "./data";
 
 /** Live data for the Vi Incident dashboard — `/vi_incident_dashboard/*` endpoints. */
@@ -11,7 +12,7 @@ export interface FilterOption {
 export interface FilterOptions {
   circles: FilterOption[];
   functions: FilterOption[];
-  zones: FilterOption[];
+  personalAreas: FilterOption[];
   classifications: FilterOption[];
   workLocations: FilterOption[];
   loading: boolean;
@@ -21,7 +22,10 @@ export interface FilterOptions {
 export interface IncidentFilters {
   circleIds: string[];
   functionIds: string[];
-  zoneId: string;
+  /** Personnel area (personal_area_filter). */
+  personalAreaIds: string[];
+  /** Zone of the selected circles (zone_filter?cluster_id=…); Circle Manager only. */
+  zoneIds: string[];
   workLocationId: string;
   classificationId: string;
   dateFrom: string;
@@ -30,7 +34,14 @@ export interface IncidentFilters {
 
 export interface HeatmapRow {
   circle: string;
+  /** One cell per heatmap stage (same order as the stage columns). */
   cells: { cls: string; value: string; title: string }[];
+}
+
+/** A heatmap column, from the API's `stages` list. */
+export interface HeatmapStage {
+  key: string;
+  label: string;
 }
 
 export interface RecentIncident {
@@ -49,7 +60,8 @@ export interface RecentIncident {
 }
 
 /** Same order as KPI_INFO; Draft is not returned by the API and its card is hidden. */
-export type KpiValues = readonly number[];
+/** null = the API did not send that count (shown as "—", never a made-up number). */
+export type KpiValues = readonly (number | null)[];
 
 export interface IncidentDashboardData {
   loading: boolean;
@@ -58,6 +70,8 @@ export interface IncidentDashboardData {
   kpis: KpiValues;
   charts: Record<string, ChartSpec>;
   heatmap: HeatmapRow[];
+  /** Column headings for the heatmap, from the API. */
+  heatmapStages: HeatmapStage[];
   recent: RecentIncident[];
 }
 
@@ -74,25 +88,18 @@ interface CountResponse {
   data: CountItem[];
 }
 
-function getBaseUrl(): string {
-  const fromLS = localStorage.getItem("baseUrl") || "";
-  const host = fromLS.replace(/^https?:\/\//, "").replace(/\/$/, "");
-  return host ? `https://${host}` : "https://live-api.gophygital.work";
-}
-
-function getCompanyId(): string {
-  return localStorage.getItem("selectedCompanyId") || localStorage.getItem("company_id") || "145";
-}
-
+// Base URL and token come from the logged-in session — no hardcoded server or company fallback.
 async function fetchJson<T>(endpoint: string, params: Record<string, string>, signal?: AbortSignal): Promise<T> {
-  const query = new URLSearchParams({ company_id: getCompanyId() });
+  const query = new URLSearchParams();
+  const companyId = getViCompanyId();
+  if (companyId) query.set("company_id", companyId);
   Object.entries(params).forEach(([key, value]) => {
     if (value) query.set(key, value);
   });
-  const token = localStorage.getItem("token") || "";
-  const headers: Record<string, string> = {};
-  if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(`${getBaseUrl()}/vi_incident_dashboard/${endpoint}?${query.toString()}`, { signal, headers });
+  const res = await msafeFetch(getViApiUrl(`/vi_incident_dashboard/${endpoint}?${query.toString()}`), {
+    signal,
+    headers: { Authorization: getMsafeAuthHeader() },
+  });
   if (!res.ok) throw new Error(`${endpoint}: HTTP ${res.status}`);
   return res.json() as Promise<T>;
 }
@@ -101,7 +108,8 @@ function filterParams(filters: IncidentFilters): Record<string, string> {
   return {
     cluster_id: filters.circleIds.join(","),
     function_id: filters.functionIds.join(","),
-    zone_id: filters.zoneId,
+    personal_area_ids: filters.personalAreaIds.join(","),
+    zone_ids: filters.zoneIds.join(","),
     work_location_id: filters.workLocationId,
     classification_id: filters.classificationId,
     from_date: filters.dateFrom,
@@ -144,18 +152,59 @@ function openClosedSpec(base: ChartSpec, items: CountItem[]): ChartSpec {
 const BAND_CLASS: Record<string, string> = { red: "c1", amber: "c2", teal: "c3", green: "c4" };
 
 interface HeatmapResponse {
+  stages?: HeatmapStage[];
   data: {
     circle_name: string;
-    stages: { label?: string; percentage: number | null; band: string; numerator?: number; denominator?: number }[];
+    stages: { key?: string; label?: string; count?: number | null; percentage: number | null; band: string | null; numerator?: number | null; denominator?: number | null }[];
   }[];
 }
 
 /* ── Hooks ─────────────────────────────────────────────────────── */
 
-const EMPTY_OPTIONS: FilterOptions = { circles: [], functions: [], zones: [], classifications: [], workLocations: [], loading: true };
+const EMPTY_OPTIONS: FilterOptions = { circles: [], functions: [], personalAreas: [], classifications: [], workLocations: [], loading: true };
 
 function toOptions<T>(rows: T[] | undefined, name: (row: T) => string, id: (row: T) => number): FilterOption[] {
   return (rows ?? []).map((row) => ({ id: String(id(row)), name: name(row) }));
+}
+
+// Options from a filter response whose exact shape isn't fixed: the list under one of `keys`
+// (else the first array in the response), named by the first of `nameKeys` that is set.
+function listOptions(json: Record<string, unknown> | null, keys: string[], nameKeys: string[]): FilterOption[] {
+  if (!json) return [];
+  const rows = (keys.map((key) => json[key]).find(Array.isArray) ?? Object.values(json).find(Array.isArray) ?? []) as Record<string, unknown>[];
+  return rows
+    .map((row) => ({ id: String(row.id ?? ""), name: String(nameKeys.map((key) => row[key]).find((value) => value) ?? "") }))
+    .filter((option) => option.id && option.name);
+}
+
+/**
+ * Zone options for the selected circles: GET zone_filter?cluster_id=<ids>. Nothing is loaded
+ * (and the dropdown asks for a circle) until at least one circle is selected.
+ */
+export function useIncidentZoneOptions(circleIds: string[]) {
+  const [zones, setZones] = useState<FilterOption[]>([]);
+  const [loading, setLoading] = useState(false);
+  const key = circleIds.join(",");
+
+  useEffect(() => {
+    setZones([]);
+    if (!key) {
+      setLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    setLoading(true);
+    fetchJson<Record<string, unknown>>("zone_filter", { cluster_id: key }, controller.signal)
+      .catch(() => null)
+      .then((json) => {
+        if (controller.signal.aborted) return;
+        setZones(listOptions(json, ["zones"], ["zone_name", "name"]));
+        setLoading(false);
+      });
+    return () => controller.abort();
+  }, [key]);
+
+  return { zones, loading };
 }
 
 export function useIncidentFilterOptions(): FilterOptions {
@@ -168,15 +217,15 @@ export function useIncidentFilterOptions(): FilterOptions {
     Promise.all([
       load<{ clusters: { id: number; cluster_name: string }[] }>("cluster_filter"),
       load<{ functions: { id: number; function_name: string }[] }>("function_filter"),
-      load<{ zones: { id: number; zone_name: string }[] }>("zone_filter"),
+      load<Record<string, unknown>>("personal_area_filter"),
       load<{ incident_classifications: { id: number; classification_name: string }[] }>("incident_classification_filter"),
       load<{ work_locations: { id: number; work_location_code: string; work_location_name: string }[] }>("work_location_filter"),
-    ]).then(([clusters, functions, zones, classifications, workLocations]) => {
+    ]).then(([clusters, functions, personalAreas, classifications, workLocations]) => {
       if (signal.aborted) return;
       setOptions({
         circles: toOptions(clusters?.clusters, (row) => row.cluster_name, (row) => row.id),
         functions: toOptions(functions?.functions, (row) => row.function_name, (row) => row.id),
-        zones: toOptions(zones?.zones, (row) => row.zone_name, (row) => row.id),
+        personalAreas: listOptions(personalAreas, ["personal_areas", "personnel_areas"], ["personal_area_name", "personnel_area_name", "name"]),
         classifications: toOptions(classifications?.incident_classifications, (row) => row.classification_name, (row) => row.id),
         // Several locations share a name, so the code keeps each option distinguishable.
         workLocations: toOptions(workLocations?.work_locations, (row) => `${row.work_location_name} (${row.work_location_code})`, (row) => row.id),
@@ -189,7 +238,7 @@ export function useIncidentFilterOptions(): FilterOptions {
   return options;
 }
 
-const EMPTY_KPIS: KpiValues = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+const EMPTY_KPIS: KpiValues = Array.from({ length: 13 }, () => null);
 
 const API_CHART_KEYS = ["incStatus", "incStage", "incInjury", "incClass", "incCircle", "incFunc", "incCategory", "incFacility", "incPerson", "incInjType", "incTrend", "incTime", "incLost", "invReq", "invConc", "invFactors"];
 
@@ -210,6 +259,7 @@ export function useIncidentDashboard(filters: IncidentFilters): IncidentDashboar
     kpis: EMPTY_KPIS,
     overrides: EMPTY_API_CHARTS,
     heatmap: [],
+    heatmapStages: [],
     recent: [],
   });
 
@@ -246,7 +296,11 @@ export function useIncidentDashboard(filters: IncidentFilters): IncidentDashboar
 
       const kpi = value<{ kpi: Record<string, number> }>(0)?.kpi;
       const kpis: KpiValues = kpi
-        ? [kpi.total_incidents, 0, kpi.open_incidents, kpi.closed_incidents, kpi.incidents_with_injury, kpi.pending_spoc_review, kpi.pending_by_action_owner, kpi.pending_capa, kpi.capa_closed].map((n) => n ?? 0)
+        ? [
+            kpi.total_incidents, 0, kpi.open_incidents, kpi.closed_incidents, kpi.incidents_with_injury, kpi.pending_spoc_review, kpi.pending_by_action_owner, kpi.pending_capa, kpi.capa_closed,
+            // CAPA / investigation cards (same order as the extra KPI_INFO entries).
+            kpi.capa_planned, kpi.capa_open, kpi.closed_investigation, kpi.awaiting_investigation,
+          ].map((n) => (typeof n === "number" ? n : null))
         : EMPTY_KPIS;
 
       const overrides: Record<string, ChartSpec> = { ...EMPTY_API_CHARTS };
@@ -257,8 +311,8 @@ export function useIncidentDashboard(filters: IncidentFilters): IncidentDashboar
       };
 
       if (kpi) {
-        overrides.incStatus = { ...CHARTS.incStatus, datasets: [{ ...CHARTS.incStatus.datasets[0], data: [0, kpis[2], kpis[3]] }] };
-        overrides.incStage = { ...CHARTS.incStage, datasets: [{ ...CHARTS.incStage.datasets[0], data: [kpis[5], kpis[6]] }] };
+        overrides.incStatus = { ...CHARTS.incStatus, datasets: [{ ...CHARTS.incStatus.datasets[0], data: [0, kpis[2] ?? 0, kpis[3] ?? 0] }] };
+        overrides.incStage = { ...CHARTS.incStage, datasets: [{ ...CHARTS.incStage.datasets[0], data: [kpis[5] ?? 0, kpis[6] ?? 0] }] };
       }
       setCount("incInjury", 1);
       setCount("incClass", 2);
@@ -304,17 +358,28 @@ export function useIncidentDashboard(filters: IncidentFilters): IncidentDashboar
 
       setCount("invFactors", 14);
 
-      const heatmap = (value<HeatmapResponse>(15)?.data ?? []).map((row) => ({
+      const heatmapResponse = value<HeatmapResponse>(15);
+      const heatmapRows = heatmapResponse?.data ?? [];
+      // Columns come from the API's stage list (key + label); older responses without it fall back
+      // to the first circle's stages.
+      const heatmapStages: HeatmapStage[] = (heatmapResponse?.stages?.length ? heatmapResponse.stages : heatmapRows[0]?.stages ?? [])
+        .map((stage, index) => ({ key: stage.key ?? String(index), label: stage.label ?? "" }));
+      const heatmap = heatmapRows.map((row) => ({
         circle: row.circle_name,
-        // Show the numerator (count); colour still follows the API's % band.
-        cells: row.stages.map((stage) => {
-          const numerator = stage.numerator ?? 0;
-          const denominator = stage.denominator ?? 0;
-          const pct = stage.percentage == null ? "no data" : `${Math.round(stage.percentage)}%`;
+        // Each column's cell is matched by stage key; it shows the count, coloured by the API's band.
+        cells: heatmapStages.map((column, index) => {
+          const stage = row.stages.find((item) => item.key === column.key) ?? (row.stages[index]?.key ? undefined : row.stages[index]);
+          if (!stage) return { cls: "", value: "—", title: `${column.label}: no data` };
+          const count = stage.count ?? stage.numerator ?? 0;
+          const share =
+            stage.denominator != null && stage.percentage != null
+              ? ` · ${stage.numerator ?? count} of ${stage.denominator} (${Math.round(stage.percentage)}%)`
+              : "";
           return {
-            cls: BAND_CLASS[stage.band] ?? "c1",
-            value: String(numerator),
-            title: `${stage.label ? `${stage.label}: ` : ""}${numerator} of ${denominator} (${pct})`,
+            // No band (plain counts) or "no_data" gets no colour.
+            cls: (stage.band && BAND_CLASS[stage.band]) || "",
+            value: String(count),
+            title: `${column.label}: ${count}${share}`,
           };
         }),
       }));
@@ -327,6 +392,7 @@ export function useIncidentDashboard(filters: IncidentFilters): IncidentDashboar
         kpis,
         overrides,
         heatmap,
+        heatmapStages,
         recent,
       });
     });
@@ -335,5 +401,5 @@ export function useIncidentDashboard(filters: IncidentFilters): IncidentDashboar
   }, [filters]);
 
   const charts = useMemo(() => ({ ...CHARTS, ...state.overrides }), [state.overrides]);
-  return { loading: state.loading, error: state.error, syncedAt: state.syncedAt, kpis: state.kpis, charts, heatmap: state.heatmap, recent: state.recent };
+  return { loading: state.loading, error: state.error, syncedAt: state.syncedAt, kpis: state.kpis, charts, heatmap: state.heatmap, heatmapStages: state.heatmapStages, recent: state.recent };
 }

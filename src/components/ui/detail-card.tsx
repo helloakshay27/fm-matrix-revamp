@@ -9,16 +9,17 @@ export const DetailCard: React.FC<{
   title: string;
   children: React.ReactNode;
   className?: string;
+  titleClassName?: string;
   /** Optional right-aligned header content, e.g. a status badge or close button */
   headerActions?: React.ReactNode;
-}> = ({ icon, title, children, className, headerActions }) => (
+}> = ({ icon, title, children, className, titleClassName, headerActions }) => (
   <div className={`w-full bg-white rounded-2xl shadow-sm border border-gray-200 p-6 ${className || ""}`}>
     <div className="flex items-center justify-between gap-3 mb-3">
       <div className="flex items-center gap-3 min-w-0">
-        <div className="w-9 h-9 rounded-[10px] flex items-center justify-center bg-gray-100 shrink-0">
+        <div className="w-9 h-9 rounded-[10px] flex items-center justify-center bg-[#F2EEE9] shrink-0">
           {icon}
         </div>
-        <h3 className="text-sm font-semibold uppercase text-[#1A1A1A]">{title}</h3>
+        <h3 className={`font-semibold uppercase text-[#1A1A1A] ${titleClassName || "text-sm"}`}>{title}</h3>
       </div>
       {headerActions && <div className="flex items-center gap-2 shrink-0">{headerActions}</div>}
     </div>

@@ -15,6 +15,7 @@ import "../../../components/vi-incident/management-dashboard/incidentDashboard.c
 import {
   useIncidentDashboard,
   useIncidentFilterOptions,
+  useIncidentZoneOptions,
   type IncidentFilters,
   type RecentIncident,
 } from "../../../components/vi-incident/management-dashboard/api";
@@ -30,6 +31,9 @@ import {
 } from "../../../components/vi-incident/management-dashboard/data";
 import { DashboardLoadingContext } from "../../../components/vi-incident/management-dashboard/loading";
 
+/** The Incidents and Investigation (SPOC) sections are hidden for now — set to true to restore. */
+const SHOW_DETAIL_PANELS: boolean = false;
+
 interface ToastItem {
   id: number;
   message: string;
@@ -43,7 +47,8 @@ function defaultFilters(): IncidentFilters {
   return {
     circleIds: [],
     functionIds: [],
-    zoneId: "",
+    personalAreaIds: [],
+    zoneIds: [],
     workLocationId: "",
     classificationId: "",
     dateFrom: isoDate(new Date(today.getFullYear(), today.getMonth(), 1)),
@@ -78,6 +83,17 @@ export function ViIncidentManagementDashboardPage() {
   const [draft, setDraft] = useState<IncidentFilters>(defaultFilters);
   const [applied, setApplied] = useState<IncidentFilters>(draft);
   const options = useIncidentFilterOptions();
+  // Zone options follow the circles picked in the filter bar (before Apply).
+  const zoneOptions = useIncidentZoneOptions(draft.circleIds);
+  // Clear the selected zone once it is no longer one of the selected circles' zones.
+  useEffect(() => {
+    if (zoneOptions.loading) return;
+    setDraft((current) =>
+      current.zoneIds.every((id) => zoneOptions.zones.some((zone) => zone.id === id))
+        ? current
+        : { ...current, zoneIds: current.zoneIds.filter((id) => zoneOptions.zones.some((zone) => zone.id === id)) },
+    );
+  }, [zoneOptions.zones, zoneOptions.loading]);
   const live = useIncidentDashboard(applied);
   const [activeGroup, setActiveGroup] = useState<string | null>(null);
   const [highlight, setHighlight] = useState<string | null>(null);
@@ -99,8 +115,10 @@ export function ViIncidentManagementDashboardPage() {
   };
 
   const optionName = (list: { id: string; name: string }[], id: string) => list.find((item) => item.id === id)?.name ?? "";
+  // One zone by name, several as a count.
+  const zoneTitle = (ids: string[]) => (ids.length === 1 ? optionName(zoneOptions.zones, ids[0]) : ids.length > 1 ? `${ids.length} Zones` : "");
   const circleNames = (ids: string[]) => ids.map((id) => optionName(options.circles, id)).filter(Boolean);
-  const title = titleForFilters(persona, circleNames(applied.circleIds), optionName(options.zones, applied.zoneId));
+  const title = titleForFilters(persona, circleNames(applied.circleIds), zoneTitle(applied.zoneIds));
 
   useEffect(() => {
     if (live.error) notify(`Some dashboard data could not be loaded (${live.error})`);
@@ -132,8 +150,9 @@ export function ViIncidentManagementDashboardPage() {
   // const openRow = (index: number) => setDrill(ROWS[index].detail);
 
   const applyFilters = () => {
-    if (persona === "circle" && (draft.circleIds.length === 0 || draft.functionIds.length === 0)) {
-      notify("Select at least one Circle and one Function to apply");
+    // Circle Manager needs a circle; Function is optional.
+    if (persona === "circle" && draft.circleIds.length === 0) {
+      notify("Select at least one Circle to apply");
       return;
     }
     // Dates are optional (Reset clears them), but a partial or reversed range is not allowed.
@@ -165,6 +184,8 @@ export function ViIncidentManagementDashboardPage() {
         persona={persona}
         value={draft}
         options={options}
+        zoneOptions={zoneOptions.zones}
+        zonesLoading={zoneOptions.loading}
         onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
         onApply={applyFilters}
         onReset={() => {
@@ -185,9 +206,13 @@ export function ViIncidentManagementDashboardPage() {
             */}
           </div>
         </div>
-        <IncidentOverview values={live.kpis} heatmap={live.heatmap} activeGroup={activeGroup} onJump={jumpTo} onDrill={openDrill} />
-        <IncidentsPanel values={live.kpis} charts={live.charts} recent={live.recent} highlighted={highlight === "acc-inc"} onDrill={openDrill} onRecent={(row) => setDrill(recentDrill(row))} />
-        <InvestigationPanel charts={live.charts} highlighted={highlight === "acc-inv"} onDrill={openDrill} />
+        <IncidentOverview values={live.kpis} heatmap={live.heatmap} heatmapStages={live.heatmapStages} activeGroup={activeGroup} onJump={SHOW_DETAIL_PANELS ? jumpTo : undefined} onDrill={openDrill} />
+        {SHOW_DETAIL_PANELS ? (
+          <>
+            <IncidentsPanel values={live.kpis} charts={live.charts} recent={live.recent} highlighted={highlight === "acc-inc"} onDrill={openDrill} onRecent={(row) => setDrill(recentDrill(row))} />
+            <InvestigationPanel charts={live.charts} highlighted={highlight === "acc-inv"} onDrill={openDrill} />
+          </>
+        ) : null}
         {/* API pending — Action Plans (CAPA) panel and Incident Directory.
         <CapaPanel charts={live.charts} highlighted={highlight === "acc-capa"} onDrill={openDrill} />
         <IncidentDirectory filter={dirFilter} query={dirQuery} onFilter={setDirFilter} onQuery={setDirQuery} onRow={openRow} />

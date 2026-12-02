@@ -8,7 +8,7 @@ import {
 } from "@mui/material";
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "./ui/button";
@@ -594,6 +594,42 @@ const AddMilestoneForm = ({ owners, projects, handleClose, className = "max-w-[9
         }
     };
 
+    // Owners are limited to members (and lead) of the selected project's team
+    const projectTeam = (isConversion
+        ? projectData?.project_team
+        : (project?.project_team ?? projectData?.project_team)) as any;
+
+    const teamOwners = useMemo(() => {
+        if (!projectTeam) return [];
+        const teamUsers: any[] = [];
+        projectTeam.project_team_members?.forEach((member: any) => {
+            if (member?.user) teamUsers.push(member.user);
+        });
+        if (projectTeam.team_lead) teamUsers.push(projectTeam.team_lead);
+
+        const seen = new Set<string>();
+        const result: any[] = [];
+        teamUsers.forEach((u) => {
+            const key = String(u.id);
+            if (seen.has(key)) return;
+            seen.add(key);
+            // Prefer the entry from the owners list so labels stay consistent
+            const known = (owners || []).find((o: any) => String(o.id) === key);
+            result.push(
+                known || { ...u, full_name: u.full_name || u.name || [u.firstname, u.lastname].filter(Boolean).join(" ") }
+            );
+        });
+        return result;
+    }, [projectTeam, owners]);
+
+    // Drop a selected owner that is not part of the project's team
+    useEffect(() => {
+        if (formData.owner && teamOwners.length > 0 &&
+            !teamOwners.some((o: any) => String(o.id) === String(formData.owner))) {
+            setFormData((prev) => ({ ...prev, owner: "" }));
+        }
+    }, [teamOwners]);
+
     const isFormEmpty =
         !formData.milestoneTitle && !formData.owner && !formData.startDate && !formData.endDate;
 
@@ -604,7 +640,7 @@ const AddMilestoneForm = ({ owners, projects, handleClose, className = "max-w-[9
                     {savedMilestones.map((m) => (
                         <AddMilestoneModal
                             key={m.id}
-                            users={owners}
+                            users={teamOwners}
                             formData={m.formData}
                             setFormData={() => { }}
                             isReadOnly={true}
@@ -621,7 +657,7 @@ const AddMilestoneForm = ({ owners, projects, handleClose, className = "max-w-[9
                     ))}
                     {!isDelete && (
                         <AddMilestoneModal
-                            users={owners}
+                            users={teamOwners}
                             formData={formData}
                             setFormData={setFormData}
                             setIsDelete={setIsDelete}

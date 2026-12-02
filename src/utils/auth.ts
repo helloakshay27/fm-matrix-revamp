@@ -19,6 +19,8 @@ export interface User {
   is_customer?: boolean;
   supplier_id?: number;
   number_verified?: number | boolean;
+  web_enabled?: boolean | null;
+  company_id?: number;
   lock_role?: {
     id: number;
     name: string;
@@ -302,7 +304,7 @@ const isOmanSite = hostname.includes("oig.gophygital.work");
 const isViSite =
   hostname.includes("web.gophygital.work") ||
   hostname.includes("lockated.gophygital.work") ||
-  hostname.includes("community.gophygital.work");
+  hostname.includes("community.gophygital.work")
 
 const isViUatSite = hostname === "vi-uat.gophygital.work";
 

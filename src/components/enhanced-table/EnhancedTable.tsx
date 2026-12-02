@@ -137,6 +137,7 @@ interface EnhancedTableProps<T> {
   columns: ColumnConfig[];
   renderCell?: (item: T, columnKey: string) => React.ReactNode;
   renderRow?: (item: T, index: number) => Record<string, any>;
+  footerContent?: React.ReactNode;
   renderActions?: (item: T) => React.ReactNode;
   onRowClick?: (item: T) => void;
   onSort?: (columnKey: string) => void;
@@ -211,6 +212,7 @@ export function EnhancedTable<T extends Record<string, any>>({
   columns,
   renderCell,
   renderRow,
+  footerContent,
   renderActions,
   onRowClick,
   onSort,
@@ -2016,6 +2018,7 @@ className="flex w-full items-center justify-center gap-1 border-t border-[#f4f0e
                     </TableRow>
                   )}
               </TableBody>
+              {footerContent}
             </Table>
           </DndContext>
         </div>

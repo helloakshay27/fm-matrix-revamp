@@ -50,6 +50,7 @@ import {
   Edit3,
   Check,
   Info,
+  Upload,
 } from "lucide-react";
 import {
   TextField,
@@ -4427,7 +4428,7 @@ const AddAssetPage = () => {
           height: 2rem !important;
           min-width: 2rem !important;
           border-radius: 9999px !important;
-          background: #E5E0D3 !important;
+          background: #F6F4EE !important;
           color: #111111 !important;
           flex-shrink: 0 !important;
         }
@@ -4438,6 +4439,17 @@ const AddAssetPage = () => {
         html body [class*="text-[#DA7756]"][class*="text-sm"][class*="font-semibold"] svg {
           width: 16px !important;
           height: 16px !important;
+        }
+
+        html body .asset-create-page div[class*="text-[#DA7756]"][class*="font-semibold"] > div:first-child > svg {
+          box-sizing: border-box !important;
+          width: 2rem !important;
+          height: 2rem !important;
+          padding: 0.5rem !important;
+          border-radius: 9999px !important;
+          background: #F6F4EE !important;
+          color: #111111 !important;
+          flex-shrink: 0 !important;
         }
 
         html body .asset-form-section-title {
@@ -4452,15 +4464,18 @@ const AddAssetPage = () => {
           height: 2.1rem !important;
           min-width: 2.1rem !important;
           border-radius: 9999px !important;
-          background: #E5E0D3 !important;
+          background: #F6F4EE !important;
           color: #111111 !important;
         }
         html body .asset-form-section-title > span:first-child svg {
           width: 16px !important;
           height: 16px !important;
         }
+        html body .asset-create-page [class*="border-l-4"][class*="border-l-[#DA7756]"] span[class*="bg-[#DA7756]"] {
+          background-color: #F6F4EE !important;
+        }
       `}</style>
-      <div className="p-4 sm:p-6 max-w-full mx-auto min-h-screen bg-gray-50">
+      <div className="asset-create-page p-4 sm:p-6 max-w-full mx-auto min-h-screen bg-gray-50">
       {/* Header */}
       <div className="mb-4 sm:mb-6">
         <div className="flex items-center space-x-1 sm:space-x-2 text-xs sm:text-sm text-gray-600 mb-2">
@@ -4600,7 +4615,7 @@ const AddAssetPage = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
 
                     <TextField
                       label={
@@ -4678,7 +4693,7 @@ const AddAssetPage = () => {
                         <MenuItem value="Special Use">Special Use</MenuItem>
                       </MuiSelect>
                     </FormControl>
-                    <div className="md:col-span-2">
+                    <div>
                       {renderCriticalField()}
                     </div>
                     {/* Custom Fields */}
@@ -4735,7 +4750,7 @@ const AddAssetPage = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <TextField
                       label={
                         <span>
@@ -4920,60 +4935,58 @@ const AddAssetPage = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="flex gap-2">
-                      <TextField
-                        label={
-                          <span>
-                            Area<span className="fm-required-mark">*</span>
-                          </span>
-                        }
-                        placeholder="Enter area"
-                        variant="outlined"
-                        type="number"
-                        sx={{
-                          flexGrow: 1,
-                          "& .MuiOutlinedInput-root": {
-                            height: { xs: "36px", md: "45px" },
-                          },
-                        }}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <TextField
+                      label={
+                        <span>
+                          Area<span className="fm-required-mark">*</span>
+                        </span>
+                      }
+                      placeholder="Enter area"
+                      variant="outlined"
+                      type="number"
+                      fullWidth
+                      sx={{
+                        "& .MuiOutlinedInput-root": {
+                          height: { xs: "36px", md: "45px" },
+                        },
+                      }}
+                      onChange={(e) =>
+                        handleExtraFieldChange(
+                          "area",
+                          (e.target as HTMLInputElement).value,
+                          "number",
+                          "landSizeValue",
+                          "Area"
+                        )
+                      }
+                    />
+                    <FormControl
+                      fullWidth
+                      sx={{
+                        "& .MuiOutlinedInput-root": {
+                          height: { xs: "36px", md: "45px" },
+                        },
+                      }}
+                    >
+                      <InputLabel>Unit</InputLabel>
+                      <MuiSelect
+                        label="Unit"
+                        defaultValue="sqft"
                         onChange={(e) =>
                           handleExtraFieldChange(
-                            "area",
+                            "land_unit",
                             (e.target as HTMLInputElement).value,
-                            "number",
+                            "select",
                             "landSizeValue",
-                            "Area"
+                            "Land Unit"
                           )
                         }
-                      />
-                      <FormControl
-                        sx={{
-                          minWidth: 100,
-                          "& .MuiOutlinedInput-root": {
-                            height: { xs: "36px", md: "45px" },
-                          },
-                        }}
                       >
-                        <InputLabel>Unit</InputLabel>
-                        <MuiSelect
-                          label="Unit"
-                          defaultValue="sqft"
-                          onChange={(e) =>
-                            handleExtraFieldChange(
-                              "land_unit",
-                              (e.target as HTMLInputElement).value,
-                              "select",
-                              "landSizeValue",
-                              "Land Unit"
-                            )
-                          }
-                        >
-                          <MenuItem value="sqft">Sq. Ft.</MenuItem>
-                          <MenuItem value="acres">Acres</MenuItem>
-                        </MuiSelect>
-                      </FormControl>
-                    </div>
+                        <MenuItem value="sqft">Sq. Ft.</MenuItem>
+                        <MenuItem value="acres">Acres</MenuItem>
+                      </MuiSelect>
+                    </FormControl>
 
                     <TextField
                       label="Date of Acquisition"
@@ -5024,54 +5037,52 @@ const AddAssetPage = () => {
                       }}
                     />
 
-                    <div className="flex gap-2">
-                      <FormControl
-                        sx={{
-                          minWidth: 80,
-                          "& .MuiOutlinedInput-root": {
-                            height: { xs: "36px", md: "45px" },
-                          },
-                        }}
-                      >
-                        <InputLabel>Currency</InputLabel>
-                        <MuiSelect
-                          label="Currency"
-                          defaultValue={(currency && currency.toLowerCase()) || "inr"}
-                          onChange={(e) =>
-                            handleExtraFieldChange(
-                              "currency",
-                              (e.target as HTMLInputElement).value,
-                              "select",
-                              "landSizeValue",
-                              "Currency"
-                            )
-                          }
-                        >
-                          <MenuItem value={(currency && currency.toLowerCase()) || "inr"}>{currency}</MenuItem>
-                        </MuiSelect>
-                      </FormControl>
-                      <TextField
-                        label={`Acquisition Cost (${currency})`}
-                        placeholder="Enter cost"
-                        variant="outlined"
-                        type="number"
-                        sx={{
-                          flexGrow: 1,
-                          "& .MuiOutlinedInput-root": {
-                            height: { xs: "36px", md: "45px" },
-                          },
-                        }}
+                    <FormControl
+                      fullWidth
+                      sx={{
+                        "& .MuiOutlinedInput-root": {
+                          height: { xs: "36px", md: "45px" },
+                        },
+                      }}
+                    >
+                      <InputLabel>Currency</InputLabel>
+                      <MuiSelect
+                        label="Currency"
+                        defaultValue={(currency && currency.toLowerCase()) || "inr"}
                         onChange={(e) =>
                           handleExtraFieldChange(
-                            "acquisition_cost",
+                            "currency",
                             (e.target as HTMLInputElement).value,
-                            "number",
+                            "select",
                             "landSizeValue",
-                            "Acquisition Cost"
+                            "Currency"
                           )
                         }
-                      />
-                    </div>
+                      >
+                        <MenuItem value={(currency && currency.toLowerCase()) || "inr"}>{currency}</MenuItem>
+                      </MuiSelect>
+                    </FormControl>
+                    <TextField
+                      label={`Acquisition Cost (${currency})`}
+                      placeholder="Enter cost"
+                      variant="outlined"
+                      type="number"
+                      fullWidth
+                      sx={{
+                        "& .MuiOutlinedInput-root": {
+                          height: { xs: "36px", md: "45px" },
+                        },
+                      }}
+                      onChange={(e) =>
+                        handleExtraFieldChange(
+                          "acquisition_cost",
+                          (e.target as HTMLInputElement).value,
+                          "number",
+                          "landSizeValue",
+                          "Acquisition Cost"
+                        )
+                      }
+                    />
                     <TextField
                       label={`Current Market Value (${currency})`}
                       placeholder="Enter current value"
@@ -5156,7 +5167,7 @@ const AddAssetPage = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <FormControl
                       fullWidth
                       sx={{
@@ -5448,7 +5459,7 @@ const AddAssetPage = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <TextField
                       label={
                         <span>
@@ -5552,7 +5563,7 @@ const AddAssetPage = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <TextField
                       label={
                         <span>
@@ -5673,7 +5684,7 @@ const AddAssetPage = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <TextField
                       label={
                         <span>
@@ -5924,7 +5935,7 @@ const AddAssetPage = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <FormControl
                       fullWidth
                       sx={{
@@ -6195,7 +6206,7 @@ const AddAssetPage = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {/* <DatePicker
                       label="Lease Start Date"
                       slotProps={{
@@ -6383,7 +6394,7 @@ const AddAssetPage = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {/* <FormControl
                       fullWidth
                       sx={{
@@ -6727,7 +6738,7 @@ const AddAssetPage = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
 
                     <TextField
                       label={
@@ -6916,7 +6927,7 @@ const AddAssetPage = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <TextField
                       label="Chassis Number"
                       placeholder="Enter chassis number"
@@ -7044,7 +7055,7 @@ const AddAssetPage = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <FormControl
                       fullWidth
                       sx={{
@@ -7217,7 +7228,7 @@ const AddAssetPage = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {/* <DatePicker
                       label="Date of Purchase"
                       slotProps={{
@@ -7597,7 +7608,7 @@ const AddAssetPage = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="flex gap-2">
                       <TextField
                         label="Odometer Reading"
@@ -7808,7 +7819,7 @@ const AddAssetPage = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <TextField
                       label="Insurance Provider"
                       placeholder="Enter insurance provider name"
@@ -8213,7 +8224,7 @@ const AddAssetPage = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <TextField
                       label={<span>Asset Name <span className="fm-required-mark">*</span></span>}
 
@@ -8365,7 +8376,7 @@ const AddAssetPage = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <TextField
                       label={
                         <span>
@@ -8500,7 +8511,7 @@ const AddAssetPage = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <FormControl
                       fullWidth
                       sx={{
@@ -8736,7 +8747,7 @@ const AddAssetPage = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {/* <DatePicker
                       label="Date of Acquisition"
                       slotProps={{
@@ -9035,7 +9046,7 @@ const AddAssetPage = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <FormControl
                       fullWidth
                       sx={{
@@ -9304,7 +9315,7 @@ const AddAssetPage = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <FormControl
                       fullWidth
                       sx={{
@@ -9996,7 +10007,7 @@ const AddAssetPage = () => {
                 </div>
                 {expandedSections.location && (
                   <div className="p-4 sm:p-6">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-3 gap-4 mb-4">
                       {/* Site Dropdown */}
                       <FormControl
                         fullWidth
@@ -10161,9 +10172,6 @@ const AddAssetPage = () => {
                           ))}
                         </MuiSelect>
                       </FormControl>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-4">
                       {/* Room Dropdown */}
                       <FormControl
                         fullWidth
@@ -11078,7 +11086,7 @@ const AddAssetPage = () => {
                 </div>
                 {expandedSections.consumption && (
                   <div className="p-4 sm:p-6">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-3 gap-4 mb-4">
                       <TextField
                         label="Purchase Cost"
                         placeholder="Enter cost"
@@ -11248,7 +11256,7 @@ const AddAssetPage = () => {
                     </div>
 
                     {/* Custom Fields */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-3 gap-4 mb-4">
                       {(customFields.purchaseDetails || []).map((field) => (
                         <div
                           key={field.id}
@@ -12155,8 +12163,8 @@ const AddAssetPage = () => {
                 {expandedSections.amcDetails && (
                   <div className="p-4 sm:p-6">
                     <div className="space-y-6">
-                      {/* First Row - Vendor, Start Date, End Date, First Service, Payment Terms, No. of Visits, Visit Frequency */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-4">
+                      {/* AMC fields stay in one three-column grid so the final fields share a row. */}
+                      <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-3 gap-4">
                         <FormControl
                           fullWidth
                           variant="outlined"
@@ -12423,10 +12431,6 @@ const AddAssetPage = () => {
                             <MenuItem value="annually">Annually</MenuItem>
                           </MuiSelect>
                         </FormControl>
-                      </div>
-
-                      {/* Second Row - AMC Cost */}
-                      <div className="grid grid-cols-1 sm:grid-cols-6 gap-4">
                         <TextField
                           label="AMC Cost"
                           placeholder="Enter AMC Cost"
@@ -12702,11 +12706,12 @@ const AddAssetPage = () => {
                     htmlFor="asset-image-upload"
                     className="cursor-pointer block"
                   >
-                    <div className="flex items-center justify-center space-x-2 mb-2">
-                      <span className="text-[#DA7756] font-medium text-xs sm:text-sm">
-                        Choose Asset Image
+                    <div className="flex flex-col items-center justify-center gap-2">
+                      <Upload className="w-[18px] h-[18px] text-gray-900" aria-hidden="true" />
+                      <span className="text-[12.5px] font-semibold text-gray-900">
+                        Drop a file or choose one
                       </span>
-                      <span className="text-gray-500 text-xs sm:text-sm">
+                      <span className="text-[11px] text-gray-400">
                         {(() => {
                           const categoryKey = `${selectedAssetCategory
                             .toLowerCase()
@@ -12714,7 +12719,7 @@ const AddAssetPage = () => {
                             .replace("&", "")}AssetImage`;
                           return attachments[categoryKey]?.length > 0
                             ? `${attachments[categoryKey].length} image selected`
-                            : "No image chosen";
+                            : "No file chosen";
                         })()}
                       </span>
                     </div>
@@ -12747,18 +12752,6 @@ const AddAssetPage = () => {
                       )
                     );
                   })()}
-                  <div className="mt-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        document.getElementById("asset-image-upload")?.click()
-                      }
-                      className="text-xs sm:text-sm bg-[#f6f4ee] text-[#DA7756] px-3 sm:px-4 py-1 sm:py-2 rounded-md hover:bg-[#f0ebe0] flex items-center mx-auto"
-                    >
-                      <Plus className="w-4 h-4 mr-1 sm:mr-2 text-[#DA7756]" />
-                      Upload Asset Image
-                    </button>
-                  </div>
                 </div>
               </div>
 
@@ -12821,11 +12814,12 @@ const AddAssetPage = () => {
                         htmlFor={field.id}
                         className="cursor-pointer block"
                       >
-                        <div className="flex items-center justify-center space-x-2 mb-2">
-                          <span className="text-[#DA7756] font-medium text-xs sm:text-sm">
-                            Choose File
+                        <div className="flex flex-col items-center justify-center gap-2">
+                          <Upload className="w-[18px] h-[18px] text-gray-900" aria-hidden="true" />
+                          <span className="text-[12.5px] font-semibold text-gray-900">
+                            Drop a file or choose one
                           </span>
-                          <span className="text-gray-500 text-xs sm:text-sm">
+                          <span className="text-[11px] text-gray-400">
                             {attachments[field.category]?.length > 0
                               ? `${attachments[field.category].length
                               } file(s) selected`
@@ -12855,18 +12849,6 @@ const AddAssetPage = () => {
                           ))}
                         </div>
                       )}
-                      <div className="mt-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            document.getElementById(field.id)?.click()
-                          }
-                          className="text-xs sm:text-sm bg-[#f6f4ee] text-[#DA7756] px-3 sm:px-4 py-1 sm:py-2 rounded-md hover:bg-[#f0ebe0] flex items-center mx-auto"
-                        >
-                          <Plus className="w-4 h-4 mr-1 sm:mr-2 text-[#DA7756]" />
-                          Upload Files
-                        </button>
-                      </div>
                     </div>
                   </div>
                 ))}
