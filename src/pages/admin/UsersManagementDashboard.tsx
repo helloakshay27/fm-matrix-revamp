@@ -353,10 +353,16 @@ export const UsersManagementDashboard = () => {
     user_company_name: user.company?.name || "-",
     site_name: (
       <span
-        title={user.sites.map((site: any) => site.name).join(", ")}
+        title={(Array.isArray(user.sites) ? user.sites : [])
+          .map((site: any) => site?.name)
+          .filter(Boolean)
+          .join(", ")}
         className="inline-block max-w-[200px] truncate cursor-pointer"
       >
-        {user.sites.map((site: any) => site.name).join(", ") || "-"}
+        {(Array.isArray(user.sites) ? user.sites : [])
+          .map((site: any) => site?.name)
+          .filter(Boolean)
+          .join(", ") || "-"}
       </span>
     ),
     user_type: (

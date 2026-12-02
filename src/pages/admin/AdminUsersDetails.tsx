@@ -70,6 +70,7 @@ interface AdminUser {
   company_ids?: number[] | null;
   user_sites?: AdminUserSiteRecord[] | null;
   sites?: AdminUserSiteRecord[] | null;
+  access?: AdminUserAccessRecord[] | null;
   otp?: string | null;
   [key: string]: any;
 }
@@ -82,20 +83,39 @@ interface AdminUserSiteRecord {
   site_name?: string;
   name?: string;
   active?: boolean;
+  organization_id?: number | string | null;
+  organization_name?: string | null;
+  organization?: OrganizationReference | null;
+  company_id?: number | string | null;
+  company_name?: string | null;
+  company?: { id?: number | string | null; name?: string | null } | null;
   site?: { id?: number | string; name?: string };
   user_site?: { id?: number | string };
 }
 
+interface AdminUserAccessRecord {
+  user_site_id?: number | string | null;
+  organization?: OrganizationReference | null;
+  company?: { id?: number | string | null; name?: string | null } | null;
+  site?: { id?: number | string | null; name?: string | null } | null;
+  active?: boolean | null;
+}
+
 interface AdminUserDetailsResponse extends Partial<AdminUser> {
   success?: boolean;
-  user?: AdminUser;
+  user?: AdminUser | null;
   user_sites?: AdminUserSiteRecord[] | null;
+  access?: AdminUserAccessRecord[] | null;
 }
 
 interface AdminUserSite {
   userSiteId: number | string | null;
   siteId: number | string | null;
   siteName: string;
+  organizationId: number | string | null;
+  organizationName: string;
+  companyId: number | string | null;
+  companyName: string;
   active: boolean | null;
 }
 
@@ -194,14 +214,17 @@ const selectMenuProps = {
   disableEnforceFocus: true,
 };
 
-const formatDateTime = (value: string) =>
-  new Date(value).toLocaleString("en-US", {
+const formatDateTime = (value: string) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+  return date.toLocaleString("en-US", {
     year: "numeric",
     month: "short",
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
   });
+};
 
 /** A singular organization_id/company_id wins; falls back to the first entry of a legacy array field. */
 const normalizeId = (
@@ -212,10 +235,27 @@ const normalizeId = (
 
 const normalizeUserSites = (response: AdminUserDetailsResponse): AdminUserSite[] => {
   const user = response.user || response;
-  const userSites = user.user_sites || response.user_sites || user.sites || [];
+  const accessRecords = Array.isArray(user.access)
+    ? user.access
+    : Array.isArray(response.access)
+      ? response.access
+      : [];
+  const rawSites = user.user_sites || response.user_sites || user.sites || [];
+  const userSites = Array.isArray(rawSites) ? rawSites : [];
   const hasUserSiteRecords = Boolean(user.user_sites || response.user_sites);
 
-  return userSites.map((site) => ({
+  const normalizedAccess: AdminUserSite[] = accessRecords.map((entry) => ({
+    userSiteId: entry.user_site_id ?? null,
+    siteId: entry.site?.id ?? null,
+    siteName: entry.site?.name ?? "",
+    organizationId: entry.organization?.id ?? null,
+    organizationName: entry.organization?.name ?? "",
+    companyId: entry.company?.id ?? null,
+    companyName: entry.company?.name ?? "",
+    active: typeof entry.active === "boolean" ? entry.active : null,
+  }));
+
+  const normalizedSites: AdminUserSite[] = userSites.map((site) => ({
     userSiteId:
       site.user_site_id ??
       site.userSiteId ??
@@ -226,8 +266,48 @@ const normalizeUserSites = (response: AdminUserDetailsResponse): AdminUserSite[]
       site.site?.id ??
       (!hasUserSiteRecords ? site.id ?? null : null),
     siteName: site.site_name ?? site.site?.name ?? site.name ?? "",
+    organizationId: site.organization_id ?? site.organization?.id ?? null,
+    organizationName: site.organization_name ?? site.organization?.name ?? "",
+    companyId: site.company_id ?? site.company?.id ?? null,
+    companyName: site.company_name ?? site.company?.name ?? "",
     active: typeof site.active === "boolean" ? site.active : null,
   }));
+
+  let mergedRows: AdminUserSite[];
+  if (normalizedAccess.length === 0) {
+    mergedRows = normalizedSites;
+  } else {
+    const seenUserSiteIds = new Set(
+      normalizedAccess
+        .map((item) => item.userSiteId)
+        .filter((id): id is number | string => id !== null)
+        .map(String)
+    );
+    const seenSiteIds = new Set(
+      normalizedAccess
+        .map((item) => item.siteId)
+        .filter((id): id is number | string => id !== null)
+        .map(String)
+    );
+
+    const missingSites = normalizedSites.filter((site) => {
+      if (site.userSiteId !== null) {
+        return !seenUserSiteIds.has(String(site.userSiteId));
+      }
+      if (site.siteId !== null) {
+        return !seenSiteIds.has(String(site.siteId));
+      }
+      return true;
+    });
+
+    mergedRows = [...normalizedAccess, ...missingSites];
+  }
+
+  // Show active access rows first on initial load without re-sorting on toggle.
+  return [...mergedRows].sort((a, b) => {
+    const rank = (val: boolean | null) => (val === true ? 0 : val === false ? 1 : 2);
+    return rank(a.active) - rank(b.active);
+  });
 };
 
 /** Section wrapper matching AddTicketDashboard's icon-badge card header. */
@@ -411,7 +491,16 @@ export const AdminUsersDetails = () => {
         const listUser = (
           location.state as { user?: Partial<AdminUser> } | null
         )?.user;
-        const userData = data.user || (data as AdminUser);
+        const userData =
+          data.user ?? (data?.id != null ? (data as AdminUser) : null);
+
+        if (!userData || data.success === false) {
+          toast.error("User details not found");
+          setUser(null);
+          setUserSites([]);
+          return;
+        }
+
         const mergedUser: AdminUser = { ...listUser, ...userData };
 
         setUser(mergedUser);
@@ -435,12 +524,12 @@ export const AdminUsersDetails = () => {
         });
       } else {
         toast.error("Failed to load user details");
-        navigate("/ops-console/admin/users");
+        navigate("/ops-console/admin/users/manage");
       }
     } catch (error) {
       console.error("Error fetching user details:", error);
       toast.error("Error loading user details");
-      navigate("/ops-console/admin/users");
+      navigate("/ops-console/admin/users/manage");
     } finally {
       setIsLoading(false);
     }
@@ -599,8 +688,14 @@ export const AdminUsersDetails = () => {
     }
   };
 
-  const getNameForId = (id: string, source: { id: number; name: string }[]) =>
-    source.find((item) => item.id.toString() === id)?.name;
+  const getNameForId = (
+    id: string,
+    source: Array<{ id?: number | string | null; name?: string | null }>
+  ) =>
+    id
+      ? source.find((item) => item?.id != null && String(item.id) === id)?.name ??
+        undefined
+      : undefined;
 
   if (isLoading) {
     return (
@@ -619,11 +714,11 @@ export const AdminUsersDetails = () => {
         <div className="text-center py-12">
           <h3 className="text-lg font-semibold text-gray-900">User not found</h3>
           <Button
-            onClick={() => navigate("/ops-console/admin/users")}
+            onClick={() => navigate("/ops-console/admin/users/manage")}
             className="mt-4 bg-[#C72030] hover:bg-[#A01020] text-white"
           >
             <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Users
+            Back to Manage Users
           </Button>
         </div>
       </div>
@@ -636,9 +731,11 @@ export const AdminUsersDetails = () => {
   );
   const organizationIds = Array.from(
     new Set([
-      ...(user.organization_ids || []).map(String),
-      ...(user.organizations || [])
-        .map((organization) => organization.id)
+      ...(Array.isArray(user.organization_ids)
+        ? user.organization_ids.map(String)
+        : []),
+      ...(Array.isArray(user.organizations) ? user.organizations : [])
+        .map((organization) => organization?.id)
         .filter((id): id is number | string => id !== undefined && id !== null)
         .map(String),
       ...(user.organization_id !== undefined && user.organization_id !== null
@@ -651,7 +748,9 @@ export const AdminUsersDetails = () => {
   );
   const organizationList = Array.isArray(user.organization_list)
     ? user.organization_list.filter(Boolean).join(", ")
-    : user.organization_list?.trim();
+    : typeof user.organization_list === "string"
+      ? user.organization_list.trim()
+      : "";
   const organizationNamesFromIds = organizationIds
     .map((id) => getNameForId(id, organizations))
     .filter((name): name is string => Boolean(name))
@@ -662,7 +761,12 @@ export const AdminUsersDetails = () => {
   );
   const organizationName =
     organizationList ||
-    user.organizations?.map((organization) => organization.name).filter(Boolean).join(", ") ||
+    (Array.isArray(user.organizations)
+      ? user.organizations
+          .map((organization) => organization?.name)
+          .filter(Boolean)
+          .join(", ")
+      : "") ||
     organizationNamesFromIds ||
     user.user_organization_name ||
     user.organization?.name ||
@@ -672,7 +776,7 @@ export const AdminUsersDetails = () => {
     user.user_company_name ||
     user.company_name ||
     getNameForId(viewCompanyId, companies);
-  const siteRows =
+  const siteRows: AdminUserSite[] =
     userSites.length > 0
       ? userSites
       : [
@@ -680,6 +784,10 @@ export const AdminUsersDetails = () => {
             userSiteId: null,
             siteId: user.site_id ?? null,
             siteName: user.site_name ?? "",
+            organizationId: null,
+            organizationName: "",
+            companyId: null,
+            companyName: "",
             active: null,
           },
         ];
@@ -691,13 +799,13 @@ export const AdminUsersDetails = () => {
         <div className="mb-6">
           <div className="flex items-center space-x-2 text-sm text-gray-600 mb-2">
             <button
-              onClick={() => navigate("/ops-console/admin/users")}
+              onClick={() => navigate("/ops-console/admin/users/manage")}
               className="flex items-center justify-center w-8 h-8 rounded-md hover:bg-gray-100 transition-colors mr-2"
               aria-label="Go back"
             >
               <ArrowLeft className="w-4 h-4 text-gray-600" />
             </button>
-            <span>Admin Users</span>
+            <span>Manage Users</span>
             <span>{">"}</span>
             <span className="text-gray-900 font-medium">
               {user.firstname} {user.lastname}
@@ -769,15 +877,15 @@ export const AdminUsersDetails = () => {
             </SectionCard>
 
             <SectionCard icon={Building2} title="Organization & Company">
-              <Table className="min-w-[1000px] table-fixed">
+              <Table className="w-full min-w-[720px]">
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead className="w-[18%]">Organization(s)</TableHead>
-                    <TableHead className="w-[14%]">Organization ID(s)</TableHead>
-                    <TableHead className="w-[18%]">Company</TableHead>
-                    <TableHead className="w-[12%]">Company ID</TableHead>
-                    <TableHead className="w-[26%]">Sites</TableHead>
-                    <TableHead className="w-[12%]">Site Status</TableHead>
+                    <TableHead>Organization(s)</TableHead>
+                    <TableHead>Organization ID(s)</TableHead>
+                    <TableHead>Company</TableHead>
+                    <TableHead>Company ID</TableHead>
+                    <TableHead>Sites</TableHead>
+                    <TableHead>Site Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -785,6 +893,15 @@ export const AdminUsersDetails = () => {
                     const hasSite = Boolean(
                       site.siteName || site.siteId !== null || site.userSiteId !== null
                     );
+                    const rowOrganizationName =
+                      site.organizationName || organizationName || "-";
+                    const rowOrganizationId =
+                      site.organizationId ??
+                      (organizationIds.join(", ") || viewOrganizationId || "-");
+                    const rowCompanyName =
+                      site.companyName || companyName || "-";
+                    const rowCompanyId =
+                      site.companyId ?? (viewCompanyId || "-");
 
                     return (
                       <TableRow
@@ -792,15 +909,15 @@ export const AdminUsersDetails = () => {
                         className="hover:bg-transparent"
                       >
                         <TableCell className="whitespace-normal font-medium">
-                          {organizationName || "-"}
+                          {rowOrganizationName}
                         </TableCell>
                         <TableCell className="whitespace-normal">
-                          {organizationIds.join(", ") || viewOrganizationId || "-"}
+                          {rowOrganizationId}
                         </TableCell>
                         <TableCell className="whitespace-normal">
-                          {companyName || "-"}
+                          {rowCompanyName}
                         </TableCell>
-                        <TableCell>{viewCompanyId || "-"}</TableCell>
+                        <TableCell>{rowCompanyId}</TableCell>
                         <TableCell className="whitespace-normal">
                           {hasSite ? (
                             <div>
@@ -817,17 +934,34 @@ export const AdminUsersDetails = () => {
                           )}
                         </TableCell>
                         <TableCell>
-                          <Switch
-                            checked={site.active === true}
-                            onCheckedChange={(active) =>
-                              handleToggleUserSite(site, active)
-                            }
-                            disabled={
-                              site.userSiteId === null ||
-                              updatingSiteIds.has(site.userSiteId)
-                            }
-                            aria-label={`Toggle access for ${site.siteName || `site ${site.siteId ?? ""}`}`}
-                          />
+                          <div className="flex items-center gap-2 whitespace-nowrap">
+                            <Switch
+                              checked={site.active === true}
+                              onCheckedChange={(active) =>
+                                handleToggleUserSite(site, active)
+                              }
+                              disabled={
+                                site.userSiteId === null ||
+                                updatingSiteIds.has(site.userSiteId)
+                              }
+                              aria-label={`Toggle access for ${site.siteName || `site ${site.siteId ?? ""}`}`}
+                            />
+                            <span
+                              className={`text-xs font-medium ${
+                                site.active === true
+                                  ? "text-green-700"
+                                  : site.active === false
+                                    ? "text-gray-500"
+                                    : "text-gray-400"
+                              }`}
+                            >
+                              {site.active === true
+                                ? "Active"
+                                : site.active === false
+                                  ? "Inactive"
+                                  : "-"}
+                            </span>
+                          </div>
                         </TableCell>
                       </TableRow>
                     );
