@@ -7,7 +7,8 @@ import {
   getLogs,
 } from "@/store/slices/facilityBookingsSlice";
 import { usePulseEvents } from "@/components/PostHogPulseEvents";
-import { ArrowLeft, Logs, Receipt, Ticket } from "lucide-react";
+import { ArrowLeft, CreditCard, Logs, Receipt, Ticket } from "lucide-react";
+import { BookingPaymentDialog } from "@/components/BookingPaymentDialog";
 import { CustomTabs } from "@/components/CustomTabs";
 import { LogsTimeline } from "@/components/LogTimeline";
 import { Select, SelectContent, SelectTrigger, SelectValue, SelectItem } from '@/components/ui/select';
@@ -52,7 +53,22 @@ const formatMinutesDuration = (minutes?: number | null) => {
   return parts.join(" ");
 };
 
-const getTaxAmounts = (bookings: FacilityBookingDetails | null) => {
+const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  upi: "UPI",
+  card: "Card",
+  cash: "Cash",
+  netbanking: "Net Banking",
+  offline: "Offline",
+};
+
+// API returns "Pay at facility" or "Pay on arrival" for pay-later bookings.
+const PAY_LATER_MODES = ["pay at facility", "pay on arrival"];
+const isPayAtFacility = (bookings: FacilityBookingDetails | null) =>
+  [bookings?.payment_method, bookings?.payment_mode].some((v) =>
+    PAY_LATER_MODES.includes((v || "").trim().toLowerCase())
+  );
+
+const getTaxAmounts =(bookings: FacilityBookingDetails | null) => {
   const total = bookings?.total ?? bookings?.amount_full;
   const subTotal = bookings?.sub_total;
   const gstRate = bookings?.gst;
@@ -94,6 +110,7 @@ export const BookingDetailsPage = () => {
   const [reasonError, setReasonError] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
   const reasonInputRef = useRef<HTMLTextAreaElement>(null);
+  const [openPaymentModal, setOpenPaymentModal] = useState(false);
 
   const baseUrl = localStorage.getItem("baseUrl");
   const token = localStorage.getItem("token");
@@ -244,11 +261,15 @@ export const BookingDetailsPage = () => {
 
   const { cgstAmount, sgstAmount } = getTaxAmounts(bookings);
 
+  // Payment captured against the booking (from the payment modal / gateway)
+  const receivedPayment = bookings?.payment_details?.received_payment;
+
   const tabs = [
     {
       value: "details",
       label: "Details",
       content: (
+        <div className="space-y-6">
         <div className="bg-white rounded-lg shadow border-2 p-6 space-y-6">
           <div className="flex items-center gap-3">
             <div className="w-12  h-12  rounded-full flex items-center justify-center bg-[#E5E0D3] text-[#C72030]">
@@ -415,6 +436,44 @@ export const BookingDetailsPage = () => {
               </div>
             </div>
           )}
+        </div>
+
+        {receivedPayment && (
+          <div className="bg-white rounded-lg shadow border-2 p-6 space-y-6">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-full flex items-center justify-center bg-[#E5E0D3] text-brand">
+                <CreditCard className="w-4 h-4" />
+              </div>
+              <h3 className="text-lg font-semibold uppercase text-[#1A1A1A]">PAYMENT DETAILS</h3>
+            </div>
+            <div className="grid grid-cols-3 gap-x-8 gap-y-4 px-3">
+              {[
+                { label: "Payment Mode", value: receivedPayment.payment_mode, capitalize: true },
+                {
+                  label: "Payment Method",
+                  value: receivedPayment.payment_method
+                    ? PAYMENT_METHOD_LABELS[receivedPayment.payment_method.toLowerCase()] ||
+                      receivedPayment.payment_method
+                    : null,
+                },
+                { label: "Transaction ID", value: receivedPayment.pg_transaction_id },
+                { label: "Paid Amount", value: formatCurrency(receivedPayment.paid_amount) },
+                { label: "Payment Status", value: receivedPayment.payment_status, capitalize: true },
+                { label: "Paid On", value: formatApiDateTime(receivedPayment.paid_on) },
+              ].map(({ label, value, capitalize }) => (
+                <div key={label} className="flex items-start">
+                  <span className="text-gray-500 min-w-[140px]">{label}</span>
+                  <span className="text-gray-500 mx-2">:</span>
+                  <span
+                    className={`text-gray-900 font-medium break-all ${capitalize ? "capitalize" : ""}`}
+                  >
+                    {capitalize && value ? String(value).toLowerCase() : value || "-"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         </div>
       )
     },
@@ -611,16 +670,40 @@ export const BookingDetailsPage = () => {
             {bookings.facility_name}
           </h1>
 
-          {bookings?.current_status === 'Confirmed' && bookings?.can_cancel_bool && (
-            <Button
-              variant="outline"
-              className="border-[#C72030] text-[#C72030] hover:bg-red-50"
-              onClick={openCancelModal}
-            >
-              Cancel Booking
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            {/* Payment capture: only for confirmed "Pay at Facility" bookings */}
+            {bookings?.current_status === 'Confirmed' &&
+              isPayAtFacility(bookings) &&
+              bookings?.payment_status?.toUpperCase() !== 'SUCCESS' && (
+                <Button
+                  variant="outline"
+                  onClick={() => setOpenPaymentModal(true)}
+                >
+                  <CreditCard className="w-4 h-4 mr-1" />
+                  Payment
+                </Button>
+              )}
+            {bookings?.current_status === 'Confirmed' && bookings?.can_cancel_bool && (
+              <Button
+                variant="outline"
+                className="border-[#C72030] text-[#C72030] hover:bg-red-50"
+                onClick={openCancelModal}
+              >
+                Cancel Booking
+              </Button>
+            )}
+          </div>
         </div>
+
+        <BookingPaymentDialog
+          open={openPaymentModal}
+          onOpenChange={setOpenPaymentModal}
+          bookingId={id as string}
+          onSuccess={() => {
+            fetchDetails();
+            fetchLogs();
+          }}
+        />
 
         <div className="bg-white rounded-lg border-2 border-gray-200">
           <CustomTabs tabs={tabs} defaultValue="details" onValueChange={setActiveTab} />

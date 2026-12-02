@@ -43,6 +43,17 @@ export interface FacilityBookingDetails {
   payment_mode?: string;
   amount_paid?: number;
   pg_state?: string;
+  payment_details?: {
+    received_payment?: {
+      payment_mode?: string | null;
+      payment_method?: string | null;
+      pg_transaction_id?: string | null;
+      paid_amount?: number | null;
+      payment_status?: string | null;
+      paid_on?: string | null;
+    } | null;
+    [key: string]: unknown;
+  } | null;
   pg_transaction_id?: string;
   pg_response_code?: string;
   deposit_amount?: number;
