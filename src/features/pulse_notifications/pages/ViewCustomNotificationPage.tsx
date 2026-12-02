@@ -530,14 +530,12 @@ const ViewCustomNotificationPage = () => {
               title="Delivery"
               subtitle="Recipient and delivery tracking"
             >
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Field
                   label="Total Recipients"
                   value={notification.total_recipients}
                 />
                 <Field label="Sent" value={notification.sent_count} />
-                <Field label="Failed" value={notification.failed_count} />
-                <Field label="Read" value={notification.read_count} />
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
                 <Field
@@ -551,14 +549,6 @@ const ViewCustomNotificationPage = () => {
                 <Field
                   label="Expiry Date & Time"
                   value={formatNotificationDate(notification.expires_at)}
-                />
-                <Field
-                  label="Cooling-Off Ends At"
-                  value={
-                    notification.cooling_off_active
-                      ? formatNotificationDate(notification.cooling_off_ends_at)
-                      : "Ended"
-                  }
                 />
               </div>
             </SectionCard>

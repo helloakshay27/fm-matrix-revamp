@@ -65,11 +65,8 @@ const singleLineFieldStyles = {
   },
 };
 
-const PRIORITY_OPTIONS = [
-  { value: "low", label: "Low" },
-  { value: "medium", label: "Medium" },
-  { value: "high", label: "High" },
-];
+// Priority is no longer user-selectable; every notification is sent as high.
+const NOTIFICATION_PRIORITY = "high";
 
 const TITLE_MAX = 120;
 const MESSAGE_MAX = 500;
@@ -182,7 +179,6 @@ export function CustomNotificationForm({
   const [title, setTitle] = useState(initialValues?.title ?? "");
   const [message, setMessage] = useState(initialValues?.message ?? "");
   const [ntype, setNtype] = useState(initialValues?.ntype ?? "");
-  const [priority, setPriority] = useState(initialValues?.priority ?? "low");
   const [audienceScope, setAudienceScope] = useState<AudienceScope>(
     initialValues?.audienceScope ?? "all"
   );
@@ -326,7 +322,7 @@ export function CustomNotificationForm({
         title: title.trim(),
         message: message.trim(),
         ntype: ntype.trim(),
-        priority,
+        priority: NOTIFICATION_PRIORITY,
         company_id: companyId,
         audience_scope: audienceScope,
         ...(audienceScope === "custom"
@@ -457,27 +453,6 @@ export function CustomNotificationForm({
                       : "Select notification type"}
                   </MenuItem>
                   {notificationTypeOptions.map((option) => (
-                    <MenuItem key={option.value} value={option.value}>
-                      {option.label}
-                    </MenuItem>
-                  ))}
-                </MuiSelect>
-              </FormControl>
-
-              <FormControl fullWidth>
-                <InputLabel id="notification-priority-label" shrink>
-                  Priority <Required />
-                </InputLabel>
-                <MuiSelect
-                  labelId="notification-priority-label"
-                  value={priority}
-                  onChange={(e: SelectChangeEvent) =>
-                    setPriority(e.target.value)
-                  }
-                  displayEmpty
-                  sx={singleLineFieldStyles}
-                >
-                  {PRIORITY_OPTIONS.map((option) => (
                     <MenuItem key={option.value} value={option.value}>
                       {option.label}
                     </MenuItem>

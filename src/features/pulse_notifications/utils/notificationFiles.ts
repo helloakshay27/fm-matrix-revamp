@@ -1,6 +1,6 @@
 // Client-side mirror of the API limits; the API checks again and its
 // messages are shown as they are.
-export const MAX_NOTIFICATION_ATTACHMENTS = 5;
+export const MAX_NOTIFICATION_ATTACHMENTS = 1;
 
 const MB = 1024 * 1024;
 const IMAGE_MAX_BYTES = 5 * MB;

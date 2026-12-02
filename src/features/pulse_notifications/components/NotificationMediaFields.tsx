@@ -118,7 +118,11 @@ export function NotificationMediaFields({
 
     const remainingSlots = MAX_NOTIFICATION_ATTACHMENTS - attachments.length;
     if (picked.length > remainingSlots) {
-      toast.error(`You can attach at most ${MAX_NOTIFICATION_ATTACHMENTS} files`);
+      toast.error(
+        MAX_NOTIFICATION_ATTACHMENTS === 1
+          ? "You can attach only one file"
+          : `You can attach at most ${MAX_NOTIFICATION_ATTACHMENTS} files`
+      );
     }
 
     const added: AttachmentItem[] = [];
@@ -219,7 +223,7 @@ export function NotificationMediaFields({
           <input
             ref={attachmentInputRef}
             type="file"
-            multiple
+            multiple={MAX_NOTIFICATION_ATTACHMENTS > 1}
             accept={ATTACHMENT_ACCEPT}
             className="hidden"
             onChange={handleAttachmentPick}
