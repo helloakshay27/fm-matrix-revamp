@@ -2709,6 +2709,11 @@ const LockPhasesList = lazy(() =>
     default: m.LockPhasesList,
   }))
 );
+const PermissionMatrixPage = lazy(() =>
+  import("./pages/settings/PermissionMatrixPage").then((m) => ({
+    default: m.PermissionMatrixPage,
+  }))
+);
 const LockSubFunctionList = lazy(() =>
   import("./pages/settings/LockSubFunctionList").then((m) => ({
     default: m.LockSubFunctionList,
@@ -5159,6 +5164,10 @@ function App() {
                             <Route
                               path="settings/vi-roles/role/add"
                               element={<AddRolePageVi />}
+                            />
+                            <Route
+                              path="settings/account/permission-matrix"
+                              element={<PermissionMatrixPage />}
                             />
                             <Route
                               path="settings/account/lock-module"
@@ -10793,6 +10802,10 @@ function App() {
                             <Route
                               path="/settings/account/role-config/edit/:id"
                               element={<RoleConfigEdit />}
+                            />
+                            <Route
+                              path="/settings/account/permission-matrix"
+                              element={<PermissionMatrixPage />}
                             />
                             <Route
                               path="/settings/account/lock-module"

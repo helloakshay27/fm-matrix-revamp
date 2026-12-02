@@ -6,6 +6,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { moduleService, LockModule } from "@/services/moduleService";
@@ -298,6 +299,28 @@ export const EditLockFunctionDialog = ({
                 sx={fieldStyles}
                 className="sm:col-span-2"
               />
+
+              {/* `active` was already read, held in state and sent on save -
+                  there was simply no control for it, so a sub-package could be
+                  created but never switched off from the interface. */}
+              <div className="flex items-start justify-between gap-4 rounded-lg border border-[#d8d3c6] px-3 py-2.5 sm:col-span-2">
+                <div>
+                  <p className="text-[13px] font-medium text-[#1a1a18]">
+                    Enabled for this organization
+                  </p>
+                  <p className="text-[11.5px] text-[#6b6b62]">
+                    Discarding hides this sub-package and everything under it,
+                    for every persona.
+                  </p>
+                </div>
+                <Switch
+                  checked={formData.active}
+                  onCheckedChange={(checked) =>
+                    handleInputChange("active", checked)
+                  }
+                  aria-label="Enabled for this organization"
+                />
+              </div>
             </div>
 
             <div className="fm-action-bar pt-4">

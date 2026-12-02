@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Plus, Download, Filter, Upload, Printer, QrCode, Eye, Edit, Trash2, Key, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Plus, Eye, Edit, Trash2, Key } from 'lucide-react';
 import { useNavigate,useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -11,21 +11,33 @@ import { CreateLockSubFunctionDialog } from './LockSubFunctionCreate';
 import { EditLockSubFunctionDialog } from './EditLockSubFunctionDialog';
 import { CreateSubFunctionDialog } from './CreateSubFunctionDialog';
 import { lockSubFunctionService, LockSubFunction as ApiLockSubFunctionItem } from '@/services/lockSubFunctionService';
+import { lockFunctionService } from '@/services/lockFunctionService';
+import { moduleService } from '@/services/moduleService';
 import { useDynamicPermissions } from "@/hooks/useDynamicPermissions";
-// Type definitions for the lock sub function data
+import { ListPagination } from '@/components/settings/ListPagination';
+import { ActiveToggle } from '@/components/settings/ActiveToggle';
+import { MatrixNoticeBanner } from '@/components/settings/MatrixNoticeBanner';
+// Only fields the API actually returns.
+//
+// Priority and Conditions used to sit here with no source behind them - every
+// row was given 'MEDIUM' and the single condition 'Active', and Created By was
+// the literal 'System'. All three are gone, as are the mock rows the screen
+// silently substituted when the request failed.
+//
+// Parent Function was read from a nested `lock_function` object that
+// `/lock_sub_functions.json` does not return, so it showed 'Unknown' on every
+// row. It is now resolved from `lock_function_id` against the sub-package list.
 interface LockSubFunctionItem {
   id: number;
   subFunctionName: string;
+  /** The display name, which the API calls `name`. */
+  displayName: string;
   parentFunction: string;
-  description: string;
-  priority: 'HIGH' | 'MEDIUM' | 'LOW' | 'CRITICAL';
-  conditions: string[];
+  parentPackage: string;
   createdOn: string;
-  createdBy: string;
   active: boolean;
 }
 
-// Column configuration for the enhanced table
 const columns: ColumnConfig[] = [
   {
     key: 'actions',
@@ -36,36 +48,29 @@ const columns: ColumnConfig[] = [
   },
   {
     key: 'subFunctionName',
-    label: 'Sub Function Name',
+    label: 'Activity Action',
+    sortable: true,
+    hideable: true,
+    draggable: true
+  },
+  {
+    key: 'displayName',
+    label: 'Display Name',
     sortable: true,
     hideable: true,
     draggable: true
   },
   {
     key: 'parentFunction',
-    label: 'Parent Function',
+    label: 'Sub-package',
     sortable: true,
     hideable: true,
     draggable: true
   },
   {
-    key: 'description',
-    label: 'Description',
+    key: 'parentPackage',
+    label: 'Package',
     sortable: true,
-    hideable: true,
-    draggable: true
-  },
-  {
-    key: 'priority',
-    label: 'Priority',
-    sortable: true,
-    hideable: true,
-    draggable: true
-  },
-  {
-    key: 'conditions',
-    label: 'Conditions',
-    sortable: false,
     hideable: true,
     draggable: true
   },
@@ -77,94 +82,34 @@ const columns: ColumnConfig[] = [
     draggable: true
   },
   {
-    key: 'createdBy',
-    label: 'Created By',
-    sortable: true,
-    hideable: true,
-    draggable: true
-  },
-  {
     key: 'active',
-    label: 'Status',
+    label: 'Enable / discard',
     sortable: true,
     hideable: true,
     draggable: true
   }
 ];
 
-// Mock data for lock sub function management
-const mockLockSubFunctionData: LockSubFunctionItem[] = [
-  {
-    id: 1,
-    subFunctionName: 'Failed Login Attempts',
-    parentFunction: 'User Account Lock',
-    description: 'Lock user after 3 failed login attempts',
-    priority: 'HIGH',
-    conditions: ['Failed attempts >= 3', 'Within 15 minutes'],
-    createdOn: '15/08/2024',
-    createdBy: 'System Admin',
-    active: true
-  },
-  {
-    id: 2,
-    subFunctionName: 'Database Backup Lock',
-    parentFunction: 'Maintenance Mode Lock',
-    description: 'Prevent data modifications during backup',
-    priority: 'CRITICAL',
-    conditions: ['Backup process running', 'Admin authorization required'],
-    createdOn: '12/08/2024',
-    createdBy: 'Robert Day2',
-    active: true
-  },
-  {
-    id: 3,
-    subFunctionName: 'Asset Transfer Lock',
-    parentFunction: 'Asset Modification Lock',
-    description: 'Lock asset during transfer process',
-    priority: 'MEDIUM',
-    conditions: ['Transfer in progress', 'Approval pending'],
-    createdOn: '10/08/2024',
-    createdBy: 'Asset Manager',
-    active: true
-  },
-  {
-    id: 4,
-    subFunctionName: 'Invoice Approval Lock',
-    parentFunction: 'Financial Report Lock',
-    description: 'Lock invoice after final approval',
-    priority: 'HIGH',
-    conditions: ['Approved by finance head', 'Payment processed'],
-    createdOn: '08/08/2024',
-    createdBy: 'Finance Head',
-    active: false
-  },
-  {
-    id: 5,
-    subFunctionName: 'Idle Session Detection',
-    parentFunction: 'Session Timeout Lock',
-    description: 'Detect inactive sessions for automatic logout',
-    priority: 'LOW',
-    conditions: ['No activity for 30 minutes', 'Warning sent'],
-    createdOn: '05/08/2024',
-    createdBy: 'Security Team',
-    active: true
-  }
-];
+const ITEMS_PER_PAGE = 15;
 
-// Transform API data to frontend format
-const transformLockSubFunctionData = (apiData: ApiLockSubFunctionItem[]): LockSubFunctionItem[] => {
-  return apiData.map(item => ({
-    id: item.id,
-    subFunctionName: item.sub_function_name,
-    parentFunction: item.lock_function?.name || 'Unknown',
-    description: item.name || 'No description available',
-    priority: 'MEDIUM' as 'HIGH' | 'MEDIUM' | 'LOW' | 'CRITICAL', // API doesn't provide priority, might need to be added to backend
-    conditions: ['Active'], // API doesn't provide conditions, might need to be added to backend
-    createdOn: new Date(item.created_at).toLocaleDateString('en-GB'),
-    createdBy: 'System', // API doesn't provide created_by, might need to be added to backend
-    active: Boolean(item.active)
-  }));
-};
+const transformLockSubFunctionData = (
+  apiData: ApiLockSubFunctionItem[],
+  parents: Map<number, { functionName: string; packageName: string }>
+): LockSubFunctionItem[] =>
+  apiData.map((item) => {
+    const parent = parents.get(Number(item.lock_function_id));
+    return {
+      id: item.id,
+      subFunctionName: item.sub_function_name || item.name || '-',
+      displayName: item.name || '-',
+      parentFunction: parent?.functionName || '-',
+      parentPackage: parent?.packageName || '-',
+      createdOn: item.created_at
+        ? new Date(item.created_at).toLocaleDateString('en-GB')
+        : '-',
+      active: Boolean(item.active)
+    };
+  });
 
 export const LockSubFunctionList = () => {
   const navigate = useNavigate();
@@ -177,28 +122,53 @@ export const LockSubFunctionList = () => {
     const params = new URLSearchParams(window.location.search);
     return Number(params.get('page')) || 1;
   });
-  const itemsPerPage = 15; // Same as ShiftDashboard
+  const itemsPerPage = ITEMS_PER_PAGE;
   const [searchTerm, setSearchTerm] = useState('');
   const debouncedSearchQuery = useDebounce(searchTerm, 1000);
   const [allLockSubFunctionData, setAllLockSubFunctionData] = useState<LockSubFunctionItem[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // API call to fetch lock sub function data
+  // Two extra requests buy the two levels above this one: the sub-package list
+  // gives the parent name, the package list gives the grandparent. Either
+  // failing only costs that column.
   const fetchLockSubFunctionData = async () => {
     setLoading(true);
     try {
-      const apiData = await lockSubFunctionService.fetchLockSubFunctions();
-      const transformedData = transformLockSubFunctionData(apiData);
-      setAllLockSubFunctionData(transformedData);
-      console.log('Lock Sub Function Data Count:', transformedData.length);
+      const [apiData, lockFunctions, packages] = await Promise.all([
+        lockSubFunctionService.fetchLockSubFunctions(),
+        lockFunctionService.fetchLockFunctions().catch(() => []),
+        moduleService.fetchModules().catch(() => []),
+      ]);
+
+      const packageNames = new Map<string, string>(
+        packages
+          .filter((item) => item.id != null)
+          .map((item): [string, string] => [
+            String(item.id),
+            item.show_name || item.name || String(item.id),
+          ])
+      );
+
+      type Parent = { functionName: string; packageName: string };
+      const parents = new Map<number, Parent>(
+        lockFunctions.map((item): [number, Parent] => [
+          Number(item.id),
+          {
+            functionName: item.name || item.action_name || '-',
+            packageName: packageNames.get(String(item.module_id)) || '-',
+          },
+        ])
+      );
+
+      setAllLockSubFunctionData(
+        transformLockSubFunctionData(apiData, parents)
+      );
     } catch (error: any) {
       console.error('Error fetching lock sub function data:', error);
+      setAllLockSubFunctionData([]);
       toast.error(`Failed to load lock sub function data: ${error.message}`, {
         duration: 5000,
       });
-      
-      // Fallback to mock data on API error for development
-      setAllLockSubFunctionData(mockLockSubFunctionData);
     } finally {
       setLoading(false);
     }
@@ -241,10 +211,9 @@ useEffect(() => {
       const searchLower = debouncedSearchQuery.toLowerCase();
       return (
         item.subFunctionName.toLowerCase().includes(searchLower) ||
+        item.displayName.toLowerCase().includes(searchLower) ||
         item.parentFunction.toLowerCase().includes(searchLower) ||
-        item.description.toLowerCase().includes(searchLower) ||
-        item.priority.toLowerCase().includes(searchLower) ||
-        item.createdBy.toLowerCase().includes(searchLower) ||
+        item.parentPackage.toLowerCase().includes(searchLower) ||
         item.createdOn.includes(debouncedSearchQuery)
       );
     });
@@ -257,26 +226,10 @@ useEffect(() => {
   const endIndex = startIndex + itemsPerPage;
   const currentLockSubFunctionData = filteredLockSubFunctionData.slice(startIndex, endIndex);
 
-  // Pagination functions
   const goToPage = (page: number) => {
-    setCurrentPage(page);
-    navigate(`${location.pathname}?page=${page}`, { replace: true });
-  };
-
-  const goToPrevious = () => {
-    if (currentPage > 1) {
-      const newPage = currentPage - 1;
-      setCurrentPage(newPage);
-      navigate(`${location.pathname}?page=${newPage}`, { replace: true });
-    }
-  };
-
-  const goToNext = () => {
-    if (currentPage < totalPages) {
-      const newPage = currentPage + 1;
-      setCurrentPage(newPage);
-      navigate(`${location.pathname}?page=${newPage}`, { replace: true });
-    }
+    const clamped = Math.min(Math.max(page, 1), Math.max(totalPages, 1));
+    setCurrentPage(clamped);
+    navigate(`${location.pathname}?page=${clamped}`, { replace: true });
   };
 
   // Handle search
@@ -318,59 +271,34 @@ useEffect(() => {
     subFunctionName: (
       <div className="font-medium text-gray-900">{lockSubFunction.subFunctionName}</div>
     ),
+    displayName: (
+      <span className="text-sm text-gray-600">{lockSubFunction.displayName}</span>
+    ),
     parentFunction: (
-      <div className="text-sm text-gray-600 font-medium">{lockSubFunction.parentFunction}</div>
-    ),
-    description: (
-      <div className="text-sm text-gray-600 max-w-xs truncate" title={lockSubFunction.description}>
-        {lockSubFunction.description}
+      <div className="text-sm font-medium text-gray-600">
+        {lockSubFunction.parentFunction}
       </div>
     ),
-    priority: (
-      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-        lockSubFunction.priority === 'CRITICAL' ? 'bg-red-100 text-red-800' :
-        lockSubFunction.priority === 'HIGH' ? 'bg-orange-100 text-orange-800' :
-        lockSubFunction.priority === 'MEDIUM' ? 'bg-yellow-100 text-yellow-800' :
-        'bg-green-100 text-green-800'
-      }`}>
-        {lockSubFunction.priority}
-      </span>
-    ),
-    conditions: (
-      <div className="text-sm text-gray-600">
-        <div className="flex flex-wrap gap-1">
-          {lockSubFunction.conditions.slice(0, 2).map((condition, index) => (
-            <span
-              key={index}
-              className="inline-flex items-center px-2 py-1 rounded text-xs bg-gray-100 text-gray-700"
-            >
-              {condition}
-            </span>
-          ))}
-          {lockSubFunction.conditions.length > 2 && (
-            <span className="text-xs text-gray-500">
-              +{lockSubFunction.conditions.length - 2} more
-            </span>
-          )}
-        </div>
-      </div>
+    parentPackage: (
+      <span className="text-sm text-gray-600">{lockSubFunction.parentPackage}</span>
     ),
     createdOn: (
       <span className="text-sm text-gray-600">{lockSubFunction.createdOn}</span>
     ),
-    createdBy: (
-      <span className="text-sm text-gray-600">{lockSubFunction.createdBy || '-'}</span>
-    ),
     active: (
-      <span
-        className={
-          lockSubFunction.active
-            ? 'rounded-full bg-green-100 px-[10px] py-[3px] text-[11px] font-medium text-green-700'
-            : 'rounded-full bg-gray-100 px-[10px] py-[3px] text-[11px] font-medium text-gray-600'
-        }
-      >
-        {lockSubFunction.active ? 'Active' : 'Inactive'}
-      </span>
+      <ActiveToggle
+        active={lockSubFunction.active}
+        disabled={!shouldShow("Lock Sub Function", "update")}
+        label={lockSubFunction.subFunctionName}
+        onToggle={async (next) => {
+          await moduleService.setSubFunctionActive(lockSubFunction.id, next);
+          setAllLockSubFunctionData((previous) =>
+            previous.map((item) =>
+              item.id === lockSubFunction.id ? { ...item, active: next } : item
+            )
+          );
+        }}
+      />
     )
   });
 
@@ -415,25 +343,23 @@ useEffect(() => {
         </div>
       </header>
 
+      <MatrixNoticeBanner level="Action" />
+
       {loading ? (
         <div className="bg-white rounded-lg border border-gray-200">
           <Table>
             <TableHeader>
               <TableRow className="bg-[#f6f4ee]">
-                <TableHead className="font-medium">Actions</TableHead>
-                <TableHead className="font-medium">Sub Function Name</TableHead>
-                <TableHead className="font-medium">Parent Function</TableHead>
-                <TableHead className="font-medium">Description</TableHead>
-                <TableHead className="font-medium">Priority</TableHead>
-                <TableHead className="font-medium">Conditions</TableHead>
-                <TableHead className="font-medium">Created On</TableHead>
-                <TableHead className="font-medium">Created By</TableHead>
-                <TableHead className="font-medium">Status</TableHead>
+                {columns.map((column) => (
+                  <TableHead key={column.key} className="font-medium">
+                    {column.label}
+                  </TableHead>
+                ))}
               </TableRow>
             </TableHeader>
             <TableBody>
               <TableRow>
-                <TableCell colSpan={9} className="pt-4 pb-16">
+                <TableCell colSpan={columns.length} className="pt-4 pb-16">
                   <div className="w-full flex items-center justify-start gap-3 pl-4">
                     <div
                       className="h-5 w-5 rounded-full animate-spin"
@@ -470,85 +396,22 @@ useEffect(() => {
               </Button>
        )}
             pagination={false}
-            emptyMessage=""
+            emptyMessage={
+              debouncedSearchQuery
+                ? `No activity actions match "${debouncedSearchQuery}"`
+                : "No activity actions found for this organization"
+            }
           />
 
-          {/* Pagination Controls - matching ShiftDashboard style */}
-          {allLockSubFunctionData.length > 0 && (
-            <div className="flex items-center justify-between mt-4">
-              <div className="text-sm text-muted-foreground">
-                Showing {startIndex + 1} to {Math.min(endIndex, totalItems)} of {totalItems} lock sub functions
-              </div>
-              <div className="flex items-center space-x-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={goToPrevious}
-                  disabled={currentPage === 1}
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                  Previous
-                </Button>
-
-                <div className="flex items-center space-x-1">
-                  {/* Show first page */}
-                  {currentPage > 3 && (
-                    <>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => goToPage(1)}
-                        className="w-8 h-8 p-0"
-                      >
-                        1
-                      </Button>
-                      {currentPage > 4 && <span className="px-2">...</span>}
-                    </>
-                  )}
-
-                  {/* Show pages around current page */}
-                  {Array.from({ length: totalPages }, (_, i) => i + 1)
-                    .filter(page => page >= currentPage - 2 && page <= currentPage + 2)
-                    .map((page) => (
-                      <Button
-                        key={page}
-                        variant={currentPage === page ? "default" : "outline"}
-                        size="sm"
-                        onClick={() => goToPage(page)}
-                        className="w-8 h-8 p-0"
-                      >
-                        {page}
-                      </Button>
-                    ))}
-
-                  {/* Show last page */}
-                  {currentPage < totalPages - 2 && (
-                    <>
-                      {currentPage < totalPages - 3 && <span className="px-2">...</span>}
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => goToPage(totalPages)}
-                        className="w-8 h-8 p-0"
-                      >
-                        {totalPages}
-                      </Button>
-                    </>
-                  )}
-                </div>
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={goToNext}
-                  disabled={currentPage === totalPages}
-                >
-                  Next
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-          )}
+          <ListPagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={totalItems}
+            startIndex={startIndex}
+            endIndex={endIndex}
+            itemLabel="activity actions"
+            onPageChange={goToPage}
+          />
         </div>
       )}
 

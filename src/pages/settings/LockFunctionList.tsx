@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Plus, Download, Filter, Upload, Printer, QrCode, Eye, Edit, Trash2, Loader2, Lock, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Plus, Upload, Eye, Edit, Trash2, Loader2, Lock } from 'lucide-react';
 import { useNavigate,useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -11,21 +11,32 @@ import { CreateLockFunctionDialog } from './CreateLockFunctionDialog';
 import { EditLockFunctionDialog } from './EditLockFunctionDialog';
 import { CreateFunctionDialog } from './CreateFunctionDialog';
 import { lockFunctionService, LockFunction as ApiLockFunctionItem } from '@/services/lockFunctionService';
+import { moduleService } from '@/services/moduleService';
 import { useDynamicPermissions } from "@/hooks/useDynamicPermissions";
+import { ListPagination } from '@/components/settings/ListPagination';
+import { ActiveToggle } from '@/components/settings/ActiveToggle';
+import { MatrixNoticeBanner } from '@/components/settings/MatrixNoticeBanner';
 
-// Type definitions for the lock function data
+// Only fields the API actually returns.
+//
+// The three columns that used to sit here - Lock Type, Duration and Created By -
+// had no source: `lockType` was the unrelated `parent_function` string upcased
+// into a four-value enum, while `duration` and `createdBy` were the literals
+// 'N/A' and 'System' on every row. They have been dropped rather than carried
+// across, along with the mock rows the screen silently fell back to when the
+// request failed.
 interface LockFunctionItem {
   id: number;
   functionName: string;
-  description: string;
-  lockType: 'SYSTEM' | 'USER' | 'ADMIN' | 'TEMPORARY';
-  duration: string; // e.g., "30 days", "Permanent", "1 hour"
+  /** The key `permissions_hash` is stored under. */
+  actionName: string;
+  /** Resolved from `module_id` against the package list. */
+  packageName: string;
+  actionCount: number;
   createdOn: string;
-  createdBy: string;
   active: boolean;
 }
 
-// Column configuration for the enhanced table
 const columns: ColumnConfig[] = [
   {
     key: 'actions',
@@ -36,28 +47,28 @@ const columns: ColumnConfig[] = [
   },
   {
     key: 'functionName',
-    label: 'Function Name',
+    label: 'Sub-package',
     sortable: true,
     hideable: true,
     draggable: true
   },
   {
-    key: 'description',
-    label: 'Description',
+    key: 'actionName',
+    label: 'Action Key',
     sortable: true,
     hideable: true,
     draggable: true
   },
   {
-    key: 'lockType',
-    label: 'Lock Type',
+    key: 'packageName',
+    label: 'Package',
     sortable: true,
     hideable: true,
     draggable: true
   },
   {
-    key: 'duration',
-    label: 'Duration',
+    key: 'actionCount',
+    label: 'Activity Actions',
     sortable: true,
     hideable: true,
     draggable: true
@@ -70,88 +81,31 @@ const columns: ColumnConfig[] = [
     draggable: true
   },
   {
-    key: 'createdBy',
-    label: 'Created By',
-    sortable: true,
-    hideable: true,
-    draggable: true
-  },
-  {
     key: 'active',
-    label: 'Status',
+    label: 'Enable / discard',
     sortable: true,
     hideable: true,
     draggable: true
   }
 ];
 
-// Mock data for lock function management
-const mockLockFunctionData: LockFunctionItem[] = [
-  {
-    id: 1,
-    functionName: 'User Account Lock',
-    description: 'Lock user account after failed login attempts',
-    lockType: 'SYSTEM',
-    duration: 'Permanent',
-    createdOn: '15/08/2024',
-    createdBy: 'System Admin',
-    active: true
-  },
-  {
-    id: 2,
-    functionName: 'Maintenance Mode Lock',
-    description: 'Lock system during maintenance operations',
-    lockType: 'ADMIN',
-    duration: '2 hours',
-    createdOn: '12/08/2024',
-    createdBy: 'Robert Day2',
-    active: true
-  },
-  {
-    id: 3,
-    functionName: 'Asset Modification Lock',
-    description: 'Prevent asset modifications during audit',
-    lockType: 'USER',
-    duration: '24 hours',
-    createdOn: '10/08/2024',
-    createdBy: 'Robert Day2',
-    active: true
-  },
-  {
-    id: 4,
-    functionName: 'Financial Report Lock',
-    description: 'Lock financial reports after approval',
-    lockType: 'SYSTEM',
-    duration: 'Permanent',
-    createdOn: '08/08/2024',
-    createdBy: 'Finance Head',
-    active: false
-  },
-  {
-    id: 5,
-    functionName: 'Session Timeout Lock',
-    description: 'Lock session after inactivity period',
-    lockType: 'TEMPORARY',
-    duration: '30 minutes',
-    createdOn: '05/08/2024',
-    createdBy: 'Security Team',
-    active: true
-  }
-];
+const ITEMS_PER_PAGE = 15;
 
-// Transform API data to frontend format
-const transformLockFunctionData = (apiData: ApiLockFunctionItem[]): LockFunctionItem[] => {
-  return apiData.map(item => ({
+const transformLockFunctionData = (
+  apiData: ApiLockFunctionItem[],
+  packageNames: Map<string, string>
+): LockFunctionItem[] =>
+  apiData.map((item) => ({
     id: item.id,
     functionName: item.name,
-    description: item.action_name || 'No description available',
-    lockType: item.parent_function ? item.parent_function.toUpperCase() as 'SYSTEM' | 'USER' | 'ADMIN' | 'TEMPORARY' : 'SYSTEM',
-    duration: 'N/A', // API doesn't provide duration, might need to be added to backend
-    createdOn: new Date(item.created_at).toLocaleDateString('en-GB'),
-    createdBy: 'System', // API doesn't provide created_by, might need to be added to backend
+    actionName: item.action_name || '-',
+    packageName: packageNames.get(String(item.module_id)) || '-',
+    actionCount: item.lock_sub_functions?.length ?? 0,
+    createdOn: item.created_at
+      ? new Date(item.created_at).toLocaleDateString('en-GB')
+      : '-',
     active: Boolean(item.active)
   }));
-};
 
 export const LockFunctionList = () => {
   const navigate = useNavigate();
@@ -164,7 +118,7 @@ export const LockFunctionList = () => {
     const params = new URLSearchParams(window.location.search);
     return Number(params.get('page')) || 1;
   });
-  const itemsPerPage = 15; // Same as ShiftDashboard
+  const itemsPerPage = ITEMS_PER_PAGE;
   const [searchTerm, setSearchTerm] = useState('');
   const debouncedSearchQuery = useDebounce(searchTerm, 1000);
   const [allLockFunctionData, setAllLockFunctionData] = useState<LockFunctionItem[]>([]);
@@ -172,22 +126,33 @@ export const LockFunctionList = () => {
   const [importing, setImporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // API call to fetch lock function data
+  // The sub-function list is keyed on a string `module_id` with no package name
+  // in the response, so the package list is fetched alongside it and the names
+  // resolved here. Failing to load packages only costs the Package column.
   const fetchLockFunctionData = async () => {
     setLoading(true);
     try {
-      const apiData = await lockFunctionService.fetchLockFunctions();
-      const transformedData = transformLockFunctionData(apiData);
-      setAllLockFunctionData(transformedData);
-      console.log('Lock Function Data Count:', transformedData.length);
+      const [apiData, packages] = await Promise.all([
+        lockFunctionService.fetchLockFunctions(),
+        moduleService.fetchModules().catch(() => []),
+      ]);
+
+      const packageNames = new Map<string, string>(
+        packages
+          .filter((item) => item.id != null)
+          .map((item): [string, string] => [
+            String(item.id),
+            item.show_name || item.name || String(item.id),
+          ])
+      );
+
+      setAllLockFunctionData(transformLockFunctionData(apiData, packageNames));
     } catch (error: any) {
       console.error('Error fetching lock function data:', error);
+      setAllLockFunctionData([]);
       toast.error(`Failed to load lock function data: ${error.message}`, {
         duration: 5000,
       });
-      
-      // Fallback to mock data on API error for development
-      setAllLockFunctionData(mockLockFunctionData);
     } finally {
       setLoading(false);
     }
@@ -227,9 +192,8 @@ export const LockFunctionList = () => {
       const searchLower = debouncedSearchQuery.toLowerCase();
       return (
         item.functionName.toLowerCase().includes(searchLower) ||
-        item.description.toLowerCase().includes(searchLower) ||
-        item.lockType.toLowerCase().includes(searchLower) ||
-        item.createdBy.toLowerCase().includes(searchLower) ||
+        item.actionName.toLowerCase().includes(searchLower) ||
+        item.packageName.toLowerCase().includes(searchLower) ||
         item.createdOn.includes(debouncedSearchQuery)
       );
     });
@@ -246,26 +210,10 @@ export const LockFunctionList = () => {
     navigate(`${location.pathname}?page=${currentPage}`, { replace: true });
   }, [currentPage]);
 
-  // Pagination functions
   const goToPage = (page: number) => {
-    setCurrentPage(page);
-    navigate(`${location.pathname}?page=${page}`, { replace: true });
-  };
-
-  const goToPrevious = () => {
-    if (currentPage > 1) {
-      const newPage = currentPage - 1;
-      setCurrentPage(newPage);
-      navigate(`${location.pathname}?page=${newPage}`, { replace: true });
-    }
-  };
-
-  const goToNext = () => {
-    if (currentPage < totalPages) {
-      const newPage = currentPage + 1;
-      setCurrentPage(newPage);
-      navigate(`${location.pathname}?page=${newPage}`, { replace: true });
-    }
+    const clamped = Math.min(Math.max(page, 1), Math.max(totalPages, 1));
+    setCurrentPage(clamped);
+    navigate(`${location.pathname}?page=${clamped}`, { replace: true });
   };
 
   // Handle search
@@ -312,38 +260,36 @@ export const LockFunctionList = () => {
     functionName: (
       <div className="font-medium text-gray-900">{lockFunction.functionName}</div>
     ),
-    description: (
-      <div className="text-sm text-gray-600 max-w-xs truncate" title={lockFunction.description}>
-        {lockFunction.description}
-      </div>
-    ),
-    lockType: (
-      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-        lockFunction.lockType === 'SYSTEM' ? 'bg-purple-100 text-purple-800' :
-        lockFunction.lockType === 'ADMIN' ? 'bg-red-100 text-red-800' :
-        lockFunction.lockType === 'USER' ? 'bg-blue-100 text-blue-800' :
-        'bg-yellow-100 text-yellow-800'
-      }`}>
-        {lockFunction.lockType}
+    actionName: (
+      <span className="font-mono text-[11.5px] text-gray-600">
+        {lockFunction.actionName}
       </span>
     ),
-    duration: (
-      <span className="text-sm text-gray-600">{lockFunction.duration}</span>
+    packageName: (
+      <span className="text-sm text-gray-600">{lockFunction.packageName}</span>
+    ),
+    actionCount: (
+      <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-[#ece8dd] px-2 py-0.5 text-[11.5px] font-medium text-[#55554e]">
+        {lockFunction.actionCount}
+      </span>
     ),
     createdOn: (
       <span className="text-sm text-gray-600">{lockFunction.createdOn}</span>
     ),
-    createdBy: (
-      <span className="text-sm text-gray-600">{lockFunction.createdBy || '-'}</span>
-    ),
     active: (
-      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-        lockFunction.active 
-          ? 'bg-green-100 text-green-800' 
-          : 'bg-red-100 text-red-800'
-      }`}>
-        {lockFunction.active ? 'Active' : 'Inactive'}
-      </span>
+      <ActiveToggle
+        active={lockFunction.active}
+        disabled={!shouldShow("Lock Function", "update")}
+        label={lockFunction.functionName}
+        onToggle={async (next) => {
+          await moduleService.setFunctionActive(lockFunction.id, next);
+          setAllLockFunctionData((previous) =>
+            previous.map((item) =>
+              item.id === lockFunction.id ? { ...item, active: next } : item
+            )
+          );
+        }}
+      />
     )
   });
 
@@ -475,26 +421,26 @@ export const LockFunctionList = () => {
           </div>
         </div>
       </header>
-{loading ? (
+
+      <MatrixNoticeBanner level="Sub-package" />
+
+      {loading ? (
         <div className="bg-white rounded-lg border border-gray-200">
           <Table>
             <TableHeader>
               <TableRow className="bg-[#f6f4ee]">
-                <TableHead className="font-medium">Actions</TableHead>
-                <TableHead className="font-medium">Function Name</TableHead>
-                <TableHead className="font-medium">Description</TableHead>
-                <TableHead className="font-medium">Lock Type</TableHead>
-                <TableHead className="font-medium">Duration</TableHead>
-                <TableHead className="font-medium">Created On</TableHead>
-                <TableHead className="font-medium">Created By</TableHead>
-                <TableHead className="font-medium">Status</TableHead>
+                {columns.map((column) => (
+                  <TableHead key={column.key} className="font-medium">
+                    {column.label}
+                  </TableHead>
+                ))}
               </TableRow>
             </TableHeader>
             
       
             <TableBody>
               <TableRow>
-                <TableCell colSpan={8} className="pt-4 pb-16">
+                <TableCell colSpan={columns.length} className="pt-4 pb-16">
                   <div className="w-full flex items-center justify-start gap-3 pl-4">
                     <div
                       className="h-5 w-5 rounded-full animate-spin"
@@ -561,85 +507,22 @@ export const LockFunctionList = () => {
               </>
             }
             pagination={false}
-            emptyMessage=""
+            emptyMessage={
+              debouncedSearchQuery
+                ? `No sub-packages match "${debouncedSearchQuery}"`
+                : "No sub-packages found for this organization"
+            }
           />
 
-          {/* Pagination Controls - matching ShiftDashboard style */}
-          {allLockFunctionData.length > 0 && (
-            <div className="flex items-center justify-between mt-4">
-              <div className="text-sm text-muted-foreground">
-                Showing {startIndex + 1} to {Math.min(endIndex, totalItems)} of {totalItems} lock functions
-              </div>
-              <div className="flex items-center space-x-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={goToPrevious}
-                  disabled={currentPage === 1}
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                  Previous
-                </Button>
-
-                <div className="flex items-center space-x-1">
-                  {/* Show first page */}
-                  {currentPage > 3 && (
-                    <>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => goToPage(1)}
-                        className="w-8 h-8 p-0"
-                      >
-                        1
-                      </Button>
-                      {currentPage > 4 && <span className="px-2">...</span>}
-                    </>
-                  )}
-
-                  {/* Show pages around current page */}
-                  {Array.from({ length: totalPages }, (_, i) => i + 1)
-                    .filter(page => page >= currentPage - 2 && page <= currentPage + 2)
-                    .map((page) => (
-                      <Button
-                        key={page}
-                        variant={currentPage === page ? "default" : "outline"}
-                        size="sm"
-                        onClick={() => goToPage(page)}
-                        className="w-8 h-8 p-0"
-                      >
-                        {page}
-                      </Button>
-                    ))}
-
-                  {/* Show last page */}
-                  {currentPage < totalPages - 2 && (
-                    <>
-                      {currentPage < totalPages - 3 && <span className="px-2">...</span>}
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => goToPage(totalPages)}
-                        className="w-8 h-8 p-0"
-                      >
-                        {totalPages}
-                      </Button>
-                    </>
-                  )}
-                </div>
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={goToNext}
-                  disabled={currentPage === totalPages}
-                >
-                  Next
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-          )}
+          <ListPagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={totalItems}
+            startIndex={startIndex}
+            endIndex={endIndex}
+            itemLabel="sub-packages"
+            onPageChange={goToPage}
+          />
         </div>
       )}
 

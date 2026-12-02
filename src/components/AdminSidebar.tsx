@@ -42,6 +42,10 @@ const adminNavigationStructure = {
         icon: Lock,
         subItems: [
           {
+            name: "Permission Matrix",
+            href: "/ops-console/settings/account/permission-matrix",
+          },
+          {
             name: "Lock Phases",
             href: "/ops-console/settings/account/lock-phases",
           },

@@ -941,6 +941,7 @@ const modulesByPackage = {
         },
         { name: "Shift", href: "/settings/account/shift" },
         { name: "Roster", href: "/settings/account/roster" },
+        { name: "Permission Matrix", href: "/settings/account/permission-matrix" },
         { name: "Lock Module", href: "/settings/account/lock-module" },
         { name: "Lock Function", href: "/settings/account/lock-function" },
         {

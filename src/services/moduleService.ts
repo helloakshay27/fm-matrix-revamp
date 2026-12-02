@@ -244,6 +244,33 @@ export const moduleService = {
     }
   },
 
+  /* ---------------------------------------------------------------------- */
+  /* Enable / discard                                                        */
+  /*                                                                         */
+  /* `active` is the only lever a client has for varying a product's         */
+  /* structure, and it exists at all three levels. These send just that one  */
+  /* field - a partial PATCH the Rails strong params already permit - so a   */
+  /* toggle cannot overwrite the rest of the row.                            */
+  /* ---------------------------------------------------------------------- */
+
+  async setModuleActive(id: number, active: boolean): Promise<void> {
+    await apiClient.put(`${ENDPOINTS.UPDATE_MODULE}/${id}.json`, {
+      lock_module: { active },
+    })
+  },
+
+  async setFunctionActive(id: number, active: boolean): Promise<void> {
+    await apiClient.put(`${ENDPOINTS.UPDATE_FUNCTION}/${id}.json`, {
+      lock_function: { active },
+    })
+  },
+
+  async setSubFunctionActive(id: number, active: boolean): Promise<void> {
+    await apiClient.put(`${ENDPOINTS.UPDATE_SUB_FUNCTION}/${id}.json`, {
+      lock_sub_function: { active },
+    })
+  },
+
   // Phases CRUD
   async fetchPhases(): Promise<LockPhase[]> {
     try {

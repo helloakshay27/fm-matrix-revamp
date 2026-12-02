@@ -13,6 +13,9 @@ import {
   LockModuleFilterDialog,
   type LockModuleFilters,
 } from "@/components/LockModuleFilterDialog";
+import { ListPagination } from "@/components/settings/ListPagination";
+import { ActiveToggle } from "@/components/settings/ActiveToggle";
+import { MatrixNoticeBanner } from "@/components/settings/MatrixNoticeBanner";
 
 const columns: ColumnConfig[] = [
   { key: "name", label: "Name", sortable: true, defaultVisible: true },
@@ -35,9 +38,17 @@ const columns: ColumnConfig[] = [
     sortable: true,
     defaultVisible: true,
   },
-  { key: "status", label: "Status", sortable: true, defaultVisible: true },
+  {
+    key: "sub_packages",
+    label: "Sub-packages",
+    sortable: true,
+    defaultVisible: true,
+  },
   { key: "rate", label: "Rate", sortable: true, defaultVisible: true },
+  { key: "status", label: "Enable / discard", sortable: true, defaultVisible: true },
 ];
+
+const ITEMS_PER_PAGE = 15;
 
 const emptyFilters: LockModuleFilters = {
   name: "",
@@ -57,6 +68,7 @@ export const LockModuleList = () => {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [selectedModule, setSelectedModule] = useState<LockModule | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const fetchModules = async () => {
     try {
@@ -125,6 +137,30 @@ export const LockModuleList = () => {
       return true;
     });
   }, [modules, filters, searchTerm]);
+
+  // Page 1 whenever the result set changes underneath the pager.
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, filters]);
+
+  const totalItems = filteredModules.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE));
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const endIndex = startIndex + ITEMS_PER_PAGE;
+  const pagedModules = useMemo(
+    () => filteredModules.slice(startIndex, endIndex),
+    [filteredModules, startIndex, endIndex]
+  );
+
+  const handleToggleActive = async (module: LockModule, next: boolean) => {
+    if (!module.id) throw new Error("This package has no id");
+    await moduleService.setModuleActive(module.id, next);
+    setModules((previous) =>
+      previous.map((candidate) =>
+        candidate.id === module.id ? { ...candidate, active: next } : candidate
+      )
+    );
+  };
 
   const handleEditModule = (module: LockModule) => {
     setSelectedModule(module);
@@ -210,25 +246,24 @@ export const LockModuleList = () => {
         return module.lock_phase?.name || "-";
       case "module_type":
         return module.module_type || "-";
+      case "sub_packages":
+        return module.lock_functions?.length ?? 0;
       case "status":
         return (
-          <span
-            className={
-              module.active
-                ? "rounded-full bg-green-100 px-[10px] py-[3px] text-[11px] font-medium text-green-700"
-                : "rounded-full bg-gray-100 px-[10px] py-[3px] text-[11px] font-medium text-gray-600"
-            }
-          >
-            {module.active ? "Active" : "Inactive"}
-          </span>
+          <ActiveToggle
+            active={Boolean(module.active)}
+            disabled={!shouldShow("Lock Module", "update")}
+            label={module.show_name || module.name || "Package"}
+            onToggle={(next) => handleToggleActive(module, next)}
+          />
         );
       case "rate":
         return module.rate
           ? `${module.rate}${module.rate_type ? ` (${module.rate_type})` : ""}`
           : "-";
       default:
-        return (module as Record<string, unknown>)[columnKey] != null
-          ? String((module as Record<string, unknown>)[columnKey])
+        return (module as unknown as Record<string, unknown>)[columnKey] != null
+          ? String((module as unknown as Record<string, unknown>)[columnKey])
           : "-";
     }
   };
@@ -249,8 +284,10 @@ export const LockModuleList = () => {
         Lock Modules
       </h1>
 
+      <MatrixNoticeBanner level="Package" />
+
       <EnhancedTable
-        data={filteredModules}
+        data={pagedModules}
         columns={columns}
         renderCell={renderCell}
         renderActions={renderActions}
@@ -271,6 +308,16 @@ export const LockModuleList = () => {
         onFilterClick={() => setShowFilters(true)}
         hideTableExport={true}
         getItemId={(module) => String(module.id)}
+      />
+
+      <ListPagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={totalItems}
+        startIndex={startIndex}
+        endIndex={endIndex}
+        itemLabel="packages"
+        onPageChange={setCurrentPage}
       />
 
       <LockModuleFilterDialog
