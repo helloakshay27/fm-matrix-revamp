@@ -471,7 +471,7 @@ export const CarpoolDashboard = () => {
 
       try {
         const response = await axios.get(
-          `https://${baseUrl}/rides/all_rides.json`,
+          `https://${baseUrl}/rides/admin_all_rides.json`,
           {
             headers: { Authorization: `Bearer ${token}` },
             params: { page: apiPage, per_page: itemsPerPage },
