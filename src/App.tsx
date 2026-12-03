@@ -2357,6 +2357,11 @@ const OpsAccountPage = lazy(() =>
     default: m.OpsAccountPage,
   }))
 );
+const OrganizationFormPage = lazy(() =>
+  import("./pages/master/OrganizationFormPage").then((m) => ({
+    default: m.OrganizationFormPage,
+  }))
+);
 const OrganizationDetailsPage = lazy(() =>
   import("./pages/master/OrganizationDetailsPage").then((m) => ({
     default: m.OrganizationDetailsPage,
@@ -5086,6 +5091,14 @@ function App() {
                             <Route
                               path="master/location/account"
                               element={<OpsAccountPage />}
+                            />
+                            <Route
+                              path="master/location/account/organizations/add"
+                              element={<OrganizationFormPage />}
+                            />
+                            <Route
+                              path="master/location/account/organizations/edit/:id"
+                              element={<OrganizationFormPage />}
                             />
                             <Route
                               path="master/location/account/organizations/details/:id"

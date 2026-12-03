@@ -14,8 +14,6 @@ import {
   Loader2,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { AddOrganizationModal } from "@/components/AddOrganizationModal";
-import { EditOrganizationModal } from "@/components/EditOrganizationModal";
 import { DeleteOrganizationModal } from "@/components/DeleteOrganizationModal";
 import {
   OrganizationFilterModal,
@@ -28,7 +26,7 @@ import { ColumnConfig } from "@/hooks/useEnhancedTable";
 import { TicketPagination } from "@/components/TicketPagination";
 import { toast } from "sonner";
 import { useApiConfig } from "@/hooks/useApiConfig";
-import { getUser } from "@/utils/auth";
+import { canEditOrganizations } from "@/utils/organizationPermissions";
 import { useDebounce } from "@/hooks/useDebounce";
 
 // Type definitions for the API response
@@ -168,8 +166,6 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
   });
 
   // Modal states
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
@@ -182,32 +178,9 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
   const [countriesDropdown, setCountriesDropdown] = useState<any[]>([]);
   const [canEditOrganization, setCanEditOrganization] = useState(false);
 
-  const user = getUser() || {
-    id: 0,
-    firstname: "Guest",
-    lastname: "",
-    email: "",
-  };
-
-  const checkEditPermission = () => {
-    const userEmail = user.email || "";
-    const allowedEmails = [
-      "abhishek.sharma@lockated.com",
-      "adhip.shetty@lockated.com",
-      "helloakshay27@gmail.com",
-      "dev@lockated.com",
-      "atharv.karnekar@lockated.com",
-      "sumitra.patil@lockated.com",
-      "testpulse1@panchshil.com",
-      "anjali.lungare@lockated.com",
-      "abdul.ghaffar@lockated.com"
-    ];
-    setCanEditOrganization(allowedEmails.includes(userEmail));
-  };
-
   useEffect(() => {
     fetchCountriesDropdown();
-    checkEditPermission();
+    setCanEditOrganization(canEditOrganizations());
   }, []);
 
   // Load data on component mount and when page/perPage/filters change
@@ -582,9 +555,7 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
   };
 
   const handleEdit = (id: number) => {
-    console.warn("Edit organization:", id);
-    setSelectedOrganizationId(id);
-    setIsEditModalOpen(true);
+    navigate(`/ops-console/master/location/account/organizations/edit/${id}`);
   };
 
   const handleDelete = (id: number) => {
@@ -704,7 +675,11 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
             leftActions={
               <Button
                 className="bg-[#C72030] hover:bg-[#A01020] text-white"
-                onClick={() => setIsAddModalOpen(true)}
+                onClick={() =>
+                  navigate(
+                    "/ops-console/master/location/account/organizations/add"
+                  )
+                }
                 disabled={!canEditOrganization}
               >
                 <Plus className="w-4 h-4 mr-2" /> Add Organization
@@ -746,45 +721,8 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
       )}
 
       {/* Modals */}
-      <AddOrganizationModal
-        isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
-        onSuccess={() => {
-          fetchOrganizations(
-            currentPage,
-            perPage,
-            debouncedSearchQuery,
-            appliedFilters
-          );
-          setIsAddModalOpen(false);
-        }}
-        countriesDropdown={countriesDropdown}
-        canEdit={canEditOrganization}
-      />
-
       {selectedOrganizationId !== null && (
         <>
-          <EditOrganizationModal
-            isOpen={isEditModalOpen}
-            onClose={() => {
-              setIsEditModalOpen(false);
-              setSelectedOrganizationId(null);
-            }}
-            onSuccess={() => {
-              fetchOrganizations(
-                currentPage,
-                perPage,
-                debouncedSearchQuery,
-                appliedFilters
-              );
-              setIsEditModalOpen(false);
-              setSelectedOrganizationId(null);
-            }}
-            organizationId={selectedOrganizationId}
-            countriesDropdown={countriesDropdown}
-            canEdit={canEditOrganization}
-          />
-
           <DeleteOrganizationModal
             isOpen={isDeleteModalOpen}
             onClose={() => {
