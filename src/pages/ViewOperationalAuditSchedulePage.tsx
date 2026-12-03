@@ -85,6 +85,9 @@ export const ViewOperationalAuditSchedulePage = () => {
     const createTicketEnabled = customForm?.create_ticket || false;
     const weightageEnabled = customForm?.weightage_enabled || false;
 
+    // Flags can come back as boolean true or the string "true"
+    const isTrue = (v: unknown) => v === true || v === 'true';
+
     const selectedGroupId = customForm?.content?.[0]?.group_id || '';
     const selectedSubGroupId = customForm?.content?.[0]?.sub_group_id || '';
 
@@ -400,9 +403,19 @@ export const ViewOperationalAuditSchedulePage = () => {
                                                             <span className="text-gray-900 font-medium capitalize">{task.type}</span>
                                                         </div>
                                                         <div className="flex items-start">
-                                                            <span className="text-gray-500 min-w-[120px]">Mandatory</span>
+                                                            <span className="text-gray-500 min-w-[120px]">Question Mandatory</span>
                                                             <span className="text-gray-500 mx-2">:</span>
-                                                            <span className="text-gray-900 font-medium">{task.required === 'true' ? 'Yes' : 'No'}</span>
+                                                            <span className="text-gray-900 font-medium">{isTrue(task.required) ? 'Yes' : 'No'}</span>
+                                                        </div>
+                                                        <div className="flex items-start">
+                                                            <span className="text-gray-500 min-w-[120px]">Attachment Mandatory</span>
+                                                            <span className="text-gray-500 mx-2">:</span>
+                                                            <span className="text-gray-900 font-medium">{isTrue(task.attachment_required) ? 'Yes' : 'No'}</span>
+                                                        </div>
+                                                        <div className="flex items-start">
+                                                            <span className="text-gray-500 min-w-[120px]">Comment Mandatory</span>
+                                                            <span className="text-gray-500 mx-2">:</span>
+                                                            <span className="text-gray-900 font-medium">{isTrue(task.comment_required) ? 'Yes' : 'No'}</span>
                                                         </div>
                                                         <div className="flex items-start">
                                                             <span className="text-gray-500 min-w-[120px]">Reading</span>
@@ -446,6 +459,7 @@ export const ViewOperationalAuditSchedulePage = () => {
                                                                                 }`}
                                                                         >
                                                                             {option.label}
+                                                                            {option.weightage !== undefined && option.weightage !== null && option.weightage !== '' && ` · Weightage: ${option.weightage}`}
                                                                         </span>
                                                                     ))}
                                                                 </div>
@@ -584,13 +598,6 @@ export const ViewOperationalAuditSchedulePage = () => {
                                             <span className="text-gray-900 font-medium">{assetTask?.scan_type || 'N/A'}</span>
                                         </div>
                                         <div className="flex items-start">
-                                            <span className="text-gray-500 min-w-[140px]">Plan Duration</span>
-                                            <span className="text-gray-500 mx-2">:</span>
-                                            <span className="text-gray-900 font-medium">
-                                                {assetTask?.plan_value} {assetTask?.plan_type}
-                                            </span>
-                                        </div>
-                                        <div className="flex items-start">
                                             <span className="text-gray-500 min-w-[140px]">Priority</span>
                                             <span className="text-gray-500 mx-2">:</span>
                                             <span className="text-gray-900 font-medium">{assetTask?.priority || 'N/A'}</span>
@@ -599,6 +606,11 @@ export const ViewOperationalAuditSchedulePage = () => {
                                             <span className="text-gray-500 min-w-[140px]">Category</span>
                                             <span className="text-gray-500 mx-2">:</span>
                                             <span className="text-gray-900 font-medium">{assetTask?.category || 'N/A'}</span>
+                                        </div>
+                                        <div className="flex items-start">
+                                            <span className="text-gray-500 min-w-[140px]">Allow Upload from Gallery</span>
+                                            <span className="text-gray-500 mx-2">:</span>
+                                            <span className="text-gray-900 font-medium">{isTrue(customForm?.gallery_enabled) ? 'Enabled' : 'Disabled'}</span>
                                         </div>
                                         <div className="flex items-start">
                                             <span className="text-gray-500 min-w-[140px]">Lock Overdue Task</span>
@@ -628,15 +640,6 @@ export const ViewOperationalAuditSchedulePage = () => {
                                             <span className="text-gray-900 font-medium">
                                                 {customForm?.submission_time_value && customForm?.submission_time_type
                                                     ? `${customForm.submission_time_value} ${customForm.submission_time_type}`
-                                                    : 'N/A'}
-                                            </span>
-                                        </div>
-                                        <div className="flex items-start">
-                                            <span className="text-gray-500 min-w-[140px]">Grace Time</span>
-                                            <span className="text-gray-500 mx-2">:</span>
-                                            <span className="text-gray-900 font-medium">
-                                                {assetTask?.grace_time_value && assetTask?.grace_time_type
-                                                    ? `${assetTask.grace_time_value} ${assetTask.grace_time_type}`
                                                     : 'N/A'}
                                             </span>
                                         </div>

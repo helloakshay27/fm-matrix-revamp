@@ -21,7 +21,8 @@ import {
   Autocomplete,
   Chip,
   OutlinedInput,
-  SelectChangeEvent
+  SelectChangeEvent,
+  Switch as MuiSwitch
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { Add, ArrowBack, Close, AttachFile } from '@mui/icons-material';
@@ -134,6 +135,8 @@ interface TaskQuestion {
   task: string;
   inputType: string;
   mandatory: boolean;
+  attachmentRequired: boolean;
+  commentRequired: boolean;
   reading: boolean;
   helpText: boolean;
   helpTextValue: string;
@@ -141,8 +144,8 @@ interface TaskQuestion {
   autoTicket: boolean;
   weightage: string;
   rating: boolean;
-  dropdownValues: Array<{ label: string, type: string }>;
-  radioValues: Array<{ label: string, type: string }>;
+  dropdownValues: Array<{ label: string, type: string, weightage?: string }>;
+  radioValues: Array<{ label: string, type: string, weightage?: string }>;
   checkboxValues: string[];
   checkboxSelectedStates: boolean[];
   optionsInputsValues: string[];
@@ -188,6 +191,8 @@ export const AddOperationalAuditSchedulePage = () => {
       task: '',
       inputType: '',
       mandatory: false,
+      attachmentRequired: false,
+      commentRequired: false,
       helpText: false,
       helpTextValue: '',
       helpTextAttachments: [],
@@ -252,6 +257,7 @@ export const AddOperationalAuditSchedulePage = () => {
     trainingSubjects: false
   });
   const [checkInPhotograph, setCheckInPhotograph] = useState('inactive');
+  const [galleryEnabled, setGalleryEnabled] = useState(false); // pms_custom_form[gallery_enabled]
   const [assignToType, setAssignToType] = useState('user');
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
   const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
@@ -651,6 +657,8 @@ export const AddOperationalAuditSchedulePage = () => {
       task: '',
       inputType: '',
       mandatory: false,
+      attachmentRequired: false,
+      commentRequired: false,
       helpText: false,
       helpTextValue: '',
       helpTextAttachments: [],
@@ -706,9 +714,17 @@ export const AddOperationalAuditSchedulePage = () => {
 
         if (Array.isArray(question.values) && question.values.length > 0) {
           if (inputType === 'dropdown') {
-            dropdownValues = question.values.map((val: any) => ({ label: val.label || val.value || '', type: val.type || 'positive' }));
+            dropdownValues = question.values.map((val: any) => ({
+              label: val.label || val.value || '',
+              type: val.type || 'positive',
+              weightage: val.weightage != null ? String(val.weightage) : ''
+            }));
           } else if (inputType === 'radio') {
-            radioValues = question.values.map((val: any) => ({ label: val.label || val.value || '', type: val.type || 'positive' }));
+            radioValues = question.values.map((val: any) => ({
+              label: val.label || val.value || '',
+              type: val.type || 'positive',
+              weightage: val.weightage != null ? String(val.weightage) : ''
+            }));
           } else if (inputType === 'checkbox') {
             checkboxValues = question.values.map((val: any) => val.label || val.value || '');
             checkboxSelectedStates = question.values.map(() => false);
@@ -724,6 +740,8 @@ export const AddOperationalAuditSchedulePage = () => {
           task: question.label || '',
           inputType,
           mandatory: question.required === 'true',
+          attachmentRequired: question.attachment_required === 'true' || question.attachment_required === true,
+          commentRequired: question.comment_required === 'true' || question.comment_required === true,
           helpText: !!question.hint,
           helpTextValue: question.hint || '',
           helpTextAttachments: [],
@@ -1063,24 +1081,6 @@ export const AddOperationalAuditSchedulePage = () => {
         return false;
       }
 
-      if (!planDuration) {
-        toast.error('Plan Duration is required', {
-          position: 'top-right',
-          duration: 4000,
-          style: { background: '#fff', color: 'black', border: 'none' }
-        });
-        return false;
-      }
-
-      if (needsValueInput(planDuration) && !planDurationValue) {
-        toast.error('Plan Duration Value is required', {
-          position: 'top-right',
-          duration: 4000,
-          style: { background: '#fff', color: 'black', border: 'none' }
-        });
-        return false;
-      }
-
       if (!category) {
         toast.error('Category is required', {
           position: 'top-right',
@@ -1092,24 +1092,6 @@ export const AddOperationalAuditSchedulePage = () => {
 
       if (!lockOverdueTask) {
         toast.error('Lock Overdue Task is required', {
-          position: 'top-right',
-          duration: 4000,
-          style: { background: '#fff', color: 'black', border: 'none' }
-        });
-        return false;
-      }
-
-      if (!graceTime) {
-        toast.error('Grace Time is required', {
-          position: 'top-right',
-          duration: 4000,
-          style: { background: '#fff', color: 'black', border: 'none' }
-        });
-        return false;
-      }
-
-      if (needsValueInput(graceTime) && !graceTimeValue) {
-        toast.error('Grace Time Value is required', {
           position: 'top-right',
           duration: 4000,
           style: { background: '#fff', color: 'black', border: 'none' }
@@ -1176,12 +1158,12 @@ export const AddOperationalAuditSchedulePage = () => {
             case 'dropdown':
               values = task.dropdownValues
                 .filter(val => val.label.trim())
-                .map(val => ({ label: val.label, type: val.type, value: val.label }));
+                .map(val => ({ label: val.label, type: val.type, value: val.label, weightage: val.weightage || '' }));
               break;
             case 'radio':
               values = task.radioValues
                 .filter(val => val.label.trim())
-                .map(val => ({ label: val.label, type: val.type, value: val.label }));
+                .map(val => ({ label: val.label, type: val.type, value: val.label, weightage: val.weightage || '' }));
               break;
             case 'checkbox':
               values = task.checkboxValues.filter(val => val.trim());
@@ -1202,6 +1184,8 @@ export const AddOperationalAuditSchedulePage = () => {
             type: mapInputTypeToAPI(task.inputType),
             subtype: '',
             required: task.mandatory ? 'true' : 'false',
+            attachment_required: task.attachmentRequired ? 'true' : 'false',
+            comment_required: task.commentRequired ? 'true' : 'false',
             is_reading: task.reading ? 'true' : 'false',
             hint: task.helpText ? (task.helpTextValue || '') : '',
             values: values,
@@ -1249,6 +1233,7 @@ export const AddOperationalAuditSchedulePage = () => {
           form_name: activityName,
           description: description,
           observations_enabled: '1',
+          gallery_enabled: galleryEnabled,
           supervisors: supervisors ? [supervisors] : [],
           supplier_id: supplier || '',
           custom_form: customForm
@@ -1355,6 +1340,8 @@ export const AddOperationalAuditSchedulePage = () => {
         task: '',
         inputType: '',
         mandatory: false,
+        attachmentRequired: false,
+        commentRequired: false,
         helpText: false,
         helpTextValue: '',
         helpTextAttachments: [],
@@ -1390,6 +1377,8 @@ export const AddOperationalAuditSchedulePage = () => {
               task: '',
               inputType: '',
               mandatory: false,
+              attachmentRequired: false,
+              commentRequired: false,
               helpText: false,
               helpTextValue: '',
               helpTextAttachments: [],
@@ -1541,6 +1530,50 @@ export const AddOperationalAuditSchedulePage = () => {
                   ...task,
                   radioValues: task.radioValues.map((v, i) =>
                     i === valueIndex ? { ...v, type } : v
+                  )
+                }
+                : task
+            )
+          }
+          : section
+      )
+    );
+  };
+
+  const updateDropdownWeightage = (sectionId: string, taskId: string, valueIndex: number, weightage: string) => {
+    setTaskSections(prevSections =>
+      prevSections.map(section =>
+        section.id === sectionId
+          ? {
+            ...section,
+            tasks: section.tasks.map(task =>
+              task.id === taskId
+                ? {
+                  ...task,
+                  dropdownValues: task.dropdownValues.map((v, i) =>
+                    i === valueIndex ? { ...v, weightage } : v
+                  )
+                }
+                : task
+            )
+          }
+          : section
+      )
+    );
+  };
+
+  const updateRadioWeightage = (sectionId: string, taskId: string, valueIndex: number, weightage: string) => {
+    setTaskSections(prevSections =>
+      prevSections.map(section =>
+        section.id === sectionId
+          ? {
+            ...section,
+            tasks: section.tasks.map(task =>
+              task.id === taskId
+                ? {
+                  ...task,
+                  radioValues: task.radioValues.map((v, i) =>
+                    i === valueIndex ? { ...v, weightage } : v
                   )
                 }
                 : task
@@ -2346,7 +2379,27 @@ export const AddOperationalAuditSchedulePage = () => {
                             sx={{ color: 'var(--color-primary)', '&.Mui-checked': { color: 'var(--color-primary)' } }}
                           />
                         }
-                        label="Mandatory"
+                        label="Question Mandatory"
+                      />
+                      <FormControlLabel
+                        control={
+                          <MuiCheckbox
+                            checked={!!task.attachmentRequired}
+                            onChange={(e) => updateTaskInSection(section.id, task.id, 'attachmentRequired', e.target.checked)}
+                            sx={{ color: 'var(--color-primary)', '&.Mui-checked': { color: 'var(--color-primary)' } }}
+                          />
+                        }
+                        label="Attachment Mandatory"
+                      />
+                      <FormControlLabel
+                        control={
+                          <MuiCheckbox
+                            checked={!!task.commentRequired}
+                            onChange={(e) => updateTaskInSection(section.id, task.id, 'commentRequired', e.target.checked)}
+                            sx={{ color: 'var(--color-primary)', '&.Mui-checked': { color: 'var(--color-primary)' } }}
+                          />
+                        }
+                        label="Comment Mandatory"
                       />
                       <FormControlLabel
                         control={
@@ -2523,6 +2576,31 @@ export const AddOperationalAuditSchedulePage = () => {
                                 </MuiSelect>
                               </FormControl>
 
+                              <TextField
+                                size="small"
+                                type="number"
+                                label="Weightage"
+                                placeholder="0"
+                                value={value.weightage ?? ''}
+                                onChange={(e) => {
+                                  const v = e.target.value;
+                                  if (Number(v) < 0) return;
+                                  updateDropdownWeightage(section.id, task.id, valueIndex, v);
+                                }}
+                                InputLabelProps={{ shrink: true }}
+                                inputProps={{
+                                  min: 0,
+                                  onWheel: (e) => (e.target as HTMLInputElement).blur(), // Disable wheel input
+                                }}
+                                sx={{
+                                  width: 120,
+                                  flexShrink: 0,
+                                  '& .MuiOutlinedInput-root': {
+                                    backgroundColor: 'white'
+                                  }
+                                }}
+                              />
+
                               {task.dropdownValues.length > 1 && (
                                 <IconButton
                                   size="small"
@@ -2604,6 +2682,31 @@ export const AddOperationalAuditSchedulePage = () => {
                                   <MenuItem value="negative">N</MenuItem>
                                 </MuiSelect>
                               </FormControl>
+
+                              <TextField
+                                size="small"
+                                type="number"
+                                label="Weightage"
+                                placeholder="0"
+                                value={value.weightage ?? ''}
+                                onChange={(e) => {
+                                  const v = e.target.value;
+                                  if (Number(v) < 0) return;
+                                  updateRadioWeightage(section.id, task.id, valueIndex, v);
+                                }}
+                                InputLabelProps={{ shrink: true }}
+                                inputProps={{
+                                  min: 0,
+                                  onWheel: (e) => (e.target as HTMLInputElement).blur(), // Disable wheel input
+                                }}
+                                sx={{
+                                  width: 120,
+                                  flexShrink: 0,
+                                  '& .MuiOutlinedInput-root': {
+                                    backgroundColor: 'white'
+                                  }
+                                }}
+                              />
 
                               {task.radioValues.length > 1 && (
                                 <IconButton
@@ -2805,31 +2908,44 @@ export const AddOperationalAuditSchedulePage = () => {
             </Box>
 
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', mb: 3 }}>
-              {scheduleFor === 'Asset' && (
-                <Box>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                    Checklist Type
-                  </Typography>
-                  <Box sx={{ mb: 3 }}>
-                    <MuiRadioGroup
-                      row
-                      value={checklistType}
-                      onChange={(e) => handleChecklistTypeChange(e.target.value)}
-                    >
-                      <FormControlLabel
-                        value="Individual"
-                        control={<Radio sx={{ color: 'var(--color-primary)', '&.Mui-checked': { color: 'var(--color-primary)' } }} />}
-                        label="Individual"
-                      />
-                      <FormControlLabel
-                        value="Asset Group"
-                        control={<Radio sx={{ color: 'var(--color-primary)', '&.Mui-checked': { color: 'var(--color-primary)' } }} />}
-                        label="Asset Group"
-                      />
-                    </MuiRadioGroup>
-                  </Box>
+              {/* Allow upload from gallery */}
+              <Box>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                  Allow upload from gallery
+                </Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center', minHeight: 42 }}>
+                  <MuiSwitch
+                    inputProps={{ 'aria-label': 'Allow upload from gallery' }}
+                    checked={galleryEnabled}
+                    onChange={(e) => setGalleryEnabled(e.target.checked)}
+                    disableRipple
+                    sx={{
+                      // Compact inset switch: thumb sits inside the track.
+                      width: 38,
+                      height: 22,
+                      padding: 0,
+                      '& .MuiSwitch-switchBase': {
+                        padding: '2px',
+                        '&.Mui-checked': {
+                          transform: 'translateX(16px)',
+                          color: '#fff',
+                          '& + .MuiSwitch-track': { backgroundColor: 'var(--color-primary)', opacity: 1 },
+                        },
+                      },
+                      '& .MuiSwitch-thumb': {
+                        width: 18,
+                        height: 18,
+                        boxShadow: '0 1px 2px rgba(0,0,0,0.25)',
+                      },
+                      '& .MuiSwitch-track': {
+                        borderRadius: 11,
+                        backgroundColor: '#bdbdbd',
+                        opacity: 1,
+                      },
+                    }}
+                  />
                 </Box>
-              )}
+              </Box>
 
               {/* Right side - Check-in with before/after photograph */}
               {/* <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'end', alignItems: scheduleFor === 'Asset' ? 'end' : 'start', gap: 2 }}>
@@ -2987,47 +3103,6 @@ export const AddOperationalAuditSchedulePage = () => {
                   )}
                 </Box>
 
-                {/* Plan Duration with conditional input */}
-                <Box>
-                  <FormControl fullWidth variant="outlined" sx={{ '& .MuiInputBase-root': fieldStyles }}>
-                    <InputLabel shrink>Plan Duration <span className="fm-required-mark">*</span></InputLabel>
-                    <MuiSelect
-                      label="Plan Duration"
-                      notched
-                      displayEmpty
-                      value={planDuration}
-                      onChange={e => {
-                        setPlanDuration(e.target.value);
-                        setPlanDurationValue('');
-                      }}
-                    >
-                      <MenuItem value="">Select Plan Duration</MenuItem>
-                      <MenuItem value="minutes">Minutes</MenuItem>
-                      <MenuItem value="hour">Hour</MenuItem>
-                      <MenuItem value="day">Day</MenuItem>
-                      <MenuItem value="week">Week</MenuItem>
-                      <MenuItem value="month">Month</MenuItem>
-                    </MuiSelect>
-                  </FormControl>
-                </Box>
-
-                {/* Plan Duration Value Input - Show when duration type is selected */}
-                {needsValueInput(planDuration) && (
-                  <TextField
-                    label={<span>Plan Duration ({planDuration}) <span className="fm-required-mark">*</span></span>}
-                    type="number"
-                    fullWidth
-                    value={planDurationValue}
-                    onChange={(e) => {
-                      const value = e.target.value;
-                      if (Number(value) < 0) return;
-                      setPlanDurationValue(value);
-                    }}
-                    placeholder={`Enter number of ${planDuration}`}
-                    inputProps={{ min: 0, onWheel: (e) => (e.target as HTMLInputElement).blur() }}
-                  />
-                )}
-
                 <Box>
                   <FormControl fullWidth variant="outlined" sx={{ '& .MuiInputBase-root': fieldStyles }}>
                     <InputLabel shrink>Email Trigger Rule</InputLabel>
@@ -3150,45 +3225,26 @@ export const AddOperationalAuditSchedulePage = () => {
                   </FormControl>
                 </Box>
 
-                {/* Grace Time with conditional input */}
                 <Box>
                   <FormControl fullWidth variant="outlined" sx={{ '& .MuiInputBase-root': fieldStyles }}>
-                    <InputLabel shrink>Grace Time <span className="fm-required-mark">*</span></InputLabel>
+                    <InputLabel shrink>Frequency</InputLabel>
                     <MuiSelect
-                      label="Grace Time"
+                      label="Frequency"
                       notched
                       displayEmpty
-                      value={graceTime}
-                      onChange={e => {
-                        setGraceTime(e.target.value);
-                        setGraceTimeValue('');
-                      }}
+                      value={frequency}
+                      onChange={e => setFrequency(e.target.value)}
                     >
-                      <MenuItem value="">Select Grace Time</MenuItem>
-                      <MenuItem value="minutes">Minutes</MenuItem>
-                      <MenuItem value="hour">Hour</MenuItem>
-                      <MenuItem value="day">Day</MenuItem>
-                      <MenuItem value="week">Week</MenuItem>
+                      <MenuItem value="">Select Frequency</MenuItem>
+                      <MenuItem value="Daily">Daily</MenuItem>
+                      <MenuItem value="Weekly">Weekly</MenuItem>
+                      <MenuItem value="Monthly">Monthly</MenuItem>
+                      <MenuItem value="Quarterly">Quarterly</MenuItem>
+                      <MenuItem value="Half Yearly">Half Yearly</MenuItem>
+                      <MenuItem value="Yearly">Yearly</MenuItem>
                     </MuiSelect>
                   </FormControl>
                 </Box>
-
-                {/* Grace Time Value Input - Show when time type is selected */}
-                {needsValueInput(graceTime) && (
-                  <TextField
-                    label={<span>Grace Time ({graceTime}) <span className="fm-required-mark">*</span></span>}
-                    type="number"
-                    fullWidth
-                    value={graceTimeValue}
-                    onChange={(e) => {
-                      const value = e.target.value;
-                      if (Number(value) < 0) return;
-                      setGraceTimeValue(value);
-                    }}
-                    inputProps={{ min: 0, onWheel: (e) => (e.target as HTMLInputElement).blur() }}
-                    placeholder={`Enter number of ${graceTime}`}
-                  />
-                )}
 
                 <Box>
                   <FormControl fullWidth variant="outlined" sx={{ '& .MuiInputBase-root': fieldStyles }}>
