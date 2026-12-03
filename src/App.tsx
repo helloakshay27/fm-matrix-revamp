@@ -4632,12 +4632,6 @@ const FmAdoptionDashboardPage = lazy(() =>
   )
 );
 const RevampDashboardPage = lazy(() => import("./pages/RevampDashboardPage"));
-const FmKnowledgeBasePage = lazy(
-  () => import("./features/fm-knowledge-base/FmKnowledgeBasePage")
-);
-const FmSupportAssistantPage = lazy(
-  () => import("./features/fm-knowledge-base/FmSupportAssistantPage")
-);
 
 const queryClient = new QueryClient();
 
@@ -9783,14 +9777,6 @@ function App() {
                               element={<LocationAccountPage />}
                             />
                             {/* FM Knowledge Base (headless-agent captured steps per FM page) */}
-                            <Route
-                              path="/fm-knowledge-base"
-                              element={<FmKnowledgeBasePage />}
-                            />
-                            <Route
-                              path="/fm-support-assistant"
-                              element={<FmSupportAssistantPage />}
-                            />
                             {/* Master User Routes */}
                             <Route
                               path="/master/user/fm-users"
