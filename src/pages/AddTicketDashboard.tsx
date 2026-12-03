@@ -27,7 +27,7 @@ interface ComplaintModeResponse {
 interface AreaResponse {
   id: number;
   name: string;
-  wing_id: string;
+  wing_id?: string;
   building_id: string;
   wing?: {
     id: number;
@@ -68,7 +68,7 @@ interface FloorResponse {
   id: number;
   name: string;
   wing_id: number;
-  area_id: number;
+  area_id?: number;
   building_id: string;
   wing?: {
     id: number;
@@ -83,7 +83,7 @@ interface FloorResponse {
 interface RoomResponse {
   id: number;
   name: string;
-  floor_id: number;
+  floor_id?: number;
   wing_id: number;
   area_id: string;
   building_id: string;
@@ -926,7 +926,8 @@ export const AddTicketDashboard = () => {
     }
   };
 
-  // Handle wing change with API call to fetch floors (Second level)
+  // Location flow: Building → Wing → Area → Floor → Room.
+  // Wing change loads the areas that belong to that wing.
   const handleWingChange = async (wingId: string) => {
     setFormData(prev => ({
       ...prev,
@@ -943,87 +944,88 @@ export const AddTicketDashboard = () => {
 
     if (wingId) {
       try {
-        setLoadingFloors(true);
-        const url = getFullUrl(`/pms/floors.json?wing_id=${wingId}`);
-        const options = getAuthenticatedFetchOptions('GET');
-        const response = await fetch(url, options);
-        if (response.ok) {
-          const data = await response.json();
-          setFilteredFloors(Array.isArray(data) ? data : (data.floors || []));
-        }
-      } catch (error) {
-        console.error('Error loading floors for wing:', error);
-      } finally {
-        setLoadingFloors(false);
-      }
-    }
-  };
-
-  // Handle floor change with API call to fetch areas mapped to the floor
-  const handleFloorChange = async (floorId: string) => {
-    setFormData(prev => ({
-      ...prev,
-      floor: floorId,
-      area: '',
-      room: ''
-    }));
-
-    // Clear dependent dropdowns
-    setFilteredAreas([]);
-    setFilteredRooms([]);
-
-    if (floorId) {
-      try {
         setLoadingAreas(true);
-        const selectedFloor = filteredFloors.find(
-          (floor) => String(floor.id) === floorId
-        );
-        const mappedAreaId = selectedFloor?.area_id ?? selectedFloor?.area?.id;
-        const url = getFullUrl(`/pms/areas.json?floor_id=${floorId}`);
+        const url = getFullUrl(`/pms/areas.json?wing_id=${wingId}`);
         const options = getAuthenticatedFetchOptions('GET');
         const response = await fetch(url, options);
         if (response.ok) {
           const data = await response.json();
-          const areasForFloor = Array.isArray(data) ? data : (data.areas || []);
+          const areasForWing: AreaResponse[] = Array.isArray(data) ? data : (data.areas || []);
+          // Keep only this wing's areas, even if the endpoint ignores the wing_id param.
           setFilteredAreas(
-            mappedAreaId == null
-              ? []
-              : areasForFloor.filter((area: AreaResponse) => String(area.id) === String(mappedAreaId))
+            areasForWing.filter((area) => area.wing_id == null || String(area.wing_id) === wingId)
           );
         }
       } catch (error) {
-        console.error('Error loading areas for floor:', error);
+        console.error('Error loading areas for wing:', error);
       } finally {
         setLoadingAreas(false);
       }
     }
   };
 
-  // Handle area change with API call to fetch rooms mapped to the area
+  // Area change loads the floors mapped to that area (floors are fetched per wing, then narrowed by area).
   const handleAreaChange = async (areaId: string) => {
     setFormData(prev => ({
       ...prev,
       area: areaId,
+      floor: '',
+      room: ''
+    }));
+
+    // Clear dependent dropdowns
+    setFilteredFloors([]);
+    setFilteredRooms([]);
+
+    if (areaId) {
+      try {
+        setLoadingFloors(true);
+        const url = getFullUrl(`/pms/floors.json?wing_id=${formData.wing}`);
+        const options = getAuthenticatedFetchOptions('GET');
+        const response = await fetch(url, options);
+        if (response.ok) {
+          const data = await response.json();
+          const floorsForWing: FloorResponse[] = Array.isArray(data) ? data : (data.floors || []);
+          setFilteredFloors(
+            floorsForWing.filter((floor) => {
+              const floorAreaId = floor.area_id ?? floor.area?.id;
+              return floorAreaId == null || String(floorAreaId) === areaId;
+            })
+          );
+        }
+      } catch (error) {
+        console.error('Error loading floors for area:', error);
+      } finally {
+        setLoadingFloors(false);
+      }
+    }
+  };
+
+  // Floor change loads the rooms on that floor.
+  const handleFloorChange = async (floorId: string) => {
+    setFormData(prev => ({
+      ...prev,
+      floor: floorId,
       room: ''
     }));
 
     setFilteredRooms([]);
 
-    if (areaId) {
+    if (floorId) {
       try {
         setLoadingRooms(true);
-        const url = getFullUrl(`/pms/rooms.json?area_id=${areaId}`);
+        const url = getFullUrl(`/pms/rooms.json?floor_id=${floorId}`);
         const options = getAuthenticatedFetchOptions('GET');
         const response = await fetch(url, options);
         if (response.ok) {
           const data = await response.json();
-          const roomsForArea = Array.isArray(data) ? data : (data.rooms || []);
+          const roomsForFloor: RoomResponse[] = Array.isArray(data) ? data : (data.rooms || []);
           setFilteredRooms(
-            roomsForArea.filter((room: RoomResponse) => String(room.area_id) === areaId)
+            roomsForFloor.filter((room) => room.floor_id == null || String(room.floor_id) === floorId)
           );
         }
       } catch (error) {
-        console.error('Error loading rooms for area:', error);
+        console.error('Error loading rooms for floor:', error);
       } finally {
         setLoadingRooms(false);
       }
@@ -1778,32 +1780,6 @@ export const AddTicketDashboard = () => {
                 </MuiSelect>
               </FormControl>
 
-              {/* Floor */}
-              <FormControl
-                fullWidth
-                variant="outlined"
-              >
-                <InputLabel shrink>Floor</InputLabel>
-                <MuiSelect
-                  value={formData.floor}
-                  onChange={(e) => handleFloorChange(e.target.value)}
-                  label="Floor"
-                  notched
-                  displayEmpty
-                  disabled={loadingFloors || !formData.wing}
-                >
-                  <MenuItem value="">
-                    {loadingFloors ? "Loading..." :
-                      !formData.wing ? "Select Wing First" : "Select Floor"}
-                  </MenuItem>
-                  {filteredFloors.map((floor) => (
-                    <MenuItem key={floor.id} value={floor.id.toString()}>
-                      {floor.name}
-                    </MenuItem>
-                  ))}
-                </MuiSelect>
-              </FormControl>
-
               {/* Area */}
               <FormControl
                 fullWidth
@@ -1816,15 +1792,41 @@ export const AddTicketDashboard = () => {
                   label="Area"
                   notched
                   displayEmpty
-                  disabled={loadingAreas || !formData.floor}
+                  disabled={loadingAreas || !formData.wing}
                 >
                   <MenuItem value="">
                     {loadingAreas ? "Loading..." :
-                      !formData.floor ? "Select Floor First" : "Select Area"}
+                      !formData.wing ? "Select Wing First" : "Select Area"}
                   </MenuItem>
                   {filteredAreas.map((area) => (
                     <MenuItem key={area.id} value={area.id.toString()}>
                       {area.name}
+                    </MenuItem>
+                  ))}
+                </MuiSelect>
+              </FormControl>
+
+              {/* Floor */}
+              <FormControl
+                fullWidth
+                variant="outlined"
+              >
+                <InputLabel shrink>Floor</InputLabel>
+                <MuiSelect
+                  value={formData.floor}
+                  onChange={(e) => handleFloorChange(e.target.value)}
+                  label="Floor"
+                  notched
+                  displayEmpty
+                  disabled={loadingFloors || !formData.area}
+                >
+                  <MenuItem value="">
+                    {loadingFloors ? "Loading..." :
+                      !formData.area ? "Select Area First" : "Select Floor"}
+                  </MenuItem>
+                  {filteredFloors.map((floor) => (
+                    <MenuItem key={floor.id} value={floor.id.toString()}>
+                      {floor.name}
                     </MenuItem>
                   ))}
                 </MuiSelect>
@@ -1842,11 +1844,11 @@ export const AddTicketDashboard = () => {
                   label="Room"
                   notched
                   displayEmpty
-                  disabled={loadingRooms || !formData.area}
+                  disabled={loadingRooms || !formData.floor}
                 >
                   <MenuItem value="">
                     {loadingRooms ? "Loading..." :
-                      !formData.area ? "Select Area First" : "Select Room"}
+                      !formData.floor ? "Select Floor First" : "Select Room"}
                   </MenuItem>
                   {filteredRooms.map((room) => (
                     <MenuItem key={room.id} value={room.id.toString()}>
