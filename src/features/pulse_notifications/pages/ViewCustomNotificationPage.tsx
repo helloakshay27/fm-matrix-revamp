@@ -47,6 +47,11 @@ import {
   formatNotificationTypeLabel,
 } from "../utils/notificationFormatters";
 import { formatFileSize, isImageContentType } from "../utils/notificationFiles";
+import {
+  describeExpiryMinutes,
+  describeSavedRecurrence,
+} from "../utils/scheduleRules";
+import type { ScheduleNotificationPayload } from "../types/customNotification";
 
 function SectionCard({
   icon: Icon,
@@ -168,14 +173,11 @@ const ViewCustomNotificationPage = () => {
     }
   };
 
-  const handleSchedule = async (scheduledAt: string, expiresAt: string) => {
-    try {
-      await scheduleNotification.mutateAsync({ scheduledAt, expiresAt });
-      toast.success("Notification scheduled");
-      setShowScheduleDialog(false);
-    } catch (error: unknown) {
-      toast.error(getApiErrorMessage(error, "Failed to schedule notification"));
-    }
+  // Errors are rethrown so the dialog can show the server's errors[] inline.
+  const handleSchedule = async (payload: ScheduleNotificationPayload) => {
+    await scheduleNotification.mutateAsync(payload);
+    toast.success("Notification scheduled");
+    setShowScheduleDialog(false);
   };
 
   const handleCancel = async () => {
@@ -264,6 +266,15 @@ const ViewCustomNotificationPage = () => {
 
   const attachments = notification.attachments ?? [];
 
+  const isScheduled = notification.status === "scheduled";
+  const isRecurring = !!notification.recurring;
+  const showScheduleCard = !!notification.scheduled_at || isRecurring;
+  const cancelLabel = isScheduled
+    ? isRecurring
+      ? "Cancel Schedule Series"
+      : "Cancel Schedule"
+    : "Cancel";
+
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col pb-6">
       {/* Header */}
@@ -345,6 +356,18 @@ const ViewCustomNotificationPage = () => {
             </div>
           )}
 
+          {/* Send Now from Scheduled is for one-time sends only. */}
+          {isScheduled && !isRecurring && (
+            <Button
+              onClick={() => setShowSendNowDialog(true)}
+              disabled={sendNow.isPending || cancelNotification.isPending}
+              className="!bg-brand hover:!bg-brand-hover !text-white gap-2"
+            >
+              <Send className="w-4 h-4" />
+              {sendNow.isPending ? "Sending..." : "Send Now"}
+            </Button>
+          )}
+
           {notification.sent_at && notification.status !== "cancelled" && (
             <Button
               variant="outline"
@@ -365,7 +388,7 @@ const ViewCustomNotificationPage = () => {
                 disabled={cancelNotification.isPending}
                 className="!border-brand-error !text-brand-error hover:!bg-brand-error/10 gap-2"
               >
-                {cancelNotification.isPending ? "Cancelling..." : "Cancel"}
+                {cancelNotification.isPending ? "Cancelling..." : cancelLabel}
               </Button>
             )}
           </div>
@@ -432,6 +455,79 @@ const ViewCustomNotificationPage = () => {
                 />
               </div>
             </SectionCard>
+
+            {/* Schedule */}
+            {showScheduleCard && (
+              <SectionCard
+                icon={CalendarClock}
+                title="Schedule"
+                subtitle={
+                  isRecurring
+                    ? "Repeating send and its progress"
+                    : "When this notification goes out"
+                }
+              >
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <Field
+                    label={isRecurring ? "First Send" : "Sends At"}
+                    value={formatNotificationDate(notification.scheduled_at)}
+                  />
+                  {isRecurring ? (
+                    <>
+                      <Field
+                        label="Repeats"
+                        value={describeSavedRecurrence(notification)}
+                      />
+                      <Field
+                        label="Next Send"
+                        value={formatNotificationDate(
+                          notification.next_occurrence_at ?? null
+                        )}
+                      />
+                      <Field
+                        label="Sent So Far"
+                        value={`${notification.occurrences_sent_count ?? 0}${
+                          notification.recurrence_max_occurrences
+                            ? ` of ${notification.recurrence_max_occurrences}`
+                            : ""
+                        }`}
+                      />
+                      <Field
+                        label="Ends"
+                        value={
+                          notification.recurrence_end_at
+                            ? `On ${formatNotificationDate(
+                                notification.recurrence_end_at
+                              )}`
+                            : notification.recurrence_max_occurrences
+                              ? `After ${notification.recurrence_max_occurrences} sends`
+                              : "Never"
+                        }
+                      />
+                      <Field
+                        label="Each Copy Expires"
+                        value={
+                          notification.recurrence_occurrence_expiry_minutes
+                            ? `${describeExpiryMinutes(
+                                notification.recurrence_occurrence_expiry_minutes
+                              )} after it's sent`
+                            : "Never"
+                        }
+                      />
+                    </>
+                  ) : null}
+                  {notification.cooling_off_active &&
+                    notification.cooling_off_ends_at && (
+                      <Field
+                        label="Cooling-off Until"
+                        value={formatNotificationDate(
+                          notification.cooling_off_ends_at
+                        )}
+                      />
+                    )}
+                </div>
+              </SectionCard>
+            )}
 
             {/* Image & Attachments */}
             {(notification.banner_image_url || attachments.length > 0) && (
@@ -743,6 +839,8 @@ const ViewCustomNotificationPage = () => {
         onOpenChange={setShowScheduleDialog}
         onConfirm={handleSchedule}
         isSubmitting={scheduleNotification.isPending}
+        coolingOffEndsAt={notification.cooling_off_ends_at}
+        canOverrideCoolingOff
       />
 
       <CancelNotificationDialog

@@ -144,6 +144,39 @@ export interface CustomNotification {
   read_count: number;
   cooling_off_ends_at: string | null;
   cooling_off_active: boolean;
+  // Recurrence fields returned by show/schedule. Optional because older
+  // records (and list rows) may not include them.
+  recurring?: boolean;
+  recurrence_frequency?: RecurrenceFrequency | null;
+  recurrence_interval?: number | null;
+  recurrence_days_of_week?: number[] | null;
+  recurrence_end_at?: string | null;
+  recurrence_max_occurrences?: number | null;
+  recurrence_occurrence_expiry_minutes?: number | null;
+  next_occurrence_at?: string | null;
+  occurrences_sent_count?: number | null;
+}
+
+export type RecurrenceFrequency = "daily" | "weekly" | "monthly";
+
+// POST /custom_notifications/:id/schedule.json — allowed only when status is
+// "approved". `recurring` must always be sent: leaving it out caused a 500 on
+// UAT (NULL into a NOT NULL column).
+export interface ScheduleNotificationPayload {
+  recurring: boolean;
+  scheduled_at: string;
+  // One-time only; null = no expiry. Ignored by the server for repeating sends.
+  expires_at?: string | null;
+  recurrence_frequency?: RecurrenceFrequency;
+  recurrence_interval?: number;
+  // Ruby weekday numbers: 0 = Sunday … 6 = Saturday. Empty = same weekday as
+  // the first send.
+  recurrence_days_of_week?: number[];
+  recurrence_end_at?: string;
+  recurrence_max_occurrences?: number;
+  recurrence_occurrence_expiry_minutes?: number;
+  // Admins only; the server ignores it for anyone else.
+  cooling_off_override?: boolean;
 }
 
 export interface CustomNotificationsMeta {

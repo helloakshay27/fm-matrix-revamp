@@ -15,6 +15,7 @@ import type {
   NotificationRecipientsResponse,
   NotificationTypesResponse,
   NotificationUploadKind,
+  ScheduleNotificationPayload,
   UploadNotificationFileResponse,
 } from "../types/customNotification";
 
@@ -217,12 +218,11 @@ export const resendCustomNotification = async (
 
 export const scheduleCustomNotification = async (
   id: number,
-  scheduledAt: string,
-  expiresAt: string
+  payload: ScheduleNotificationPayload
 ): Promise<CustomNotificationDetail> => {
   const { data } = await pulseNotificationsClient.post<CustomNotificationDetail>(
     `/custom_notifications/${id}/schedule.json`,
-    { scheduled_at: scheduledAt, expires_at: expiresAt }
+    payload
   );
   return data;
 };
