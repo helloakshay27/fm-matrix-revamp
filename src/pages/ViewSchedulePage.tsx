@@ -187,6 +187,9 @@ export const ViewSchedulePage = () => {
   const createTicketEnabled = customForm?.create_ticket || false;
   const weightageEnabled = customForm?.weightage_enabled || false;
 
+  // Flags can come back as boolean true or the string "true"
+  const isTrue = (v: unknown) => v === true || v === 'true';
+
   const selectedGroupId = customForm?.content?.[0]?.group_id || '';
   const selectedSubGroupId = customForm?.content?.[0]?.sub_group_id || '';
 
@@ -672,8 +675,14 @@ export const ViewSchedulePage = () => {
                                           {index + 1}. {task.label || '--'}
                                         </h4>
                                         <div className="flex items-center gap-1 shrink-0">
-                                          {task.required === 'true' && (
-                                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700">Required</span>
+                                          {isTrue(task.required) && (
+                                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700">Question Mandatory</span>
+                                          )}
+                                          {isTrue(task.attachment_required) && (
+                                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700">Attachment Mandatory</span>
+                                          )}
+                                          {isTrue(task.comment_required) && (
+                                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700">Comment Mandatory</span>
                                           )}
                                           {task.is_reading === 'true' && (
                                             <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">Reading</span>
@@ -728,6 +737,7 @@ export const ViewSchedulePage = () => {
                                                 'bg-gray-100 text-gray-700'
                                               }`}>
                                                 {value.label}{value.type ? ` (${value.type === 'positive' ? 'P' : 'N'})` : ''}
+                                                {value.weightage !== undefined && value.weightage !== null && value.weightage !== '' && ` · Weightage: ${value.weightage}`}
                                               </span>
                                             ))}
                                           </div>
@@ -954,6 +964,11 @@ export const ViewSchedulePage = () => {
                       <span className="text-gray-500 min-w-[140px]">Grace Time</span>
                       <span className="text-gray-500 mx-2">:</span>
                       <span className="text-gray-900 font-medium">{assetTask?.grace_time_value} {assetTask?.grace_time_type}</span>
+                    </div>
+                    <div className="flex items-start">
+                      <span className="text-gray-500 min-w-[140px]">Allow Upload from Gallery</span>
+                      <span className="text-gray-500 mx-2">:</span>
+                      <span className="text-gray-900 font-medium">{isTrue(customForm?.gallery_enabled) ? 'Enabled' : 'Disabled'}</span>
                     </div>
                     <div className="flex items-start">
                       <span className="text-gray-500 min-w-[140px]">Lock Overdue Task</span>

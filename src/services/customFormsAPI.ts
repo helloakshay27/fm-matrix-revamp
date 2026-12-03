@@ -181,6 +181,7 @@ export interface CustomFormDetail {
   create_ticket: boolean;
   ticket_level: string;
   observations_enabled: boolean;
+  gallery_enabled?: boolean | string;
   supervisors: string[];
   supplier_id: number | null;
   submission_time_type: string;

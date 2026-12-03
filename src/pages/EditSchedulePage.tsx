@@ -170,6 +170,8 @@ interface TaskQuestion {
   task: string;
   inputType: string;
   mandatory: boolean;
+  attachmentRequired: boolean;
+  commentRequired: boolean;
   helpText: boolean;
   helpTextValue: string;
   helpTextAttachments?: AttachmentFile[];
@@ -177,8 +179,8 @@ interface TaskQuestion {
   weightage: string;
   rating: boolean;
   reading: boolean;
-  dropdownValues: Array<{ label: string, type: string }>;
-  radioValues: Array<{ label: string, type: string }>;
+  dropdownValues: Array<{ label: string, type: string, weightage?: string }>;
+  radioValues: Array<{ label: string, type: string, weightage?: string }>;
   checkboxValues: string[];
   checkboxSelectedStates: boolean[];
   optionsInputsValues: string[];
@@ -236,6 +238,8 @@ interface CustomFormContent {
   type: string;
   subtype: string;
   required: string;
+  attachment_required?: string | boolean;
+  comment_required?: string | boolean;
   is_reading: string;
   hint: string;
   values: any[];
@@ -255,6 +259,7 @@ interface CustomFormData {
   create_ticket: boolean;
   custom_form_code: string;
   before_after_enabled: boolean;
+  gallery_enabled?: boolean | string;
   ticket_level: string;
   observations_enabled: boolean;
   supervisors: any[];
@@ -316,6 +321,7 @@ export const EditSchedulePage = () => {
     // Schedule Setup
     checklistType: 'Individual',
     checkInPhotograph: 'inactive',
+    galleryEnabled: false, // pms_custom_form[gallery_enabled]
     asset: [],
     service: [],
     assetGroup: '',
@@ -368,6 +374,8 @@ export const EditSchedulePage = () => {
           task: '',
           inputType: '',
           mandatory: false,
+          attachmentRequired: false,
+          commentRequired: false,
           helpText: false,
           helpTextValue: '',
           helpTextAttachments: [],
@@ -896,6 +904,7 @@ export const EditSchedulePage = () => {
         // Schedule Setup
         checklistType: 'Individual',
         checkInPhotograph: data.custom_form.before_after_enabled ? 'active' : 'inactive',
+        galleryEnabled: data.custom_form.gallery_enabled === true || data.custom_form.gallery_enabled === 'true',
         asset: data.asset_task.assets?.map(asset => asset.id.toString()) || [],
         service: data.asset_task.services?.map(service => service.id.toString()) || [],
         assetGroup: '',
@@ -970,6 +979,8 @@ export const EditSchedulePage = () => {
             task: item.label || '',
             inputType: (item.type === 'text' && item.values && item.values.length > 0) ? 'options-inputs' : mapInputType(item.type || 'text'),
             mandatory: item.required === 'true',
+            attachmentRequired: item.attachment_required === 'true' || item.attachment_required === true,
+            commentRequired: item.comment_required === 'true' || item.comment_required === true,
             helpText: !!item.hint,
             helpTextValue: item.hint || '',
             helpTextAttachments: (item.question_hint_image_url || []).map((attachment, attIndex) => {
@@ -1001,7 +1012,8 @@ export const EditSchedulePage = () => {
               if (item.values && Array.isArray(item.values) && item.values.length > 0) {
                 return item.values.map((val: any) => ({
                   label: val.label || val.value || val || '',
-                  type: val.type || 'positive'
+                  type: val.type || 'positive',
+                  weightage: val?.weightage != null ? String(val.weightage) : ''
                 }));
               }
               return [{ label: '', type: 'positive' }];
@@ -1010,7 +1022,8 @@ export const EditSchedulePage = () => {
               if (item.values && Array.isArray(item.values) && item.values.length > 0) {
                 return item.values.map((val: any) => ({
                   label: val.label || val.value || val || '',
-                  type: val.type || 'positive'
+                  type: val.type || 'positive',
+                  weightage: val?.weightage != null ? String(val.weightage) : ''
                 }));
               }
               return [{ label: '', type: 'positive' }];
@@ -1748,7 +1761,8 @@ export const EditSchedulePage = () => {
               .map(val => ({
                 label: val.label,
                 type: val.type,
-                value: val.label
+                value: val.label,
+                weightage: val.weightage || ""
               }));
             break;
           case 'radio':
@@ -1757,7 +1771,8 @@ export const EditSchedulePage = () => {
               .map(val => ({
                 label: val.label,
                 type: val.type,
-                value: val.label
+                value: val.label,
+                weightage: val.weightage || ""
               }));
             break;
           case 'checkbox':
@@ -1783,6 +1798,8 @@ export const EditSchedulePage = () => {
           type: mapInputTypeToAPI(task.inputType),
           subtype: "",
           required: task.mandatory ? "true" : "false",
+          attachment_required: task.attachmentRequired ? "true" : "false",
+          comment_required: task.commentRequired ? "true" : "false",
           is_reading: task.reading ? "true" : "false",
           hint: task.helpText ? (task.helpTextValue || "") : "",
           values: values,
@@ -1939,6 +1956,7 @@ export const EditSchedulePage = () => {
         submission_time_value: formData.submissionTimeValue || "",
         supplier_id: formData.supplier || "",
         before_after_enabled: formData.checkInPhotograph === 'active',
+        gallery_enabled: !!formData.galleryEnabled,
         rule_ids: formData.emailTriggerRule ? [formData.emailTriggerRule] : [],
         // Add attachments from basic configuration step
         attachments: attachments.map(attachment => ({
@@ -2047,6 +2065,8 @@ export const EditSchedulePage = () => {
       task: '',
       inputType: '',
       mandatory: false,
+      attachmentRequired: false,
+      commentRequired: false,
       helpText: false,
       helpTextValue: '',
       helpTextAttachments: [],
@@ -2119,6 +2139,8 @@ export const EditSchedulePage = () => {
               task: '',
               inputType: '',
               mandatory: false,
+              attachmentRequired: false,
+              commentRequired: false,
               helpText: false,
               helpTextValue: '',
               helpTextAttachments: [],
@@ -2172,12 +2194,14 @@ export const EditSchedulePage = () => {
             if (inputType === 'dropdown') {
               dropdownValues = question.values.map((val: any) => ({
                 label: val.label || val.value || '',
-                type: val.type || 'positive'
+                type: val.type || 'positive',
+                weightage: val.weightage != null ? String(val.weightage) : ''
               }));
             } else if (inputType === 'radio') {
               radioValues = question.values.map((val: any) => ({
                 label: val.label || val.value || '',
-                type: val.type || 'positive'
+                type: val.type || 'positive',
+                weightage: val.weightage != null ? String(val.weightage) : ''
               }));
             } else if (inputType === 'checkbox') {
               checkboxValues = question.values.map((val: any) => val.label || val.value || '');
@@ -2194,6 +2218,8 @@ export const EditSchedulePage = () => {
             task: question.label || '',
             inputType: inputType,
             mandatory: question.required === 'true',
+            attachmentRequired: question.attachment_required === 'true' || question.attachment_required === true,
+            commentRequired: question.comment_required === 'true' || question.comment_required === true,
             helpText: !!question.hint,
             helpTextValue: question.hint || '',
             helpTextAttachments: [],
@@ -2729,6 +2755,45 @@ export const EditSchedulePage = () => {
             </Box>
           </Box>
         )}
+
+        {/* Middle - Allow upload from gallery */}
+        <Box>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+            Allow upload from gallery
+          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', minHeight: 42 }}>
+            <Switch
+              inputProps={{ 'aria-label': 'Allow upload from gallery' }}
+              checked={!!formData.galleryEnabled}
+              onChange={(e) => updateFormData('galleryEnabled', e.target.checked)}
+              disableRipple
+              sx={{
+                // Compact inset switch: thumb sits inside the track.
+                width: 38,
+                height: 22,
+                padding: 0,
+                '& .MuiSwitch-switchBase': {
+                  padding: '2px',
+                  '&.Mui-checked': {
+                    transform: 'translateX(16px)',
+                    color: '#fff',
+                    '& + .MuiSwitch-track': { backgroundColor: 'var(--color-primary)', opacity: 1 },
+                  },
+                },
+                '& .MuiSwitch-thumb': {
+                  width: 18,
+                  height: 18,
+                  boxShadow: '0 1px 2px rgba(0,0,0,0.25)',
+                },
+                '& .MuiSwitch-track': {
+                  borderRadius: 11,
+                  backgroundColor: '#bdbdbd',
+                  opacity: 1,
+                },
+              }}
+            />
+          </Box>
+        </Box>
 
         {/* Right side - Check-in with before/after photograph */}
         <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'end', alignItems: formData.scheduleFor === 'Asset' ? 'end' : 'start', gap: 2 }}>
@@ -3624,7 +3689,27 @@ export const EditSchedulePage = () => {
                             sx={{ color: 'var(--color-primary)', '&.Mui-checked': { color: 'var(--color-primary)' } }}
                           />
                         }
-                        label="Mandatory"
+                        label="Question Mandatory"
+                      />
+                      <FormControlLabel
+                        control={
+                          <Checkbox
+                            checked={!!task.attachmentRequired}
+                            onChange={(e) => updateTaskInSection(section.id, task.id, 'attachmentRequired', e.target.checked)}
+                            sx={{ color: 'var(--color-primary)', '&.Mui-checked': { color: 'var(--color-primary)' } }}
+                          />
+                        }
+                        label="Attachment Mandatory"
+                      />
+                      <FormControlLabel
+                        control={
+                          <Checkbox
+                            checked={!!task.commentRequired}
+                            onChange={(e) => updateTaskInSection(section.id, task.id, 'commentRequired', e.target.checked)}
+                            sx={{ color: 'var(--color-primary)', '&.Mui-checked': { color: 'var(--color-primary)' } }}
+                          />
+                        }
+                        label="Comment Mandatory"
                       />
                       <FormControlLabel
                         control={
@@ -3876,6 +3961,32 @@ export const EditSchedulePage = () => {
                                 <MenuItem value="negative">N</MenuItem>
                               </Select>
                             </FormControl>
+                            <TextField
+                              size="small"
+                              type="number"
+                              label="Weightage"
+                              placeholder="0"
+                              value={value.weightage ?? ''}
+                              onChange={(e) => {
+                                const v = e.target.value;
+                                if (Number(v) < 0) return;
+                                const newValues = [...task.dropdownValues];
+                                newValues[valueIndex] = { ...newValues[valueIndex], weightage: v };
+                                updateTaskInSection(section.id, task.id, 'dropdownValues', newValues);
+                              }}
+                              InputLabelProps={{ shrink: true }}
+                              inputProps={{
+                                min: 0,
+                                onWheel: (e) => (e.target as HTMLInputElement).blur(), // Disable wheel input
+                              }}
+                              sx={{
+                                width: 120,
+                                flexShrink: 0,
+                                '& .MuiOutlinedInput-root': {
+                                  backgroundColor: 'white'
+                                }
+                              }}
+                            />
                             {task.dropdownValues.length > 1 && (
                               <IconButton
                                 size="small"
@@ -3979,6 +4090,32 @@ export const EditSchedulePage = () => {
                                 <MenuItem value="negative">N</MenuItem>
                               </Select>
                             </FormControl>
+                            <TextField
+                              size="small"
+                              type="number"
+                              label="Weightage"
+                              placeholder="0"
+                              value={value.weightage ?? ''}
+                              onChange={(e) => {
+                                const v = e.target.value;
+                                if (Number(v) < 0) return;
+                                const newValues = [...task.radioValues];
+                                newValues[valueIndex] = { ...newValues[valueIndex], weightage: v };
+                                updateTaskInSection(section.id, task.id, 'radioValues', newValues);
+                              }}
+                              InputLabelProps={{ shrink: true }}
+                              inputProps={{
+                                min: 0,
+                                onWheel: (e) => (e.target as HTMLInputElement).blur(), // Disable wheel input
+                              }}
+                              sx={{
+                                width: 120,
+                                flexShrink: 0,
+                                '& .MuiOutlinedInput-root': {
+                                  backgroundColor: 'white'
+                                }
+                              }}
+                            />
                             {task.radioValues.length > 1 && (
                               <IconButton
                                 size="small"

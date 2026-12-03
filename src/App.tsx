@@ -146,8 +146,9 @@ const ClubWalletsPage = lazy(() =>
     default: m.ClubWalletsPage,
   }))
 );
-const ClubUsageDashboard = lazy(
-  () => import("./pages/ClubManagement/usage/ClubUsageDashboard")
+// The shared usage report (./features/usage-report/CommercialReports); the old page is kept in the repo.
+const ClubUsageDashboard = lazy(() =>
+  import("./features/usage-report/CommercialReports").then((m) => ({ default: m.ClubUsageReport }))
 );
 const PulseAddFacilityBookingPage = lazy(() =>
   import("./pages/pulse/forms/AddFacilityBookingPage").then((m) => ({
@@ -661,10 +662,9 @@ const PulseDashboardPage = lazy(() =>
 );
 
 // Import Panchshil Pulse React dashboard (converted HTML → React)
+// The shared usage report (./features/usage-report/CommercialReports); the old page is kept in the repo.
 const PulseShell = lazy(() =>
-  import("./features/panchshil-pulse/components/layout/DashboardShell").then(
-    (m) => ({ default: m.DashboardShell })
-  )
+  import("./features/usage-report/CommercialReports").then((m) => ({ default: m.PulseUsageReport }))
 );
 const PulseTrafficSession = lazy(() =>
   import("./features/panchshil-pulse/pages/TrafficSession").then((m) => ({
@@ -4057,7 +4057,8 @@ import RecurringInvoiceDetailsPage from "./pages/ClubManagement/RecurringInvoice
 import PaymentMadeDetailsPage from "./pages/components/PaymentDetailView.tsx";
 import RideSettingsPage from "./pages/pulse/RideSettingsPage.tsx";
 import PATMCeoDashboard from "./pages/PATMCeoDashboard/index.tsx";
-import PATMAnalyticsDashboard from "./pages/PATMAnalyticsDashboard/index.tsx";
+// The shared usage report (./features/usage-report); the old page stays in ./pages/PATMAnalyticsDashboard.
+import { PatmUsageReport as PATMAnalyticsDashboard } from "./features/usage-report/CommercialReports";
 import { EditPaymentPage } from "./pages/PaymentMadeEdit.tsx";
 import SalesBySalesPersonDetails from "./pages/SalesBySalesPersonDetails.tsx";
 import BusinessCompassTasksPage from "./pages/BusinessCompass/BusinessCompassTasksPage.tsx";
@@ -4615,30 +4616,25 @@ const PulseContestRewardsDetails = lazy(
 const PulseContestRewardCreate = lazy(
   () => import("./pages/PulseContestRewardCreate.tsx")
 );
+// The shared usage report (./features/usage-report/CommercialReports); the old page is kept in the repo.
 const PosthogDashboardPage = lazy(() =>
-  import("./features/posthog-dashboard/PosthogDashboardPage").then((m) => ({
-    default: m.PosthogDashboardPage,
-  }))
+  import("./features/usage-report/CommercialReports").then((m) => ({ default: m.FmUsageReport }))
 );
+// The shared usage report (./features/usage-report/CommercialReports); the old page is kept in the repo.
 const ViPosthogDashboardPage = lazy(() =>
-  import("./features/vi-posthog-dashboard/ViPosthogDashboardPage").then(
-    (m) => ({ default: m.ViPosthogDashboardPage })
-  )
+  import("./features/usage-report/CommercialReports").then((m) => ({ default: m.ViUsageReport }))
 );
+// The shared usage report (./features/usage-report/CommercialReports); the old page is kept in the repo.
 const CalendarPosthogDashboardPage = lazy(() =>
-  import(
-    "./features/calendar-posthog-dashboard/CalendarPosthogDashboardPage"
-  ).then((m) => ({ default: m.CalendarPosthogDashboardPage }))
+  import("./features/usage-report/CommercialReports").then((m) => ({ default: m.CalendarUsageReport }))
 );
+// The shared usage report (./features/usage-report/CommercialReports); the old page is kept in the repo.
 const AccountingPosthogDashboardPage = lazy(() =>
-  import(
-    "./features/accounting-posthog-dashboard/AccountingPosthogDashboardPage"
-  ).then((m) => ({ default: m.AccountingPosthogDashboardPage }))
+  import("./features/usage-report/CommercialReports").then((m) => ({ default: m.AccountingUsageReport }))
 );
+// The shared usage report (./features/usage-report/CommercialReports); the old page is kept in the repo.
 const SmartSecureDashboardPage = lazy(() =>
-  import("./features/smartsecure-dashboard/SmartSecureDashboardPage").then(
-    (m) => ({ default: m.SmartSecureDashboardPage })
-  )
+  import("./features/usage-report/CommercialReports").then((m) => ({ default: m.SmartSecureUsageReport }))
 );
 const FmAdoptionDashboardPage = lazy(() =>
   import("./features/fm-adoption-dashboard/FmAdoptionDashboardPage").then(
@@ -9799,6 +9795,7 @@ function App() {
                               path="/master/location/account"
                               element={<LocationAccountPage />}
                             />
+                            {/* FM Knowledge Base (headless-agent captured steps per FM page) */}
                             {/* Master User Routes */}
                             <Route
                               path="/master/user/fm-users"
