@@ -337,7 +337,7 @@ const LoginPageContent = ({
       if (
         !response.web_enabled &&
         response.company_id === 145 &&
-        (isViSite || isWebSite)
+        isViSite
       ) {
         toast.error(
           "Web access is disabled for your account. Please contact your administrator."
