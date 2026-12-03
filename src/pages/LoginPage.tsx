@@ -311,7 +311,7 @@ export const LoginPage = ({ setBaseUrl, setToken }) => {
           response.web_enabled == null ||
           response.web_enabled === false) &&
         response.company_id === 145 &&
-        (isViSite || isWebSite)
+        isViSite
       ) {
         toast.error(
           "Web access is disabled for your account. Please contact your administrator."
