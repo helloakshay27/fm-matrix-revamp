@@ -5,6 +5,9 @@ import {
 } from '@/config/fmAdoptionTenant';
 import { analyticsToken } from './analyticsAuth';
 
+/** Panchshil Pulse's own analytics API path (fixes its project scope on the server). */
+export const PULSE_ADOPTION_PATH = '/commercial/pulse/adoption';
+
 
 /* ---------------------------------------------------------------------------
  * FM Adoption Analytics API client.
