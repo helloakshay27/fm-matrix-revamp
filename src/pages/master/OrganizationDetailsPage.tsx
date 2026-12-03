@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useApiConfig } from "@/hooks/useApiConfig";
+import { LockModulePicker } from "@/components/organization/LockModulePicker";
 
 interface OrganizationDetails {
   id: number;
@@ -400,6 +401,18 @@ export const OrganizationDetailsPage: React.FC = () => {
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Configured Modules */}
+        <div className="bg-white rounded-lg shadow p-6 mt-6">
+          <h2 className="text-xl font-semibold text-gray-900 mb-1 flex items-center gap-2">
+            <Shield className="w-5 h-5 text-brand" />
+            Configured Modules
+          </h2>
+          <p className="text-sm text-gray-500 mb-4">
+            Modules, functions and actions enabled for this organization
+          </p>
+          <LockModulePicker organizationId={organization.id} readOnly />
         </div>
       </div>
     </div>
