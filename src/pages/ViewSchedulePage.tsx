@@ -18,6 +18,7 @@ import { assetService } from '@/services/assetService';
 import { useQuery } from '@tanstack/react-query';
 import { fetchCustomFormDetails } from '@/services/customFormsAPI';
 import { API_CONFIG, getAuthHeader } from '@/config/apiConfig';
+import { DetailCard } from '@/components/ui/detail-card';
 
 const muiFieldStyles = {
   width: '100%',
@@ -920,16 +921,15 @@ export const ViewSchedulePage = () => {
           <TabsContent value="schedule" className="p-4 sm:p-6">
             <div className="space-y-6">
               {/* Schedule Configuration Card */}
-              <Card className="w-full">
-                <CardHeader className="pb-4 lg:pb-6">
-                  <CardTitle className="flex items-center gap-3 text-lg font-semibold text-[#1A1A1A]">
-                    <div className="w-9 h-9 rounded-[10px] flex items-center justify-center bg-gray-100 shrink-0">
-                      <FileText className="w-[18px] h-[18px]" style={{ color: 'rgba(44, 44, 44, 0.68)' }} />
-                    </div>
-                    <span className="uppercase tracking-wide">Schedule Configuration</span>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="pt-0">
+              <DetailCard
+                icon={
+                  <FileText
+                    className="w-[18px] h-[18px]"
+                    style={{ color: 'rgba(44, 44, 44, 0.68)' }}
+                  />
+                }
+                title="Schedule Configuration"
+              >
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
                     <div className="flex items-start">
                       <span className="text-gray-500 min-w-[140px]">Assignment Type</span>
@@ -1025,8 +1025,7 @@ export const ViewSchedulePage = () => {
                       <span className="text-gray-900 font-medium">{formatDate(assetTask?.end_date)}</span>
                     </div>
                   </div>
-                </CardContent>
-              </Card>
+              </DetailCard>
             </div>
           </TabsContent>
 

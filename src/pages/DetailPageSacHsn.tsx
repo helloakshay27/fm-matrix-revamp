@@ -78,7 +78,7 @@ const DetailPageSacHsn: React.FC = () => {
         </div>
       </div>
 
-      <div className="bg-white rounded-lg shadow-sm p-6">
+      <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
         <div className="mb-4 flex items-center gap-3">
           <div className="w-8 h-8 rounded-full bg-[var(--color-surface)] flex items-center justify-center shrink-0">
             <Info className="w-4 h-4 text-[var(--color-ink-68)]" />

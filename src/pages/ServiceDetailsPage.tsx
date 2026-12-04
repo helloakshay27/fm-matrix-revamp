@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import axios from 'axios';
 import { useToast } from '@/hooks/use-toast';
 import { useDynamicPermissions } from '@/hooks/useDynamicPermissions';
+import { DetailCard } from '@/components/ui/detail-card';
 
 interface ServiceDetailsData {
   id: number;
@@ -333,76 +334,34 @@ export const ServiceDetailsPage = () => {
 
           {/* LOCATION DETAIL */}
           <TabsContent value="location-detail" className="p-4 sm:p-6 text-[15px]">
-            <div className="bg-white rounded-lg border text-[15px]">
-              <div className="flex p-4 items-center ">
-                <div className="w-12  h-12  rounded-full flex items-center justify-center bg-[#E5E0D3] text-white text-xs mr-3">
-                  <Box className="w-5 h-5 text-[#C72030]" />
-                </div>
-                <h2 className="text-lg font-bold">LOCATION DETAIL</h2>
+            <DetailCard
+              icon={<Box className="w-[18px] h-[18px] text-[#C72030]" />}
+              title="Location Detail"
+            >
+              <div className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-2 xl:grid-cols-3">
+                {[
+                  { label: 'Site', value: details.site || '—' },
+                  { label: 'Wing', value: details.wing || '—' },
+                  { label: 'Area', value: details.area || '—' },
+                  {
+                    label: 'Created On',
+                    value: formatDateTime(details.created_at),
+                  },
+                  { label: 'Building', value: details.building || '—' },
+                  { label: 'Floor', value: details.floor || '—' },
+                  { label: 'Room', value: details.room || '—' },
+                  { label: 'Created By', value: details.created_by || '—' },
+                ].map((field) => (
+                  <div key={field.label} className="flex">
+                    <span className="text-gray-500">{field.label}</span>
+                    <span className="text-gray-500 mx-2">:</span>
+                    <span className="text-gray-900 font-medium">
+                      {field.value}
+                    </span>
+                  </div>
+                ))}
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 text-[15px] p-4 gap-6">
-                <div className="space-y-3">
-                  <div className="flex  ">
-                    <span className="text-gray-500 w-24  ">Site</span>
-                    <span className="text-gray-500 mx-2">:</span>
-                    <span className="text-gray-900 font-medium">
-                      {details.site || '—'}
-                    </span>
-                  </div>
-                  <div className="flex ">
-                    <span className="text-gray-500 w-24  ">Wing</span>
-                    <span className="text-gray-500 mx-2">:</span>
-                    <span className="text-gray-900 font-medium">
-                      {details.wing || '—'}
-                    </span>
-                  </div>
-                  <div className="flex ">
-                    <span className="text-gray-500 w-24 ">Area</span>
-                    <span className="text-gray-500 mx-2">:</span>
-                    <span className="text-gray-900 font-medium">
-                      {details.area || '—'}
-                    </span>
-                  </div>
-                  <div className="flex ">
-                    <span className="text-gray-500 w-24 ">Created On</span>
-                    <span className="text-gray-500 mx-2">:</span>
-                    <span className="text-gray-900 font-medium">
-                      {formatDateTime(details.created_at)}
-                    </span>
-                  </div>
-                </div>
-                <div className="space-y-3">
-                  <div className="flex ">
-                    <span className="text-gray-500 w-24 ">Building</span>
-                    <span className="text-gray-500 mx-2">:</span>
-                    <span className="text-gray-900 font-medium">
-                      {details.building || '—'}
-                    </span>
-                  </div>
-                  <div className="flex ">
-                    <span className="text-gray-500 w-24 ">Floor</span>
-                    <span className="text-gray-500 mx-2">:</span>
-                    <span className="text-gray-900 font-medium">
-                      {details.floor || '—'}
-                    </span>
-                  </div>
-                  <div className="flex ">
-                    <span className="text-gray-500 w-24 ">Room</span>
-                    <span className="text-gray-500 mx-2">:</span>
-                    <span className="text-gray-900 font-medium">
-                      {details.room || '—'}
-                    </span>
-                  </div>
-                  <div className="flex ">
-                    <span className="text-gray-500 w-24 ">Created By</span>
-                    <span className="text-gray-500 mx-2">:</span>
-                    <span className="text-gray-900 font-medium">
-                      {details.created_by || '—'}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
+            </DetailCard>
           </TabsContent>
 
           {/* DOCUMENTS */}
@@ -412,7 +371,7 @@ export const ServiceDetailsPage = () => {
                 {/* <div className="w-8 h-8 bg-[#C72030] text-white rounded-full flex items-center justify-center mr-3">
                   <Paperclip className="w-4 h-4" />
                 </div> */}
-                <div className="w-12  h-12  rounded-full flex items-center justify-center bg-[#E5E0D3] text-white text-xs mr-3">
+                <div className="w-12  h-12  rounded-full flex items-center justify-center bg-[#F6F4EE] text-white text-xs mr-3">
                   <Paperclip className="w-5 h-5 text-[#C72030]" />
                 </div>
                 <h2 className="text-lg font-bold">ATTACHMENTS</h2>
@@ -516,7 +475,7 @@ export const ServiceDetailsPage = () => {
                 {/* <div className="w-8 h-8 bg-[#C72030] text-white rounded-full flex items-center justify-center mr-3">
                   <QrCode className="w-4 h-4" />
                 </div> */}
-                <div className="w-12  h-12  rounded-full flex items-center justify-center bg-[#E5E0D3] text-white text-xs mr-3">
+                <div className="w-12  h-12  rounded-full flex items-center justify-center bg-[#F6F4EE] text-white text-xs mr-3">
                   <QrCode className="w-5 h-5 text-[#C72030]" />
                 </div>
                 <h2 className="text-lg font-bold">QR CODE</h2>
@@ -595,7 +554,7 @@ export const ServiceDetailsPage = () => {
                 {/* <div className="w-8 h-8 bg-[#C72030] text-white rounded-full flex items-center justify-center mr-3">
                   <Box className="w-4 h-4" />
                 </div> */}
-                <div className="w-12  h-12  rounded-full flex items-center justify-center bg-[#E5E0D3] text-white text-xs mr-3">
+                <div className="w-12  h-12  rounded-full flex items-center justify-center bg-[#F6F4EE] text-white text-xs mr-3">
                   <Box className="w-6 h-6 text-[#C72030]" />
                 </div>
                 <h2 className="text-lg font-bold">ASSOCIATED ASSETS</h2>

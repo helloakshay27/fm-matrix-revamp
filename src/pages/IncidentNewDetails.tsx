@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { ChevronLeft, Download, Pencil, X } from 'lucide-react';
+import { AlertTriangle, CalendarClock, FileText, Heart, Search, Settings, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { incidentService, type Incident } from '@/services/incidentService';
 import { toast } from 'sonner';
@@ -1817,20 +1818,20 @@ export const IncidentNewDetails = () => {
         { number: 4, label: 'Final Closure' },
     ];
 
-    // Closed Incident Summary View with Numbered Sections
+    // Closed Incident Summary View
     const ClosedIncidentSummaryView = () => {
-        const SectionBadge = ({ number }: { number: number }) => (
-            <div className="flex items-center justify-center w-8 h-8 bg-brand text-white rounded-full text-xs font-bold">
-                {number}
+        const SectionIcon = ({ icon: Icon }: { icon: LucideIcon }) => (
+            <div className="detail-card-icon">
+                <Icon aria-hidden="true" />
             </div>
         );
 
         return (
             <div className="p-4 space-y-6 overflow-y-auto flex-1 bg-[#FDFDFB]">
                 {/* Section 1: Report Details */}
-                <div className="bg-white rounded-md shadow-sm">
+                <div className="bg-white rounded-2xl border border-gray-200 shadow-sm">
                     <div className="flex items-center gap-3 p-4 border-b border-gray-200">
-                        <SectionBadge number={1} />
+                        <SectionIcon icon={FileText} />
                         <h3 className="text-base font-semibold text-brand uppercase">Report Details</h3>
                     </div>
                     <div className="p-6">
@@ -1891,9 +1892,9 @@ export const IncidentNewDetails = () => {
                 </div>
 
                 {/* Section 2: Category & Investigation */}
-                <div className="bg-white rounded-md shadow-sm">
+                <div className="bg-white rounded-2xl border border-gray-200 shadow-sm">
                     <div className="flex items-center gap-3 p-4 border-b border-gray-200">
-                        <SectionBadge number={2} />
+                        <SectionIcon icon={AlertTriangle} />
                         <h3 className="text-base font-semibold text-brand uppercase">Incident Category</h3>
                     </div>
                     <div className="p-6 space-y-6">
@@ -1942,9 +1943,9 @@ export const IncidentNewDetails = () => {
                 {(Array.isArray(incident?.investigator_details) && incident.investigator_details.length > 0) ||
                     (Array.isArray(incident?.incident_investigations) && incident.incident_investigations.length > 0) ||
                     (Array.isArray(incident?.root_causes) && incident.root_causes.length > 0) ? (
-                    <div className="bg-white rounded-md shadow-sm">
+                    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm">
                         <div className="flex items-center gap-3 p-4 border-b border-gray-200">
-                            <SectionBadge number={3} />
+                            <SectionIcon icon={Search} />
                             <h3 className="text-base font-semibold text-brand uppercase">Investigation</h3>
                         </div>
 
@@ -2055,9 +2056,9 @@ export const IncidentNewDetails = () => {
                 {/* Section 4: Injuries & Property */}
                 {(Array.isArray(incident?.injuries) && incident.injuries.length > 0) ||
                     (Array.isArray(incident?.property_damages) && incident.property_damages.length > 0) ? (
-                    <div className="bg-white rounded-md shadow-sm">
+                    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm">
                         <div className="flex items-center gap-3 p-4 border-b border-gray-200">
-                            <SectionBadge number={4} />
+                            <SectionIcon icon={Heart} />
                             <h3 className="text-base font-semibold text-brand uppercase">Impact Assessment</h3>
                         </div>
                         <div className="p-6 space-y-6">
@@ -2127,9 +2128,9 @@ export const IncidentNewDetails = () => {
                 {/* Section 5: Actions */}
                 {(Array.isArray(incident?.corrective_fields) && incident.corrective_fields.length > 0) ||
                     (Array.isArray(incident?.preventive_fields) && incident.preventive_fields.length > 0) ? (
-                    <div className="bg-white rounded-md shadow-sm">
+                    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm">
                         <div className="flex items-center gap-3 p-4 border-b border-gray-200">
-                            <SectionBadge number={5} />
+                            <SectionIcon icon={Settings} />
                             <h3 className="text-base font-semibold text-brand uppercase">Actions & Follow-up</h3>
                         </div>
                         <div className="p-6 space-y-6">
@@ -2192,9 +2193,9 @@ export const IncidentNewDetails = () => {
 
                 {/* Section 6: Next Review (if exists) */}
                 {incident?.next_review_date && (
-                    <div className="bg-white rounded-md shadow-sm">
+                    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm">
                         <div className="flex items-center gap-3 p-4 border-b border-gray-200">
-                            <SectionBadge number={6} />
+                            <SectionIcon icon={CalendarClock} />
                             <h3 className="text-base font-semibold text-brand uppercase">Next Review</h3>
                         </div>
                         <div className="p-6">

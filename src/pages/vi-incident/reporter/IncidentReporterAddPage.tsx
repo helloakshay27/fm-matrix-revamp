@@ -344,7 +344,6 @@ const IncidentReporterAddPage = () => {
                 InputProps={{ readOnly: true }}
                 InputLabelProps={{ shrink: true }}
               />
-              <span className="hidden lg:block" />
               <TextField
                 fullWidth
                 type="date"

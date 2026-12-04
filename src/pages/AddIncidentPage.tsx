@@ -1159,9 +1159,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import { TextField, FormControl, Select as MuiSelect, MenuItem, Checkbox, FormControlLabel } from '@mui/material';
-import { ArrowLeft, ShieldCheck, FileText, Paperclip, Upload } from 'lucide-react';
+import { ArrowLeft, ShieldCheck, FileText, Paperclip } from 'lucide-react';
 import { Heading } from '@/components/ui/heading';
 import { useIncidentEvents, type IncidentCreateStepKey } from '@/components/PostHogIncidentEvents';
+import { AttachmentDropzone } from '@/components/AttachmentDropzone';
 
 const FormField = ({ label, required = false, children }: { label: string; required?: boolean; children: React.ReactNode }) => (
   <div className="flex flex-col gap-[6px]">
@@ -1347,8 +1348,6 @@ export const AddIncidentPage = () => {
   const [secondarySubSubSubCategories, setSecondarySubSubSubCategories] = useState<any[]>([]);
   // Incident levels
   const [incidentLevels, setIncidentLevels] = useState<{ id: number; name: string }[]>([]);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-
   // Get baseUrl and token from localStorage
   const getBaseUrl = () => {
     let baseUrl = localStorage.getItem('baseUrl') || '';
@@ -1626,20 +1625,13 @@ export const AddIncidentPage = () => {
     }
   }, [incidentData.severity, incidentData.probability, incidentLevels]);
 
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = event.target.files;
-    if (files && files.length > 0) {
-      const newFiles = Array.from(files);
-      setIncidentData(prev => ({
-        ...prev,
-        attachments: [...prev.attachments, ...newFiles]
-      }));
-      toast.success(`${newFiles.length} file(s) uploaded successfully`);
-      // Reset the input so the same file can be selected again if removed and re-added
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
-    }
+  const handleFilesAdded = (newFiles: File[]) => {
+    if (newFiles.length === 0) return;
+    setIncidentData(prev => ({
+      ...prev,
+      attachments: [...prev.attachments, ...newFiles]
+    }));
+    toast.success(`${newFiles.length} file(s) uploaded successfully`);
   };
 
   const removeFile = (index: number) => {
@@ -2311,26 +2303,11 @@ export const AddIncidentPage = () => {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-4">
-              <div className="flex items-center gap-4">
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  onChange={handleFileUpload}
-                  className="hidden"
-                  id="file-upload"
-                  accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                  multiple
-                />
-                <Button type="button" onClick={() => fileInputRef.current?.click()}
-                  className="h-11 px-4 gap-2 rounded-[12px] bg-[#F6F4EE] hover:bg-[#EDEAE3] text-[#DA7756] text-[13.5px] font-medium shadow-none border-0">
-                  <Upload className="w-4 h-4" /> Choose Files
-                </Button>
-                <span className="text-[13.5px] text-[#5C5C5C]">
-                  {incidentData.attachments.length > 0
-                    ? `${incidentData.attachments.length} file(s) selected`
-                    : 'No files chosen'}
-                </span>
-              </div>
+              <AttachmentDropzone
+                onFilesAdded={handleFilesAdded}
+                fileCount={incidentData.attachments.length}
+                accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+              />
 
               {incidentData.attachments.length > 0 && (
                 <div className="space-y-3">

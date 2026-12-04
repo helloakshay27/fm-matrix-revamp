@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { cache } from "@/utils/cacheUtils";
-import { ArrowLeft, Eye, File, FileSpreadsheet, FileText, Upload, X, ClipboardList, Paperclip } from "lucide-react";
+import { ArrowLeft, Eye, File, FileSpreadsheet, FileText, X, ClipboardList, Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   TextField,
@@ -30,6 +30,7 @@ import axios from "axios";
 import { Card, CardContent } from "@/components/ui/card";
 import { AttachmentPreviewModal } from "@/components/AttachmentPreviewModal";
 import { useProcurementEvents, type PrSection } from "@/components/PostHogProcurementEvents";
+import { AttachmentDropzone } from "@/components/AttachmentDropzone";
 
 const fieldStyles = {
   height: { xs: 28, sm: 36, md: 45 },
@@ -91,8 +92,6 @@ export const AddServicePRDashboard = () => {
   const [isBudgetModalOpen, setIsBudgetModalOpen] = useState<boolean>(false);
   const [selectedWbsCode, setSelectedWbsCode] = useState<string>("");
   const [overallGlCode, setOverallGlCode] = useState<string>("");
-
-  const fileInputRef = useRef(null);
 
   const [formData, setFormData] = useState({
     contractor: "",
@@ -667,10 +666,6 @@ export const AddServicePRDashboard = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleDashedBorderClick = () => {
-    fileInputRef.current?.click();
-  };
-
   const calculateItem = (item) => {
     const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -708,8 +703,7 @@ export const AddServicePRDashboard = () => {
     };
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFiles = Array.from(e.target.files || []) as File[];
+  const handleFilesAdded = (selectedFiles: File[]) => {
     const validFileTypes = ['application/pdf'];
     const maxFileSizeBytes = 50 * 1024 * 1024; // 50 MB
     const validFiles: File[] = [];
@@ -2005,36 +1999,15 @@ export const AddServicePRDashboard = () => {
               <div className="w-9 h-9 rounded-[10px] flex items-center justify-center bg-gray-100 text-gray-500 shrink-0">
                 <Paperclip className="w-[18px] h-[18px]" />
               </div>
-              <h2 className="text-sm font-semibold uppercase text-[#1A1A1A]">ATTACHMENTS</h2>
+              <h2 className="text-sm font-semibold uppercase text-[#1A1A1A]">ADD ATTACHMENTS</h2>
             </div>
           </div>
           <CardContent>
-            <div
-              className="border-2 border-dashed border-yellow-400 rounded-lg p-8 text-center cursor-pointer"
-              onClick={handleDashedBorderClick}
-            >
-              <Upload className="w-8 h-8 mx-auto mb-2 text-gray-400" />
-              <div className="text-sm text-gray-600">
-                <span className="font-medium">Drag & Drop or Click to Upload</span>
-                <input
-                  type="file"
-                  multiple
-                  onChange={handleFileChange}
-                  className="hidden"
-                  id="file-upload"
-                  ref={fileInputRef}
-                />
-                <span className="ml-1">
-                  {attachedFiles.length > 0
-                    ? `${attachedFiles.length} file(s) selected`
-                    : "No files chosen"}
-                </span>
-              </div>
-              <div className="text-xs text-gray-500 mt-3 space-y-1">
-                <p>Accepts up to 12 MB files</p>
-                <p>Supported formats: PDF</p>
-              </div>
-            </div>
+            <AttachmentDropzone
+              onFilesAdded={handleFilesAdded}
+              fileCount={attachedFiles.length}
+              accept=".pdf"
+            />
 
             {attachedFiles.length > 0 && (
               <div className="flex items-center flex-wrap gap-4 my-6">

@@ -6041,42 +6041,42 @@ export const TicketDetailsPage = () => {
                               {ticketData?.assigned_to ? (
                                 <Check className="w-6 h-6 text-green-600 mx-auto" />
                               ) : (
-                                <X className="w-6 h-6 text-red-500 mx-auto" />
+                                <X className="w-6 h-6 text-red-500 keep-red mx-auto" />
                               )}
                             </td>
                             <td className="p-4 text-center border border-gray-300 bg-white">
                               {ticketData?.response_tat ? (
                                 <Check className="w-6 h-6 text-green-600 mx-auto" />
                               ) : (
-                                <X className="w-6 h-6 text-red-500 mx-auto" />
+                                <X className="w-6 h-6 text-red-500 keep-red mx-auto" />
                               )}
                             </td>
                             <td className="p-4 text-center border border-gray-300 bg-white">
                               {ticketData?.resolution_tat ? (
                                 <Check className="w-6 h-6 text-green-600 mx-auto" />
                               ) : (
-                                <X className="w-6 h-6 text-red-500 mx-auto" />
+                                <X className="w-6 h-6 text-red-500 keep-red mx-auto" />
                               )}
                             </td>
                             <td className="p-4 text-center border border-gray-300 bg-white">
                               {ticketData?.is_flagged ? (
                                 <Check className="w-6 h-6 text-green-600 mx-auto" />
                               ) : (
-                                <X className="w-6 h-6 text-red-500 mx-auto" />
+                                <X className="w-6 h-6 text-red-500 keep-red mx-auto" />
                               )}
                             </td>
                             <td className="p-4 text-center border border-gray-300 bg-white">
                               {ticketData?.is_golden_ticket ? (
                                 <Check className="w-6 h-6 text-green-600 mx-auto" />
                               ) : (
-                                <X className="w-6 h-6 text-red-500 mx-auto" />
+                                <X className="w-6 h-6 text-red-500 keep-red mx-auto" />
                               )}
                             </td>
                             <td className="p-4 text-center border border-gray-300 bg-white">
                               {ticketData?.documents?.length > 0 ? (
                                 <Check className="w-6 h-6 text-green-600 mx-auto" />
                               ) : (
-                                <X className="w-6 h-6 text-red-500 mx-auto" />
+                                <X className="w-6 h-6 text-red-500 keep-red mx-auto" />
                               )}
                             </td>
                           </tr>
@@ -6086,19 +6086,17 @@ export const TicketDetailsPage = () => {
                   </div>
 
                   {/* Cards Grid */}
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {/* Ticket Ageing */}
                     <div
-                      className="border bg-[#F6F4EE] flex items-center p-4"
-                      style={{ height: "132px", width: "auto" }}
+                      className="relative h-[120px] rounded-lg bg-[#F6F4EE] p-5 shadow-[0px_1px_8px_rgba(45,45,45,0.05)]"
                     >
                       <div
-                        className="flex items-center justify-center rounded-lg mr-4"
-                        style={{ background: "#EDEAE3", width: 62, height: 62 }}
+                        className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-lg bg-white [&>svg>path]:stroke-gray-500"
                       >
                         <Ticket className="w-6 h-6 text-brand" />
                       </div>
-                      <div className="flex flex-col justify-center">
+                      <div className="flex h-full flex-col-reverse justify-center pr-12">
                         <span
                           className="font-semibold text-[#1A1A1A]"
                           style={{ fontSize: 24 }}
@@ -6112,8 +6110,8 @@ export const TicketDetailsPage = () => {
                             : formatTicketAgeing(currentAgeing)}
                         </span>
                         <span
-                          className="text-[#1A1A1A]"
-                          style={{ fontSize: 16 }}
+                          className="font-medium text-gray-500"
+                          style={{ fontSize: 14 }}
                         >
                           Ticket Ageing
                         </span>
@@ -6121,12 +6119,10 @@ export const TicketDetailsPage = () => {
                     </div>
 
                     <div
-                      className="border bg-[#F6F4EE] flex items-center p-4"
-                      style={{ height: "132px", width: "auto" }}
+                      className="relative h-[120px] rounded-lg bg-[#F6F4EE] p-5 shadow-[0px_1px_8px_rgba(45,45,45,0.05)]"
                     >
                       <div
-                        className="flex items-center justify-center rounded-lg mr-4"
-                        style={{ background: "#EDEAE3", width: 62, height: 62 }}
+                        className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-lg bg-white [&>svg>path]:stroke-gray-500"
                       >
                         <svg
                           width="24"
@@ -6147,7 +6143,7 @@ export const TicketDetailsPage = () => {
                           />
                         </svg>
                       </div>
-                      <div className="flex flex-col justify-center">
+                      <div className="flex h-full flex-col-reverse justify-center pr-12">
                         <span
                           className="font-semibold text-[#1A1A1A]"
                           style={{ fontSize: 24 }}
@@ -6173,8 +6169,8 @@ export const TicketDetailsPage = () => {
                           })()}
                         </span>
                         <span
-                          className="text-[#1A1A1A]"
-                          style={{ fontSize: 16 }}
+                          className="font-medium text-gray-500"
+                          style={{ fontSize: 14 }}
                         >
                           Response TAT
                         </span>
@@ -6183,12 +6179,10 @@ export const TicketDetailsPage = () => {
 
                     {/* Resolution TAT */}
                     <div
-                      className="border bg-[#F6F4EE] flex items-center p-4"
-                      style={{ height: "132px", width: "auto" }}
+                      className="relative h-[120px] rounded-lg bg-[#F6F4EE] p-5 shadow-[0px_1px_8px_rgba(45,45,45,0.05)]"
                     >
                       <div
-                        className="flex items-center justify-center rounded-lg mr-4"
-                        style={{ background: "#EDEAE3", width: 62, height: 62 }}
+                        className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-lg bg-white [&>svg>path]:stroke-gray-500"
                       >
                         <svg
                           width="24"
@@ -6209,7 +6203,7 @@ export const TicketDetailsPage = () => {
                           />
                         </svg>
                       </div>
-                      <div className="flex flex-col justify-center">
+                      <div className="flex h-full flex-col-reverse justify-center pr-12">
                         <span
                           className="font-semibold text-[#1A1A1A]"
                           style={{ fontSize: 24 }}
@@ -6235,8 +6229,8 @@ export const TicketDetailsPage = () => {
                           })()}
                         </span>
                         <span
-                          className="text-[#1A1A1A]"
-                          style={{ fontSize: 16 }}
+                          className="font-medium text-gray-500"
+                          style={{ fontSize: 14 }}
                         >
                           Resolution TAT
                         </span>
@@ -6245,16 +6239,14 @@ export const TicketDetailsPage = () => {
 
                     {/* Response Escalation */}
                     <div
-                      className="border bg-[#F6F4EE] flex items-center p-4"
-                      style={{ height: "132px", width: "auto" }}
+                      className="relative h-[120px] rounded-lg bg-[#F6F4EE] p-5 shadow-[0px_1px_8px_rgba(45,45,45,0.05)]"
                     >
                       <div
-                        className="flex items-center justify-center rounded-lg mr-4"
-                        style={{ background: "#EDEAE3", width: 62, height: 62 }}
+                        className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-lg bg-white [&>svg>path]:stroke-gray-500"
                       >
                         <Ticket className="w-6 h-6 text-brand" />
                       </div>
-                      <div className="flex flex-col justify-center w-full">
+                      <div className="flex h-full w-full flex-col-reverse justify-center pr-12">
                         <div className="flex justify-between w-full">
                           <span
                             className="font-semibold text-[#1A1A1A]"
@@ -6359,8 +6351,8 @@ export const TicketDetailsPage = () => {
                           </div>
                         </div>
                         <span
-                          className="text-[#1A1A1A]"
-                          style={{ fontSize: 16 }}
+                          className="font-medium text-gray-500"
+                          style={{ fontSize: 14 }}
                         >
                           Response Escalation
                         </span>
@@ -6369,12 +6361,10 @@ export const TicketDetailsPage = () => {
 
                     {/* Resolution Escalation */}
                     <div
-                      className="border bg-[#F6F4EE] flex items-center p-4"
-                      style={{ height: "132px", width: "auto" }}
+                      className="relative h-[120px] rounded-lg bg-[#F6F4EE] p-5 shadow-[0px_1px_8px_rgba(45,45,45,0.05)]"
                     >
                       <div
-                        className="flex items-center justify-center rounded-lg mr-4"
-                        style={{ background: "#EDEAE3", width: 62, height: 62 }}
+                        className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-lg bg-white [&>svg>path]:stroke-gray-500"
                       >
                         <svg
                           width="24"
@@ -6395,7 +6385,7 @@ export const TicketDetailsPage = () => {
                           />
                         </svg>
                       </div>
-                      <div className="flex flex-col justify-center w-full">
+                      <div className="flex h-full w-full flex-col-reverse justify-center pr-12">
                         <div className="flex justify-between w-full">
                           <span
                             className="font-semibold text-[#1A1A1A]"
@@ -6502,8 +6492,8 @@ export const TicketDetailsPage = () => {
                           </div>
                         </div>
                         <span
-                          className="text-[#1A1A1A]"
-                          style={{ fontSize: 16 }}
+                          className="font-medium text-gray-500"
+                          style={{ fontSize: 14 }}
                         >
                           Resolution Escalation
                         </span>
@@ -6512,12 +6502,10 @@ export const TicketDetailsPage = () => {
 
                     {/* Golden Ticket Escalation */}
                     <div
-                      className="border bg-[#F6F4EE] flex items-center p-4"
-                      style={{ height: "132px", width: "auto" }}
+                      className="relative h-[120px] rounded-lg bg-[#F6F4EE] p-5 shadow-[0px_1px_8px_rgba(45,45,45,0.05)]"
                     >
                       <div
-                        className="flex items-center justify-center rounded-lg mr-4"
-                        style={{ background: "#EDEAE3", width: 62, height: 62 }}
+                        className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-lg bg-white [&>svg>path]:stroke-gray-500"
                       >
                         <svg
                           width="24"
@@ -6538,7 +6526,7 @@ export const TicketDetailsPage = () => {
                           />
                         </svg>
                       </div>
-                      <div className="flex flex-col justify-center w-full">
+                      <div className="flex h-full w-full flex-col-reverse justify-center pr-12">
                         <div className="flex justify-between w-full">
                           <p
                             className="font-semibold text-[#1A1A1A]"
@@ -6590,8 +6578,8 @@ export const TicketDetailsPage = () => {
                           </div>
                         </div>
                         <span
-                          className="text-[#1A1A1A]"
-                          style={{ fontSize: 16 }}
+                          className="font-medium text-gray-500"
+                          style={{ fontSize: 14 }}
                         >
                           {(() => {
                             const escName =
@@ -6632,7 +6620,7 @@ export const TicketDetailsPage = () => {
                       <div className="ticket-details-header flex items-center gap-3 bg-white py-3 px-4">
                         <div
                           style={{ width: "40px", height: "40px" }}
-                          className="rounded-full flex items-center justify-center bg-[#E5E0D3]"
+                          className="rounded-full flex items-center justify-center bg-[#F6F4EE]"
                         >
                           <Ticket className="w-5 h-5 text-brand" />
                         </div>
@@ -6642,8 +6630,8 @@ export const TicketDetailsPage = () => {
                       </div>
                       <div className="px-6 bg-white">
                         <div className="grid grid-cols-1 items-start gap-5 py-4 border-b border-gray-200 xl:grid-cols-[minmax(0,1fr)_140px]">
-                          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(140px,0.7fr)_minmax(0,2fr)]">
-                            <div className="min-w-0 space-y-3">
+                          <div className="min-w-0 space-y-4">
+                            <div>
                               <div className="grid grid-cols-[120px_minmax(0,1fr)] items-start">
                                 <span
                                   className="w-[120px] shrink-0 pr-2 text-[14px] leading-tight tracking-wide text-gray-500"
@@ -6661,25 +6649,28 @@ export const TicketDetailsPage = () => {
                                     "No description available"}
                                 </span>
                               </div>
-                              <div className="grid grid-cols-[120px_minmax(0,1fr)] items-start">
-                                <span className="w-[120px] shrink-0 pr-2 text-[14px] leading-tight tracking-wide text-gray-500">
-                                  Category
-                                </span>
-                                <span className="min-w-0 break-words text-[14px] font-semibold text-gray-900">
-                                  {ticketData.category_type || "-"}
-                                </span>
-                              </div>
-                              <div className="grid grid-cols-[120px_minmax(0,1fr)] items-start">
-                                <span className="w-[120px] shrink-0 pr-2 text-[14px] leading-tight tracking-wide text-gray-500">
-                                  Sub Category
-                                </span>
-                                <span className="min-w-0 break-words text-[14px] font-semibold text-gray-900">
-                                  {ticketData.sub_category_type || "-"}
-                                </span>
-                              </div>
                             </div>
-                            <div className="min-w-0 rounded bg-white p-3 sm:p-4">
-                              <div className="grid w-full grid-cols-1 items-start gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
+                            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(140px,0.7fr)_minmax(0,2fr)]">
+                              <div className="min-w-0 space-y-3">
+                                <div className="grid grid-cols-[120px_minmax(0,1fr)] items-start">
+                                  <span className="w-[120px] shrink-0 pr-2 text-[14px] leading-tight tracking-wide text-gray-500">
+                                    Category
+                                  </span>
+                                  <span className="min-w-0 break-words text-[14px] font-semibold text-gray-900">
+                                    {ticketData.category_type || "-"}
+                                  </span>
+                                </div>
+                                <div className="grid grid-cols-[120px_minmax(0,1fr)] items-start">
+                                  <span className="w-[120px] shrink-0 pr-2 text-[14px] leading-tight tracking-wide text-gray-500">
+                                    Sub Category
+                                  </span>
+                                  <span className="min-w-0 break-words text-[14px] font-semibold text-gray-900">
+                                    {ticketData.sub_category_type || "-"}
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="min-w-0 rounded border border-gray-200 bg-white p-3 sm:p-4">
+                                <div className="grid w-full grid-cols-1 items-start gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
                                     {tatGridRows.flat().map((cell, idx) => {
                                       const isEscalation =
                                         cell.label.includes("Escalation");
@@ -6747,6 +6738,7 @@ export const TicketDetailsPage = () => {
                                   </div>
                                 </div>
                               </div>
+                            </div>
                           <div
                             className="flex flex-col justify-around"
                             style={{ textAlign: "center" }}
@@ -6988,80 +6980,77 @@ export const TicketDetailsPage = () => {
                         </div>
                       </div>
                       <CardContent className="pt-6">
-                        {[
-                          [
-                            {
-                              label: "Ticket Type",
-                              value: capitalizeWords(
-                                ticketData.ticket_type?.replace(/_/g, " ")
-                              ),
-                            },
-                            {
-                              label: "Assigned To",
-                              value: ticketData.assigned_to || "-",
-                            },
-                            {
-                              label: "Behalf Of",
-                              value: ticketData.on_behalf_of || "-",
-                            },
-                            {
-                              label: "Source",
-                              value: ticketData.asset_service || "-",
-                            },
-                          ],
-                          [
-                            {
-                              label: "Created By",
-                              value: ticketData.created_by_name || "-",
-                            },
-                            {
-                              label: "Updated By",
-                              value: ticketData.updated_by || "-",
-                            },
-                            {
-                              label: "Mode",
-                              value: ticketData.complaint_mode || "-",
-                            },
-                            {
-                              label: "Identification",
-                              value: ticketData.proactive_reactive || "-",
-                            },
-                          ],
-                          [
-                            {
-                              label: "Customer Name",
-                              value: ticketData.entity_name || "-",
-                            },
-                            {
-                              label: "Customer Email",
-                              value: ticketData.entity_email || "-",
-                            },
-                            {
-                              label: "Customer Mobile",
-                              value: ticketData.entity_mobile_number || "-",
-                            },
-                          ],
-                        ].map((row, rIdx) => (
-                          <div
-                            key={rIdx}
-                            className="grid grid-cols-2 md:grid-cols-4 gap-6"
-                          >
-                            {row
-                              .filter((f) => hasData(f.value))
-                              .map((field) => (
-                                <div key={field.label} className="mb-4">
-                                  <div className="flex">
-                                    <div className="w-[120px] text-[14px] leading-tight text-gray-500 tracking-wide pr-2">
-                                      {field.label}
-                                    </div>
-                                    <div className="text-[14px] font-semibold text-gray-900">
-                                      {field.value}
-                                    </div>
-                                  </div>
+                        <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+                          {[
+                            [
+                              {
+                                label: "Ticket Type",
+                                value: capitalizeWords(
+                                  ticketData.ticket_type?.replace(/_/g, " ")
+                                ),
+                              },
+                              {
+                                label: "Assigned To",
+                                value: ticketData.assigned_to || "-",
+                              },
+                              {
+                                label: "Behalf Of",
+                                value: ticketData.on_behalf_of || "-",
+                              },
+                              {
+                                label: "Source",
+                                value: ticketData.asset_service || "-",
+                              },
+                            ],
+                            [
+                              {
+                                label: "Created By",
+                                value: ticketData.created_by_name || "-",
+                              },
+                              {
+                                label: "Updated By",
+                                value: ticketData.updated_by || "-",
+                              },
+                              {
+                                label: "Mode",
+                                value: ticketData.complaint_mode || "-",
+                              },
+                              {
+                                label: "Identification",
+                                value: ticketData.proactive_reactive || "-",
+                              },
+                            ],
+                            [
+                              {
+                                label: "Customer Name",
+                                value: ticketData.entity_name || "-",
+                              },
+                              {
+                                label: "Customer Email",
+                                value: ticketData.entity_email || "-",
+                              },
+                              {
+                                label: "Customer Mobile",
+                                value: ticketData.entity_mobile_number || "-",
+                              },
+                            ],
+                          ]
+                            .flat()
+                            .filter((field) => hasData(field.value))
+                            .map((field) => (
+                              <div
+                                key={field.label}
+                                className="min-w-0 space-y-1"
+                              >
+                                <div className="text-[14px] leading-tight tracking-wide text-gray-500">
+                                  {field.label}
                                 </div>
-                              ))}
-                          </div>
-                        ))}
+                                <div className="break-words text-[14px] font-semibold text-gray-900">
+                                  {field.value}
+                                </div>
+                              </div>
+                            ))}
+                        </div>
                       </CardContent>
                     </Card>
                   ) : (
@@ -7086,7 +7075,7 @@ export const TicketDetailsPage = () => {
                     <div className="w-full bg-white rounded-lg shadow-sm border">
                       <div className="flex items-center justify-between gap-3 bg-[#F6F4EE] py-3 px-4 border border-[#D9D9D9]">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#E5E0D3]">
+                          <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F6F4EE]">
                             <FileText className="w-6 h-6 text-brand" />
                           </div>
                           <h3 className="text-lg font-semibold uppercase text-black">
@@ -7121,7 +7110,7 @@ export const TicketDetailsPage = () => {
                 <div className="w-full bg-white rounded-lg shadow-sm border">
                   <div className="flex items-center justify-between gap-3 bg-[#F6F4EE] py-3 px-4 border border-[#D9D9D9]">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#E5E0D3]">
+                      <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F6F4EE]">
                         <ClipboardList className="w-6 h-6 text-brand" />
                       </div>
                       <h3 className="text-lg font-semibold uppercase text-black">
@@ -7143,17 +7132,17 @@ export const TicketDetailsPage = () => {
                     </div> */}
 
                     {/* Dynamic Association Data */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-y-4 gap-x-8">
+                    <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
                       {renderAssociationSpecificData(ticketData).map(
                         (field, index) => (
                           <div
                             key={`${field.label}-${index}`}
-                            className="flex items-start"
+                            className="min-w-0"
                           >
-                            <div className="w-[140px] text-[14px] leading-tight text-gray-500 tracking-wide flex-shrink-0">
+                            <div className="mb-1 text-[14px] leading-tight tracking-wide text-gray-500">
                               {field.label}
                             </div>
-                            <div className="text-[14px] font-semibold text-gray-900 flex-1">
+                            <div className="break-words text-[14px] font-semibold text-gray-900">
                               {field.value}
                             </div>
                           </div>
@@ -7297,7 +7286,7 @@ export const TicketDetailsPage = () => {
                     ticketData.parent_complaint.assigned_to) && (
                     <Card className="w-full bg-white rounded-lg shadow-sm border">
                       <div className="flex items-center gap-3 bg-[#F6F4EE] py-3 px-4 border border-[#D9D9D9]">
-                        <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#E5E0D3]">
+                        <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F6F4EE]">
                           <Ticket
                             className="w-5 h-5"
                             style={{ color: "#C72030" }}
@@ -7369,7 +7358,7 @@ export const TicketDetailsPage = () => {
                   {/* Header (consistent) */}
                   <div className="flex items-center justify-between gap-3 bg-[#F6F4EE] py-3 px-4 border border-[#D9D9D9]">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#E5E0D3]">
+                      <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F6F4EE]">
                         <FileText className="w-6 h-6 text-brand" />
                       </div>
                       <h3 className="text-lg font-semibold uppercase text-black">
@@ -7599,39 +7588,28 @@ export const TicketDetailsPage = () => {
                           },
                         ];
 
-                        // Split into two vertical columns
-                        const midpoint = Math.ceil(mgmtFields.length / 2);
-                        const colA = mgmtFields.slice(0, midpoint);
-                        const colB = mgmtFields.slice(midpoint);
-
                         return (
                           <div className="flex flex-col lg:flex-row gap-10">
-                            {/* Left: two vertical columns of key/value pairs */}
-                            <div className="flex-1 flex gap-16 min-w-0">
-                              {[colA, colB].map((col, ci) => (
-                                <div
-                                  key={ci}
-                                  className="flex flex-col gap-4 min-w-[280px] flex-1"
-                                >
-                                  {col.map((field) => (
-                                    <div
-                                      key={field.label}
-                                      className="flex text-[14px] leading-snug min-w-0"
-                                    >
-                                      <div className="w-[180px] flex-shrink-0 text-[#6B6B6B] font-medium">
-                                        {field.label}
-                                      </div>
-                                      <div className="flex-1 text-[14px] font-semibold text-[#1A1A1A] break-words overflow-wrap-anywhere min-w-0">
-                                        {field.value}
-                                      </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
+                                {mgmtFields.map((field) => (
+                                  <div
+                                    key={field.label}
+                                    className="min-w-0 space-y-1"
+                                  >
+                                    <div className="text-[14px] leading-snug font-medium text-[#6B6B6B]">
+                                      {field.label}
                                     </div>
-                                  ))}
+                                    <div className="break-words text-[14px] font-semibold text-[#1A1A1A]">
+                                      {field.value}
+                                    </div>
+                                  </div>
+                                ))}
                                 </div>
-                              ))}
                             </div>
 
                             {/* Right: Root Cause + Corrective + Preventive + Notes (stacked) */}
-                            <div className="w-full lg:w-[38%] min-w-0">
+                            <div className="w-full lg:w-[38%] min-w-0 grid grid-cols-1 gap-4">
                               {/* Root Cause Analysis - For org 63: show only when closed; For others: always show */}
                               {(() => {
                                 const isOrg63 = orgId === 63;
@@ -7694,7 +7672,7 @@ export const TicketDetailsPage = () => {
                                       ticketData.rca_template_ids.length >
                                         0 && (
                                         <div
-                                          className="space-y-2 min-w-0 mt-4"
+                                          className="space-y-2 min-w-0"
                                           style={{
                                             fontSize: "14px",
                                             fontWeight: "500",
@@ -7745,7 +7723,7 @@ export const TicketDetailsPage = () => {
                                       )}
                                     {/* Corrective Action - visible for org 63 only when closed */}
                                     {isOrg63 && (
-                                      <div className="bg-[#f2efea] border border-[#f2efea] p-4 mt-4">
+                                      <div className="bg-[#f2efea] border border-[#f2efea] p-4">
                                         <div className="flex text-[14px] leading-snug min-w-0">
                                           <div className="w-[180px] flex-shrink-0 text-[#6B6B6B] font-medium">
                                             Corrective Action
@@ -7759,7 +7737,7 @@ export const TicketDetailsPage = () => {
                                     )}
                                     {/* Preventive Action - visible for org 63 only when closed */}
                                     {isOrg63 && (
-                                      <div className="bg-[#f2efea] border border-[#f2efea] p-4 mt-4">
+                                      <div className="bg-[#f2efea] border border-[#f2efea] p-4">
                                         <div className="flex text-[14px] leading-snug min-w-0">
                                           <div className="w-[180px] flex-shrink-0 text-[#6B6B6B] font-medium">
                                             Preventive Action
@@ -7775,7 +7753,7 @@ export const TicketDetailsPage = () => {
                                 );
                               })()}
 
-                              <div className="flex flex-col min-w-0 mt-4">
+                              <div className="bg-[#f2efea] border border-[#f2efea] p-4 min-w-0">
                                 <span className="text-[11px] tracking-wide text-[#6B6B6B] mb-1">
                                   Additional Notes
                                 </span>
@@ -8558,7 +8536,7 @@ export const TicketDetailsPage = () => {
                 <Card className="w-full bg-white rounded-lg shadow-sm border">
                   <div className="flex items-center justify-between gap-3 bg-[#F6F4EE] py-3 px-4 border border-[#D9D9D9] rounded-t-lg">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#E5E0D3]">
+                      <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F6F4EE]">
                         <DollarSign className="w-6 h-6 text-brand" />
                       </div>
                       <h3 className="text-lg font-semibold uppercase text-black">
@@ -9248,7 +9226,7 @@ export const TicketDetailsPage = () => {
                     {/* Header */}
                     <div className="flex items-center justify-between gap-3 bg-[#F6F4EE] py-3 px-4 border border-[#D9D9D9]">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#E5E0D3]">
+                        <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F6F4EE]">
                           <FileText className="w-6 h-6 text-brand" />
                         </div>
                         <h3 className="text-lg font-semibold uppercase text-black">
@@ -10387,7 +10365,7 @@ export const TicketDetailsPage = () => {
                 <div className="w-full bg-white rounded-lg shadow-sm border">
                   <div className="flex items-center justify-between gap-3 bg-[#F6F4EE] py-3 px-4 border border-[#D9D9D9]">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#E5E0D3]">
+                      <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F6F4EE]">
                         <MapPin className="w-6 h-6 text-brand" />
                       </div>
                       <h3 className="text-lg font-semibold uppercase text-black">
@@ -10675,7 +10653,7 @@ export const TicketDetailsPage = () => {
                 {ticketData.documents && (
                   <Card className="w-full bg-white rounded-lg shadow-sm border">
                     <div className="flex items-center gap-3 bg-[#F6F4EE] py-3 px-4 border border-[#D9D9D9]">
-                      <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#E5E0D3]">
+                      <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F6F4EE]">
                         <Paperclip className="w-6 h-6 text-brand" />
                       </div>
                       <h3 className="text-lg font-semibold uppercase text-black">
@@ -10714,7 +10692,7 @@ export const TicketDetailsPage = () => {
                   ticketData.feedbacks.length > 0 && (
                     <Card className="w-full bg-white rounded-lg shadow-sm border">
                       <div className="flex items-center gap-3 bg-[#F6F4EE] py-3 px-4 border border-[#D9D9D9]">
-                        <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#E5E0D3]">
+                        <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F6F4EE]">
                           <Star className="w-6 h-6 text-brand" />
                         </div>
                         <h3 className="text-lg font-semibold uppercase text-black">
@@ -11044,7 +11022,7 @@ export const TicketDetailsPage = () => {
                   {/* Header */}
                   <div className="flex items-center justify-between gap-3 bg-[#F6F4EE] py-3 px-4 border border-[#D9D9D9]">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#E5E0D3]">
+                      <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F6F4EE]">
                         <MessageSquare className="w-6 h-6 text-brand" />
                       </div>
                       <h3 className="text-lg font-semibold uppercase text-black">
@@ -11370,7 +11348,7 @@ export const TicketDetailsPage = () => {
                   {/* Header */}
                   <div className="flex items-center justify-between gap-3 bg-[#F6F4EE] py-3 px-4 border border-[#D9D9D9]">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#E5E0D3]">
+                      <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F6F4EE]">
                         <div className="w-6 h-6">
                           <svg
                             xmlns="http://www.w3.org/2000/svg"
@@ -11659,7 +11637,7 @@ export const TicketDetailsPage = () => {
                   <div className="ticket-details-header flex items-center gap-3 bg-white py-3 px-4">
                     <div
                       style={{ width: "40px", height: "40px" }}
-                      className="rounded-full flex items-center justify-center bg-[#E5E0D3]"
+                      className="rounded-full flex items-center justify-center bg-[#F6F4EE]"
                     >
                       <Ticket className="w-5 h-5 text-brand" />
                     </div>
@@ -11669,8 +11647,8 @@ export const TicketDetailsPage = () => {
                   </div>
                   <div className="px-6 bg-white">
                     <div className="grid grid-cols-1 items-start gap-5 py-4 border-b border-gray-200 xl:grid-cols-[minmax(0,1fr)_140px]">
-                      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(140px,0.7fr)_minmax(0,2fr)]">
-                        <div className="min-w-0 space-y-3">
+                      <div className="min-w-0 space-y-4">
+                        <div>
                           <div className="grid grid-cols-[120px_minmax(0,1fr)] items-start">
                             <span
                               className="w-[120px] shrink-0 pr-2 text-[14px] leading-tight tracking-wide text-gray-500"
@@ -11687,32 +11665,31 @@ export const TicketDetailsPage = () => {
                               {ticketData.heading || "No description available"}
                             </span>
                           </div>
-                          <div className="grid grid-cols-[120px_minmax(0,1fr)] items-start">
-                                <span
-                                  className="w-[120px] shrink-0 pr-2 text-[14px] leading-tight tracking-wide text-gray-500"
-                                >
-                                  Category
-                                </span>
-                                <span
-                                  className="min-w-0 break-words text-[14px] font-semibold text-gray-900"
-                                >
-                                  {ticketData.category_type || "-"}
-                                </span>
-                              </div>
-                          <div className="grid grid-cols-[120px_minmax(0,1fr)] items-start">
-                                <span
-                                  className="w-[120px] shrink-0 pr-2 text-[14px] leading-tight tracking-wide text-gray-500"
-                                >
-                                  Sub Category
-                                </span>
-                                <span
-                                  className="min-w-0 break-words text-[14px] font-semibold text-gray-900"
-                                >
-                                  {ticketData.sub_category_type || "-"}
-                                </span>
-                              </div>
                         </div>
-                        <div className="min-w-0 rounded bg-white p-3 sm:p-4">
+                        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(140px,0.7fr)_minmax(0,2fr)]">
+                          <div className="min-w-0 space-y-3">
+                          <div className="grid grid-cols-[120px_minmax(0,1fr)] items-start">
+                            <span
+                              className="w-[120px] shrink-0 pr-2 text-[14px] leading-tight tracking-wide text-gray-500"
+                            >
+                              Category
+                            </span>
+                            <span className="min-w-0 break-words text-[14px] font-semibold text-gray-900">
+                              {ticketData.category_type || "-"}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-[120px_minmax(0,1fr)] items-start">
+                            <span
+                              className="w-[120px] shrink-0 pr-2 text-[14px] leading-tight tracking-wide text-gray-500"
+                            >
+                              Sub Category
+                            </span>
+                            <span className="min-w-0 break-words text-[14px] font-semibold text-gray-900">
+                              {ticketData.sub_category_type || "-"}
+                            </span>
+                          </div>
+                          </div>
+                          <div className="min-w-0 rounded border border-gray-200 bg-white p-3 sm:p-4">
                               <div className="grid w-full grid-cols-1 items-start gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
                                 {tatGridRows.flat().map((cell, idx) => {
                                   const isEscalation =
@@ -11780,6 +11757,7 @@ export const TicketDetailsPage = () => {
                               </div>
                             </div>
                           </div>
+                        </div>
                       <div
                         className="flex flex-col justify-around"
                         style={{ textAlign: "center" }}
@@ -11982,80 +11960,74 @@ export const TicketDetailsPage = () => {
                     </div>
                   </div>
                   <CardContent className="pt-6">
-                    {[
-                      [
-                        {
-                          label: "Ticket Type",
-                          value: capitalizeWords(
-                            ticketData.ticket_type?.replace(/_/g, " ")
-                          ),
-                        },
-                        {
-                          label: "Assigned To",
-                          value: ticketData.assigned_to || "-",
-                        },
-                        {
-                          label: "Behalf Of",
-                          value: ticketData.on_behalf_of || "-",
-                        },
-                        {
-                          label: "Source",
-                          value: ticketData.service_or_asset || "-",
-                        },
-                      ],
-                      [
-                        {
-                          label: "Created By",
-                          value: ticketData.created_by_name || "-",
-                        },
-                        {
-                          label: "Updated By",
-                          value: ticketData.updated_by || "-",
-                        },
-                        {
-                          label: "Mode",
-                          value: ticketData.complaint_mode || "-",
-                        },
-                        {
-                          label: "Identification",
-                          value: ticketData.proactive_reactive || "-",
-                        },
-                      ],
-                      [
-                        {
-                          label: "Customer Name",
-                          value: ticketData.entity_name || "-",
-                        },
-                        {
-                          label: "Customer Email",
-                          value: ticketData.entity_email || "-",
-                        },
-                        {
-                          label: "Customer Mobile",
-                          value: ticketData.entity_mobile_number || "-",
-                        },
-                      ],
-                    ].map((row, rIdx) => (
-                      <div
-                        key={rIdx}
-                        className="grid grid-cols-2 md:grid-cols-4 gap-6"
-                      >
-                        {row
-                          .filter((f) => hasData(f.value))
-                          .map((field) => (
-                            <div key={field.label} className="mb-4">
-                              <div className="flex">
-                                <div className="w-[120px] text-[14px] leading-tight text-gray-500 tracking-wide pr-2">
-                                  {field.label}
-                                </div>
-                                <div className="text-[14px] font-semibold text-gray-900">
-                                  {field.value}
-                                </div>
-                              </div>
+                    <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+                      {[
+                        [
+                          {
+                            label: "Ticket Type",
+                            value: capitalizeWords(
+                              ticketData.ticket_type?.replace(/_/g, " ")
+                            ),
+                          },
+                          {
+                            label: "Assigned To",
+                            value: ticketData.assigned_to || "-",
+                          },
+                          {
+                            label: "Behalf Of",
+                            value: ticketData.on_behalf_of || "-",
+                          },
+                          {
+                            label: "Source",
+                            value: ticketData.service_or_asset || "-",
+                          },
+                        ],
+                        [
+                          {
+                            label: "Created By",
+                            value: ticketData.created_by_name || "-",
+                          },
+                          {
+                            label: "Updated By",
+                            value: ticketData.updated_by || "-",
+                          },
+                          {
+                            label: "Mode",
+                            value: ticketData.complaint_mode || "-",
+                          },
+                          {
+                            label: "Identification",
+                            value: ticketData.proactive_reactive || "-",
+                          },
+                        ],
+                        [
+                          {
+                            label: "Customer Name",
+                            value: ticketData.entity_name || "-",
+                          },
+                          {
+                            label: "Customer Email",
+                            value: ticketData.entity_email || "-",
+                          },
+                          {
+                            label: "Customer Mobile",
+                            value: ticketData.entity_mobile_number || "-",
+                          },
+                        ],
+                      ]
+                        .flat()
+                        .filter((field) => hasData(field.value))
+                        .map((field) => (
+                          <div key={field.label} className="min-w-0 space-y-1">
+                            <div className="text-[14px] leading-tight tracking-wide text-gray-500">
+                              {field.label}
                             </div>
-                          ))}
-                      </div>
-                    ))}
+                            <div className="break-words text-[14px] font-semibold text-gray-900">
+                              {field.value}
+                            </div>
+                          </div>
+                        ))}
+                    </div>
                   </CardContent>
                 </Card>
               ) : (
@@ -12080,7 +12052,7 @@ export const TicketDetailsPage = () => {
                 <div className="w-full bg-white rounded-lg shadow-sm border">
                   <div className="flex items-center justify-between gap-3 bg-[#F6F4EE] py-3 px-4 border border-[#D9D9D9]">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#E5E0D3]">
+                      <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F6F4EE]">
                         <FileText className="w-6 h-6 text-brand" />
                       </div>
                       <h3 className="text-lg font-semibold uppercase text-black">
@@ -12115,7 +12087,7 @@ export const TicketDetailsPage = () => {
             <div className="w-full bg-white rounded-lg shadow-sm border">
               <div className="flex items-center justify-between gap-3 bg-[#F6F4EE] py-3 px-4 border border-[#D9D9D9]">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#E5E0D3]">
+                  <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F6F4EE]">
                     <ClipboardList className="w-6 h-6 text-brand" />
                   </div>
                   <h3 className="text-lg font-semibold uppercase text-black">
@@ -12137,17 +12109,17 @@ export const TicketDetailsPage = () => {
                     </div> */}
 
                 {/* Dynamic Association Data */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-y-4 gap-x-8">
+                <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
                   {renderAssociationSpecificData(ticketData).map(
                     (field, index) => (
                       <div
                         key={`${field.label}-${index}`}
-                        className="flex items-start"
+                        className="min-w-0"
                       >
-                        <div className="w-[140px] text-[14px] leading-tight text-gray-500 tracking-wide flex-shrink-0">
+                        <div className="mb-1 text-[14px] leading-tight tracking-wide text-gray-500">
                           {field.label}
                         </div>
-                        <div className="text-[14px] font-semibold text-gray-900 flex-1">
+                        <div className="break-words text-[14px] font-semibold text-gray-900">
                           {field.value}
                         </div>
                       </div>
@@ -12288,7 +12260,7 @@ export const TicketDetailsPage = () => {
                 ticketData.parent_complaint.assigned_to) && (
                 <Card className="w-full bg-white rounded-lg shadow-sm border">
                   <div className="flex items-center gap-3 bg-white py-3 px-4 border border-[#D9D9D9]">
-                    <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#E5E0D3]">
+                    <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F6F4EE]">
                       <Ticket
                         className="w-5 h-5"
                         style={{ color: "#C72030" }}
@@ -12384,7 +12356,7 @@ export const TicketDetailsPage = () => {
               {/* Header (consistent) */}
               <div className="flex items-center justify-between gap-3 bg-[#F6F4EE] py-3 px-4 border border-[#D9D9D9]">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#E5E0D3]">
+                  <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F6F4EE]">
                     <FileText className="w-6 h-6 text-brand" />
                   </div>
                   <h3 className="text-lg font-semibold uppercase text-black">
@@ -12609,39 +12581,28 @@ export const TicketDetailsPage = () => {
                       },
                     ];
 
-                    // Split into two vertical columns
-                    const midpoint = Math.ceil(mgmtFields.length / 2);
-                    const colA = mgmtFields.slice(0, midpoint);
-                    const colB = mgmtFields.slice(midpoint);
-
                     return (
                       <div className="flex flex-col lg:flex-row gap-10">
-                        {/* Left: two vertical columns of key/value pairs */}
-                        <div className="flex-1 flex gap-16 min-w-0">
-                          {[colA, colB].map((col, ci) => (
-                            <div
-                              key={ci}
-                              className="flex flex-col gap-4 min-w-[280px] flex-1"
-                            >
-                              {col.map((field) => (
-                                <div
-                                  key={field.label}
-                                  className="flex text-[14px] leading-snug min-w-0"
-                                >
-                                  <div className="w-[180px] flex-shrink-0 text-[#6B6B6B] font-medium">
-                                    {field.label}
-                                  </div>
-                                  <div className="flex-1 text-[14px] font-semibold text-[#1A1A1A] break-words overflow-wrap-anywhere min-w-0">
-                                    {field.value}
-                                  </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
+                            {mgmtFields.map((field) => (
+                              <div
+                                key={field.label}
+                                className="min-w-0 space-y-1"
+                              >
+                                <div className="text-[14px] leading-snug font-medium text-[#6B6B6B]">
+                                  {field.label}
                                 </div>
-                              ))}
-                            </div>
-                          ))}
+                                <div className="break-words text-[14px] font-semibold text-[#1A1A1A]">
+                                  {field.value}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
                         </div>
 
                         {/* Right: Root Cause + Corrective + Preventive + Notes (stacked) */}
-                        <div className="w-full lg:w-[38%] min-w-0">
+                        <div className="w-full lg:w-[38%] min-w-0 grid grid-cols-1 gap-4">
                           {/* Root Cause Analysis - For org 63: show only when closed; For others: always show */}
                           {(() => {
                             const isOrg63 = orgId === 63;
@@ -12701,7 +12662,7 @@ export const TicketDetailsPage = () => {
                                   ticketData.rca_template_ids &&
                                   ticketData.rca_template_ids.length > 0 && (
                                     <div
-                                      className="space-y-2 min-w-0 mt-4"
+                                      className="space-y-2 min-w-0"
                                       style={{
                                         fontSize: "14px",
                                         fontWeight: "500",
@@ -12749,7 +12710,7 @@ export const TicketDetailsPage = () => {
                                   )}
                                 {/* Corrective Action - visible for org 63 only when closed */}
                                 {isOrg63 && (
-                                  <div className="bg-[#f2efea] border border-[#f2efea] p-4 mt-4">
+                                  <div className="bg-[#f2efea] border border-[#f2efea] p-4">
                                     <div className="flex text-[14px] leading-snug min-w-0">
                                       <div className="w-[180px] flex-shrink-0 text-[#6B6B6B] font-medium">
                                         Corrective Action
@@ -12762,7 +12723,7 @@ export const TicketDetailsPage = () => {
                                 )}
                                 {/* Preventive Action - visible for org 63 only when closed */}
                                 {isOrg63 && (
-                                  <div className="bg-[#f2efea] border border-[#f2efea] p-4 mt-4">
+                                  <div className="bg-[#f2efea] border border-[#f2efea] p-4">
                                     <div className="flex text-[14px] leading-snug min-w-0">
                                       <div className="w-[180px] flex-shrink-0 text-[#6B6B6B] font-medium">
                                         Preventive Action
@@ -12777,7 +12738,7 @@ export const TicketDetailsPage = () => {
                             );
                           })()}
 
-                          <div className="flex flex-col min-w-0 mt-4">
+                          <div className="bg-[#f2efea] border border-[#f2efea] p-4 min-w-0">
                             <span className="text-[11px] tracking-wide text-[#6B6B6B] mb-1">
                               Additional Notes
                             </span>
@@ -13536,7 +13497,7 @@ export const TicketDetailsPage = () => {
             <Card className="w-full bg-white rounded-lg shadow-sm border">
               <div className="flex items-center justify-between gap-3 bg-[#F6F4EE] py-3 px-4 border border-[#D9D9D9] rounded-t-lg">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#E5E0D3]">
+                  <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F6F4EE]">
                     <DollarSign className="w-6 h-6 text-brand" />
                   </div>
                   <h3 className="text-lg font-semibold uppercase text-black">
@@ -14197,7 +14158,7 @@ export const TicketDetailsPage = () => {
                 {/* Header */}
                 <div className="flex items-center justify-between gap-3 bg-[#F6F4EE] py-3 px-4 border border-[#D9D9D9]">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#E5E0D3]">
+                    <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F6F4EE]">
                       <FileText className="w-6 h-6 text-brand" />
                     </div>
                     <h3 className="text-lg font-semibold uppercase text-black">
@@ -15295,7 +15256,7 @@ export const TicketDetailsPage = () => {
             <div className="w-full bg-white rounded-lg shadow-sm border">
               <div className="flex items-center justify-between gap-3 bg-[#F6F4EE] py-3 px-4 border border-[#D9D9D9]">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#E5E0D3]">
+                  <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F6F4EE]">
                     <MapPin className="w-6 h-6 text-brand" />
                   </div>
                   <h3 className="text-lg font-semibold uppercase text-black">
@@ -15554,7 +15515,7 @@ export const TicketDetailsPage = () => {
             {ticketData.documents && (
               <Card className="w-full bg-white rounded-lg shadow-sm border">
                 <div className="flex items-center gap-3 bg-[#F6F4EE] py-3 px-4 border border-[#D9D9D9]">
-                  <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#E5E0D3]">
+                  <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F6F4EE]">
                     <Paperclip className="w-6 h-6 text-brand" />
                   </div>
                   <h3 className="text-lg font-semibold uppercase text-black">
@@ -15593,7 +15554,7 @@ export const TicketDetailsPage = () => {
               ticketData.feedbacks.length > 0 && (
                 <Card className="w-full bg-white rounded-lg shadow-sm border">
                   <div className="flex items-center gap-3 bg-[#F6F4EE] py-3 px-4 border border-[#D9D9D9]">
-                    <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#E5E0D3]">
+                    <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F6F4EE]">
                       <Star className="w-6 h-6 text-brand" />
                     </div>
                     <h3 className="text-lg font-semibold uppercase text-black">
@@ -15713,7 +15674,7 @@ export const TicketDetailsPage = () => {
               {/* Header */}
               <div className="flex items-center justify-between gap-3 bg-[#F6F4EE] py-3 px-4 border border-[#D9D9D9]">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#E5E0D3]">
+                  <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F6F4EE]">
                     <MessageSquare className="w-6 h-6 text-brand" />
                   </div>
                   <h3 className="text-lg font-semibold uppercase text-black">
@@ -16032,7 +15993,7 @@ export const TicketDetailsPage = () => {
               {/* Header */}
               <div className="flex items-center justify-between gap-3 bg-[#F6F4EE] py-3 px-4 border border-[#D9D9D9]">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#E5E0D3]">
+                  <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F6F4EE]">
                     <div className="w-6 h-6">
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
@@ -16287,7 +16248,7 @@ export const TicketDetailsPage = () => {
                 
                   <div className="flex items-center justify-between gap-3 bg-[#F6F4EE] py-3 px-4 border border-[#D9D9D9]">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#E5E0D3]">
+                      <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F6F4EE]">
                         <FileText className="w-6 h-6 text-brand" />
                       </div>
                       <h3 className="text-lg font-semibold uppercase text-black">
@@ -16416,7 +16377,7 @@ export const TicketDetailsPage = () => {
                 <Card className="w-full">
                   <CardHeader className="pb-4 lg:pb-6">
                     <CardTitle className="flex items-center gap-2 text-[#1A1A1A] text-lg lg:text-xl">
-                      <div className="w-12 h-12 rounded-full flex items-center justify-center bg-[#E5E0D3] text-white text-xs">
+                      <div className="w-12 h-12 rounded-full flex items-center justify-center bg-[#F6F4EE] text-white text-xs">
                         <User className="w-6 h-6 text-brand" />
                       </div>
                       <span>CREATOR INFORMATION</span>
@@ -16486,7 +16447,7 @@ export const TicketDetailsPage = () => {
                 <Card className="w-full">
                   <CardHeader className="pb-4 lg:pb-6">
                     <CardTitle className="flex items-center gap-2 text-[#1A1A1A] text-lg lg:text-xl">
-                      <div className="w-12 h-12 rounded-full flex items-center justify-center bg-[#E5E0D3] text-white text-xs">
+                      <div className="w-12 h-12 rounded-full flex items-center justify-center bg-[#F6F4EE] text-white text-xs">
                         <MapPin className="w-6 h-6 text-brand" />
                       </div>
                       <span>LOCATION INFORMATION</span>
@@ -16665,7 +16626,7 @@ export const TicketDetailsPage = () => {
                 <Card className="w-full">
                   <CardHeader className="pb-4 lg:pb-6">
                     <CardTitle className="flex items-center gap-2 text-[#1A1A1A] text-lg lg:text-xl">
-                      <div className="w-12 h-12 rounded-full flex items-center justify-center bg-[#E5E0D3] text-white text-xs">
+                      <div className="w-12 h-12 rounded-full flex items-center justify-center bg-[#F6F4EE] text-white text-xs">
                         <FileSearch className="w-6 h-6 text-brand" />
                       </div>
                       <span>SURVEY INFORMATION</span>
@@ -16763,7 +16724,7 @@ export const TicketDetailsPage = () => {
                 <Card className="w-full">
                   <CardHeader className="pb-4 lg:pb-6">
                     <CardTitle className="flex items-center gap-2 text-[#1A1A1A] text-lg lg:text-xl">
-                      <div className="w-12 h-12 rounded-full flex items-center justify-center bg-[#E5E0D3] text-white text-xs">
+                      <div className="w-12 h-12 rounded-full flex items-center justify-center bg-[#F6F4EE] text-white text-xs">
                         <PlusCircle className="w-6 h-6 text-brand" />
                       </div>
                       <span>ADDITIONAL INFORMATION</span>
@@ -16942,7 +16903,7 @@ export const TicketDetailsPage = () => {
               <Card className="w-full">
                 <CardHeader className="pb-4 lg:pb-6">
                   <CardTitle className="flex items-center gap-2 text-[#1A1A1A] text-lg lg:text-xl">
-                    <div className="w-12 h-12 rounded-full flex items-center justify-center bg-[#E5E0D3] text-white text-xs">
+                    <div className="w-12 h-12 rounded-full flex items-center justify-center bg-[#F6F4EE] text-white text-xs">
                       <MessageSquare className="w-6 h-6 text-brand" />
                     </div>
                     <span>FEEDBACKS</span>

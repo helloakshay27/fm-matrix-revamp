@@ -200,54 +200,33 @@ export const CrmCustomerDetails = () => {
             </div>
 
             <DetailCard title="Basic Details" icon={<User className="w-[18px] h-[18px] text-gray-500" />} className="mb-6">
-                <div className="grid grid-cols-2 gap-8">
-                    <div className="space-y-4">
-                        <div className="flex items-center gap-4">
-                            <label className="w-32 text-sm font-medium text-gray-700">Customer Name</label>
-                            <span className="text-sm">:</span>
-                            <span className="text-sm text-gray-900">{customer?.name}</span>
-                        </div>
-                        <div className="flex items-center gap-4">
-                            <label className="w-32 text-sm font-medium text-gray-700">Customer Email</label>
-                            <span className="text-sm">:</span>
-                            <span className="text-sm text-gray-900">{customer?.email}</span>
-                        </div>
-                        <div className="flex items-center gap-4">
-                            <label className="w-32 text-sm font-medium text-gray-700">Company Code</label>
-                            <span className="text-sm">:</span>
-                            <span className="text-sm text-gray-900">{customer?.company_code || '-'}</span>
-                        </div>
-                        <div className="flex items-center gap-4">
-                            <label className="w-32 text-sm font-medium text-gray-700">Enable Sites</label>
-                            <span className="text-sm">:</span>
-                            <span className="text-sm text-gray-900">{customer?.enable_sites || '-'}</span>
-                        </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-6">
+                    <div className="space-y-1 min-w-0">
+                        <label className="block text-sm font-normal text-gray-500">Customer Name</label>
+                        <span className="block text-base font-semibold text-gray-900 break-words">{customer?.name}</span>
                     </div>
-
-                    <div className="space-y-4">
-                        <div className="flex items-center gap-4">
-                            <label className="w-32 text-sm font-medium text-gray-700">Mobile Number</label>
-                            <span className="text-sm">:</span>
-                            <span className="text-sm text-gray-900">{customer?.mobile}</span>
-                        </div>
-                        {/* <div className="flex items-center gap-4">
-                            <label className="w-32 text-sm font-medium text-gray-700">Organization Code</label>
-                            <span className="text-sm">:</span>
-                            <span className="text-sm text-gray-900">{customer?.company_code}</span>
-                        </div> */}
-                        {/* <div className="flex items-center gap-4">
-                            <label className="w-32 text-sm font-medium text-gray-700">Customer Code</label>
-                            <span className="text-sm">:</span>
-                            <span className="text-sm text-gray-900">{customer?.ext_customer_code || '-'}</span>
-                        </div> */}
-                          <div className="flex items-center gap-4">
-                            <label className="w-32 text-sm font-medium text-gray-700">Color Code</label>
-                            <span className="text-sm">:</span>
-                            <div
-                                className="w-6 h-6 rounded border border-gray-300"
-                                style={{ backgroundColor: customer?.color_code || '#ffffff' }}
-                            ></div>
-                        </div>
+                    <div className="space-y-1 min-w-0">
+                        <label className="block text-sm font-normal text-gray-500">Customer Email</label>
+                        <span className="block text-base font-semibold text-gray-900 break-words">{customer?.email}</span>
+                    </div>
+                    <div className="space-y-1 min-w-0">
+                        <label className="block text-sm font-normal text-gray-500">Company Code</label>
+                        <span className="block text-base font-semibold text-gray-900 break-words">{customer?.company_code || '-'}</span>
+                    </div>
+                    <div className="space-y-1 min-w-0">
+                        <label className="block text-sm font-normal text-gray-500">Enable Sites</label>
+                        <span className="block text-base font-semibold text-gray-900 break-words">{customer?.enable_sites || '-'}</span>
+                    </div>
+                    <div className="space-y-1 min-w-0">
+                        <label className="block text-sm font-normal text-gray-500">Mobile Number</label>
+                        <span className="block text-base font-semibold text-gray-900 break-words">{customer?.mobile}</span>
+                    </div>
+                    <div className="space-y-1 min-w-0">
+                        <label className="block text-sm font-normal text-gray-500">Color Code</label>
+                        <div
+                            className="w-6 h-6 rounded border border-gray-300"
+                            style={{ backgroundColor: customer?.color_code || '#ffffff' }}
+                        />
                     </div>
                 </div>
             </DetailCard>

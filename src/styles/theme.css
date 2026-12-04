@@ -38,6 +38,8 @@
      terms of these, so retuning them here retunes every mapped page at once.
      ===================== */
   --color-surface: #f5f4f0; /* wireframe --surface: card header strips, table heads, chips */
+     --color-detail-icon-bg: #F6F4EE;
+     --color-detail-icon-fg: rgba(26, 26, 24, 0.68);
   --color-hover: #f7f6f2; /* wireframe --hover */
   --color-line: rgba(26, 26, 24, 0.08); /* wireframe --line */
   --color-line-card: rgba(26, 26, 24, 0.09); /* wireframe --line9 */
@@ -5711,6 +5713,9 @@ html body [class*="border-l-4"][class*="border-l-[#C72030]"] span[class*="bg-[#C
   background-color: #f5f4f0 !important;
   color: rgba(26, 26, 24, 0.68) !important;
 }
+html body .ticket-create-form [class*="border-l-4"][class*="border-l-[#DA7756]"] span[class*="bg-[#DA7756]"] {
+  background-color: #ffffff !important;
+}
 
 /* Remaining coral text on forms (labels, links, "Choose File") → primary ink */
 html body .text-\[\#DA7756\],
@@ -6349,6 +6354,9 @@ html body button[style*="#DA7756"] {
 html body [class*="rounded-full"][class*="bg-[#E5E0D3]"] {
   background-color: var(--color-surface) !important;
   color: var(--color-ink-68) !important;
+}
+html body .ticket-details-page [class~="w-10"][class~="h-10"][class~="rounded-full"][class*="bg-[#E5E0D3]"] {
+  background-color: #ffffff !important;
 }
 html body [class*="rounded-full"][class*="bg-[#E5E0D3]"] svg {
   color: var(--color-ink-68) !important;
@@ -7039,13 +7047,36 @@ html body .MuiFormControl-root:not(.mui-floating-label) > label[data-shrink="fal
   opacity: 1 !important;
 }
 html body .MuiFormControl-root:not(.mui-floating-label):has(> .MuiInputLabel-outlined) .MuiInputBase-input::placeholder {
-  color: var(--color-ink-30);
-  opacity: 1;
+  color: var(--color-ink-30) !important;
+  opacity: 1 !important;
   font-style: normal;
+}
+/* Keep empty control prompts muted consistently across native, MUI, and Radix controls. */
+html body :is(input, textarea)::placeholder,
+html body .MuiInputBase-input::placeholder {
+  color: var(--color-ink-30) !important;
+  opacity: 1 !important;
+}
+/* Native date inputs render their empty format through browser-specific segments, not ::placeholder. */
+html body input[type="date"]:not([value]),
+html body input[type="date"][value=""] {
+  color: var(--color-ink-30) !important;
+}
+html body input[type="date"]:not([value])::-webkit-datetime-edit,
+html body input[type="date"][value=""]::-webkit-datetime-edit {
+  color: var(--color-ink-30) !important;
+}
+html body .MuiPickersSectionList-sectionContent[role="spinbutton"]:not([aria-valuenow]) {
+  color: var(--color-ink-30) !important;
 }
 html body .MuiFormControl-root:not(.mui-floating-label) > .MuiPickersInputBase-root .MuiPickersInputBase-sectionsContainer,
 html body .MuiFormControl-root:not(.mui-floating-label) > .MuiPickersOutlinedInput-root .MuiPickersSectionList-root {
   opacity: 1 !important;
+}
+html body select:has(option[value=""]:checked),
+html body .MuiSelect-select:has(+ input.MuiSelect-nativeInput[value=""]),
+html body [data-placeholder] {
+  color: var(--color-ink-30) !important;
 }
 /* Select placeholders written as <em>Select …</em> render upright and muted */
 html body .MuiSelect-select em {
@@ -7652,4 +7683,75 @@ html body button[role="checkbox"] svg {
   stroke: #ffffff !important;
   opacity: 1 !important;
   visibility: visible !important;
+}
+
+/* Normalize card-header icon tiles globally, including legacy add/detail pages. */
+:is(div, span).detail-card-icon,
+:is(div, span)[class~="w-8"][class~="h-8"][class~="rounded-full"][class~="flex"][class~="items-center"][class~="justify-center"]:not([class~="border"]):has(> svg),
+:is(div, span)[class~="w-9"][class~="h-9"][class~="flex"][class~="items-center"][class~="justify-center"]:has(> svg),
+:is(div, span)[class~="w-10"][class~="h-10"][class~="flex"][class~="items-center"][class~="justify-center"]:has(> svg),
+:is(div, span)[class~="w-12"][class~="h-12"][class~="flex"][class~="items-center"][class~="justify-center"]:has(> svg),
+:is(div, span)[style*="width: 40px"][style*="height: 40px"][class~="flex"][class~="items-center"][class~="justify-center"]:has(> svg) {
+  display: flex !important;
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  border-radius: 50% !important;
+  background-color: var(--color-detail-icon-bg) !important;
+}
+
+:is(div, span).detail-card-icon > svg,
+:is(div, span)[class~="w-8"][class~="h-8"][class~="rounded-full"][class~="flex"][class~="items-center"][class~="justify-center"]:not([class~="border"]):has(> svg) > svg,
+:is(div, span)[class~="w-9"][class~="h-9"][class~="flex"][class~="items-center"][class~="justify-center"]:has(> svg) > svg,
+:is(div, span)[class~="w-10"][class~="h-10"][class~="flex"][class~="items-center"][class~="justify-center"]:has(> svg) > svg,
+:is(div, span)[class~="w-12"][class~="h-12"][class~="flex"][class~="items-center"][class~="justify-center"]:has(> svg) > svg,
+:is(div, span)[style*="width: 40px"][style*="height: 40px"][class~="flex"][class~="items-center"][class~="justify-center"]:has(> svg) > svg {
+  width: 18px !important;
+  height: 18px !important;
+  color: var(--color-detail-icon-fg) !important;
+}
+
+/* Legacy Figma card headers use a semantic wrapper instead of size utilities. */
+html body .figma-card-icon-wrapper,
+html body .task-detail-section-card .figma-card-icon-wrapper,
+html body .task-submission-checklist-card .figma-card-icon-wrapper {
+  display: flex !important;
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 36px !important;
+  border-radius: 50% !important;
+  background-color: var(--color-detail-icon-bg) !important;
+}
+
+html body .figma-card-icon,
+html body .task-detail-section-card .figma-card-icon,
+html body .task-submission-checklist-card .figma-card-icon {
+  width: 18px !important;
+  height: 18px !important;
+  color: var(--color-detail-icon-fg) !important;
+  stroke: currentColor !important;
+}
+
+/* Bare card-heading icons (for example MUI Box + h3 headers) use the same tile. */
+html body #root main :is(div, section):has(> svg + :is(h1, h2, h3, h4)) > svg:first-child {
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 9px !important;
+  flex-shrink: 0 !important;
+  border-radius: 50% !important;
+  background-color: var(--color-detail-icon-bg) !important;
+  color: var(--color-detail-icon-fg) !important;
+  stroke: currentColor !important;
 }

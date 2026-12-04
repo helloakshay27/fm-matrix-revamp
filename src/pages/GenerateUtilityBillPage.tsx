@@ -435,7 +435,7 @@ export const GenerateUtilityBillPage = () => {
               </div>
 
               {/* Period & location, then readings */}
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                 <TextField
                   label="From Date"
                   type="date"
@@ -554,7 +554,7 @@ export const GenerateUtilityBillPage = () => {
               note={!formData.totalConsumption ? 'Generate the adjustment factor first' : undefined}
             />
             <div>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-3 xl:grid-cols-5">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                 <div>
                   <span className={fieldLabelClass}>Adjustment Factor</span>
                   <div className={`${staticBoxClass} border-[rgba(26,26,24,0.12)] bg-[var(--color-surface)] ${formData.adjustment ? 'font-semibold text-[var(--color-text)]' : 'text-[var(--color-ink-48)]'}`}>
