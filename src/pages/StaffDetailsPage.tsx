@@ -9,6 +9,30 @@ import { Edit, Printer, ArrowLeft, Loader2, ChevronDown, ChevronUp, User, MapPin
 import { staffService, SocietyStaffDetails } from '@/services/staffService';
 import { toast } from 'sonner';
 import { useDynamicPermissions } from '@/hooks/useDynamicPermissions';
+import { EnhancedTable } from '@/components/enhanced-table/EnhancedTable';
+import { ColumnConfig } from '@/hooks/useEnhancedTable';
+
+type StaffScheduleRow = Record<string, string>;
+
+const staffScheduleColumns: ColumnConfig[] = [
+  { key: 'day', label: 'Day', defaultVisible: true, hideable: false },
+  { key: 'time', label: 'Time', defaultVisible: true, hideable: false },
+];
+
+const StaffDetailField = ({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) => (
+  <div className="min-w-0">
+    <p className="mb-1 text-base text-gray-500">{label}</p>
+    <div className="break-words text-base font-semibold text-gray-900">
+      {children}
+    </div>
+  </div>
+);
 
 export const StaffDetailsPage = () => {
   const { id } = useParams();
@@ -217,16 +241,16 @@ export const StaffDetailsPage = () => {
     children: React.ReactNode;
     hasData?: boolean;
   }) => (
-    <div className="bg-white shadow-sm rounded-lg overflow-hidden mb-4 sm:mb-6">
+    <div className="mb-4 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm sm:mb-6">
       <div 
         onClick={onToggle} 
-        className="flex items-center justify-between cursor-pointer border-l-4 border-l-[#DA7756] p-3 sm:p-6 bg-white"
+        className="flex cursor-pointer items-center justify-between bg-white p-4 sm:p-6"
       >
-        <div className="flex items-center gap-2 text-[#DA7756] text-sm sm:text-base font-semibold">
-          <span className="bg-[#DA7756] text-white rounded-full w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center text-xs sm:text-sm shrink-0">
-            <Icon className="w-3 h-3 sm:w-4 sm:h-4" />
+        <div className="flex items-center gap-3 font-semibold text-gray-900">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F6F4EE] text-gray-600">
+            <Icon className="h-5 w-5" />
           </span>
-          <h3 className="text-sm sm:text-base font-semibold uppercase text-[#DA7756]">
+          <h3 className="text-lg font-semibold uppercase text-[#1A1A1A]">
             {title}
           </h3>
         </div>
@@ -239,7 +263,7 @@ export const StaffDetailsPage = () => {
       </div>
       {isExpanded && (
         <div 
-          className="border-l-4 border-l-[#DA7756] px-3 pb-4 sm:px-6 sm:pb-6 bg-white"
+          className="bg-white px-4 pb-4 sm:px-6 sm:pb-6"
         >
           {children}
         </div>
@@ -312,121 +336,61 @@ export const StaffDetailsPage = () => {
           <p className="text-gray-600 mb-4">{staff.work_type_name}</p>
         </div>
 
-        {/* Two Column Grid for Data */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-sm">
-          <div className="space-y-4">
-            {hasData(staff.full_name) && (
-              <div className="flex items-start">
-                <span className="text-gray-500 w-40 flex-shrink-0 font-medium">Name</span>
-                <span className="text-gray-500 mx-3">:</span>
-                <span className="text-gray-900 font-semibold flex-1">{staff.full_name}</span>
-              </div>
-            )}
-            
-            {hasData(staff.email) && (
-              <div className="flex items-start">
-                <span className="text-gray-500 w-40 flex-shrink-0 font-medium">Email</span>
-                <span className="text-gray-500 mx-3">:</span>
-                <span className="text-blue-600 font-semibold flex-1">{staff.email}</span>
-              </div>
-            )}
-            
-            {hasData(staff.mobile) && (
-              <div className="flex items-start">
-                <span className="text-gray-500 w-40 flex-shrink-0 font-medium">Mobile</span>
-                <span className="text-gray-500 mx-3">:</span>
-                <span className="text-gray-900 font-semibold flex-1">{staff.mobile}</span>
-              </div>
-            )}
-            
-            {hasData(staff.vendor_name) && (
-              <div className="flex items-start">
-                <span className="text-gray-500 w-40 flex-shrink-0 font-medium">Vendor Name</span>
-                <span className="text-gray-500 mx-3">:</span>
-                <span className="text-gray-900 font-semibold flex-1">{staff.vendor_name}</span>
-              </div>
-            )}
-            
-            {hasData(staff.soc_staff_id) && (
-              <div className="flex items-start">
-                <span className="text-gray-500 w-40 flex-shrink-0 font-medium">Staff ID</span>
-                <span className="text-gray-500 mx-3">:</span>
-                <span className="text-gray-900 font-semibold flex-1">{staff.soc_staff_id}</span>
-              </div>
-            )}
-            
-            {hasData(staff.valid_from) && (
-              <div className="flex items-start">
-                <span className="text-gray-500 w-40 flex-shrink-0 font-medium">Valid From</span>
-                <span className="text-gray-500 mx-3">:</span>
-                <span className="text-gray-900 font-semibold flex-1">{formatDate(staff.valid_from)}</span>
-              </div>
-            )}
-
-             {hasData(staff.status_text) && (
-              <div className="flex items-start">
-                <span className="text-gray-500 w-40 flex-shrink-0 font-medium">Status</span>
-                <span className="text-gray-500 mx-3">:</span>
-                <div className="flex-1">
-                  <span className={`px-2 py-1 rounded text-xs font-medium ${
-                    staff.status_text === 'Approved' ? 'bg-green-100 text-green-600' :
-                    staff.status_text === 'Pending' ? 'bg-yellow-100 text-yellow-600' :
-                    'bg-red-100 text-red-600'
-                  }`}>
-                    {staff.status_text}
-                  </span>
-                </div>
-              </div>
-            )}
-          </div>
-          
-          <div className="space-y-4">
-           
-            
-            {hasData(staff.department_name) && (
-              <div className="flex items-start">
-                <span className="text-gray-500 w-40 flex-shrink-0 font-medium">Department</span>
-                <span className="text-gray-500 mx-3">:</span>
-                <span className="text-gray-900 font-semibold flex-1">{staff.department_name}</span>
-              </div>
-            )}
-            
-            {hasData(staff.unit_name) && (
-              <div className="flex items-start">
-                <span className="text-gray-500 w-40 flex-shrink-0 font-medium">Unit</span>
-                <span className="text-gray-500 mx-3">:</span>
-                <span className="text-gray-900 font-semibold flex-1">{staff.unit_name}</span>
-              </div>
-            )}
-            
-            {hasData(staff.work_type_name) && (
-              <div className="flex items-start">
-                <span className="text-gray-500 w-40 flex-shrink-0 font-medium">Work Type</span>
-                <span className="text-gray-500 mx-3">:</span>
-                <span className="text-gray-900 font-semibold flex-1">{staff.work_type_name}</span>
-              </div>
-            )}
-            
-            {hasData(staff.created_at) && (
-              <div className="flex items-start">
-                <span className="text-gray-500 w-40 flex-shrink-0 font-medium">Created On</span>
-                <span className="text-gray-500 mx-3">:</span>
-                <span className="text-gray-900 font-semibold flex-1">{formatDate(staff.created_at)}</span>
-              </div>
-            )}
-            
-            <div className="flex items-start">
-              <span className="text-gray-500 w-40 flex-shrink-0 font-medium">Number Verified</span>
-              <span className="text-gray-500 mx-3">:</span>
-              <div className="flex-1">
-                <span className={`px-2 py-1 rounded text-xs font-medium ${
-                  staff.number_verified ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'
-                }`}>
-                  {staff.number_verified ? 'Verified' : 'Not Verified'}
-                </span>
-              </div>
-            </div>
-          </div>
+        <div className="grid grid-cols-1 gap-x-8 gap-y-6 text-sm sm:grid-cols-2 xl:grid-cols-3">
+          {hasData(staff.full_name) && (
+            <StaffDetailField label="Name">{staff.full_name}</StaffDetailField>
+          )}
+          {hasData(staff.email) && (
+            <StaffDetailField label="Email">
+              <span className="text-blue-600">{staff.email}</span>
+            </StaffDetailField>
+          )}
+          {hasData(staff.mobile) && (
+            <StaffDetailField label="Mobile">{staff.mobile}</StaffDetailField>
+          )}
+          {hasData(staff.vendor_name) && (
+            <StaffDetailField label="Vendor Name">{staff.vendor_name}</StaffDetailField>
+          )}
+          {hasData(staff.soc_staff_id) && (
+            <StaffDetailField label="Staff ID">{staff.soc_staff_id}</StaffDetailField>
+          )}
+          {hasData(staff.valid_from) && (
+            <StaffDetailField label="Valid From">
+              {formatDate(staff.valid_from)}
+            </StaffDetailField>
+          )}
+          {hasData(staff.status_text) && (
+            <StaffDetailField label="Status">
+              <span className={`rounded px-2 py-1 text-xs font-medium ${
+                staff.status_text === 'Approved' ? 'bg-green-100 text-green-600' :
+                staff.status_text === 'Pending' ? 'bg-yellow-100 text-yellow-600' :
+                'bg-red-100 text-red-600'
+              }`}>
+                {staff.status_text}
+              </span>
+            </StaffDetailField>
+          )}
+          {hasData(staff.department_name) && (
+            <StaffDetailField label="Department">{staff.department_name}</StaffDetailField>
+          )}
+          {hasData(staff.unit_name) && (
+            <StaffDetailField label="Unit">{staff.unit_name}</StaffDetailField>
+          )}
+          {hasData(staff.work_type_name) && (
+            <StaffDetailField label="Work Type">{staff.work_type_name}</StaffDetailField>
+          )}
+          {hasData(staff.created_at) && (
+            <StaffDetailField label="Created On">
+              {formatDate(staff.created_at)}
+            </StaffDetailField>
+          )}
+          <StaffDetailField label="Number Verified">
+            <span className={`rounded px-2 py-1 text-xs font-medium ${
+              staff.number_verified ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'
+            }`}>
+              {staff.number_verified ? 'Verified' : 'Not Verified'}
+            </span>
+          </StaffDetailField>
         </div>
       </ExpandableSection>
 
@@ -438,16 +402,12 @@ export const StaffDetailsPage = () => {
         onToggle={() => toggleSection('workInfo')}
         hasData={hasData(staff.expiry_type) || hasData(staff.expiry_value)}
       >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-sm">
-          <div className="space-y-4">
-            {hasData(staff.expiry_type) && (
-              <div className="flex items-start">
-                <span className="text-gray-500 w-40 flex-shrink-0 font-medium">Expiry Type</span>
-                <span className="text-gray-500 mx-3">:</span>
-                <span className="text-gray-900 font-semibold flex-1">{staff.expiry_type} ({staff.expiry_value})</span>
-              </div>
-            )}
-          </div>
+        <div className="grid grid-cols-1 gap-x-8 gap-y-6 text-sm sm:grid-cols-2 xl:grid-cols-3">
+          {hasData(staff.expiry_type) && (
+            <StaffDetailField label="Expiry Type">
+              {staff.expiry_type} ({staff.expiry_value})
+            </StaffDetailField>
+          )}
         </div>
       </ExpandableSection>
 
@@ -460,25 +420,25 @@ export const StaffDetailsPage = () => {
         hasData={staff.helpdesk_operations && staff.helpdesk_operations.length > 0}
       >
         {staff.helpdesk_operations && staff.helpdesk_operations.length > 0 ? (
-          <div className="bg-white rounded-lg border">
-            <div className="grid grid-cols-2 gap-4 p-4">
-              <div className="text-center font-semibold border-b border-gray-300 pb-2">Day</div>
-              <div className="text-center font-semibold border-b border-gray-300 pb-2">Time</div>
-              {staff.helpdesk_operations.map((operation, index) => (
-                <React.Fragment key={index}>
-                  <div className="text-center py-2 border-b border-gray-200">
-                    {operation.day}
-                  </div>
-                  <div className="text-center py-2 border-b border-gray-200 text-blue-600">
-                    {operation.start_hour && operation.end_hour 
-                      ? `${formatTime(operation.start_hour, operation.start_min)} to ${formatTime(operation.end_hour, operation.end_min)}`
-                      : '--:-- to --:--'
-                    }
-                  </div>
-                </React.Fragment>
-              ))}
-            </div>
-          </div>
+          <EnhancedTable
+            data={staff.helpdesk_operations.map((operation, index): StaffScheduleRow => ({
+              id: String(operation.id ?? index),
+              day: operation.day,
+              time: operation.start_hour && operation.end_hour
+                ? `${formatTime(operation.start_hour, operation.start_min)} to ${formatTime(operation.end_hour, operation.end_min)}`
+                : '--:-- to --:--',
+            }))}
+            columns={staffScheduleColumns}
+            renderCell={(item, columnKey) =>
+              columnKey === 'time'
+                ? <span className="text-blue-600">{item.time}</span>
+                : item[columnKey] || '-'
+            }
+            storageKey="staff-schedule-information"
+            hideTableSearch
+            hideTableExport
+            hideColumnsButton
+          />
         ) : (
           <p className="text-gray-500 text-center py-8">No schedule information found</p>
         )}

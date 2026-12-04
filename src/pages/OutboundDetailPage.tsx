@@ -416,41 +416,30 @@ export const OutboundDetailPage: React.FC = () => {
                                 </div>
                                 <h2 className="text-lg font-bold">OUTBOUND DETAILS</h2>
                             </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 text-[15px] p-4 gap-6">
-                                <div className="space-y-3">
-                                    <div className="flex">
-                                        <span className="text-gray-500 w-48 flex-shrink-0">Sender Name</span>
-                                        <span className="text-gray-500 mx-2">:</span>
-                                        <span className="text-gray-900 font-medium">{outboundData.senderName}</span>
-                                    </div>
-                                    <div className="flex">
-                                        <span className="text-gray-500 w-48 flex-shrink-0">Recipient Name</span>
-                                        <span className="text-gray-500 mx-2">:</span>
-                                        <span className="text-gray-900 font-medium">{outboundData.recipientName}</span>
-                                    </div>
-                                    <div className="flex">
-                                        <span className="text-gray-500 w-48 flex-shrink-0">Recipient Address</span>
-                                        <span className="text-gray-500 mx-2">:</span>
-                                        <span className="text-gray-900 font-medium">{outboundData.recipientAddress}</span>
-                                    </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 text-[15px] p-4 gap-x-6 gap-y-6">
+                                <div className="space-y-1">
+                                    <span className="block text-base text-gray-500">Sender Name</span>
+                                    <span className="block text-base font-medium text-gray-900">{outboundData.senderName}</span>
                                 </div>
-
-                                <div className="space-y-3">
-                                    <div className="flex">
-                                        <span className="text-gray-500 w-48 flex-shrink-0">Date of Sending</span>
-                                        <span className="text-gray-500 mx-2">:</span>
-                                        <span className="text-gray-900 font-medium">{outboundData.dateOfSending}</span>
-                                    </div>
-                                    <div className="flex">
-                                        <span className="text-gray-500 w-48 flex-shrink-0">Recipient Mobile</span>
-                                        <span className="text-gray-500 mx-2">:</span>
-                                        <span className="text-gray-900 font-medium">{outboundData.recipientMobile}</span>
-                                    </div>
-                                    <div className="flex">
-                                        <span className="text-gray-500 w-48 flex-shrink-0">Recipient Email ID</span>
-                                        <span className="text-gray-500 mx-2">:</span>
-                                        <span className="text-gray-900 font-medium">{outboundData.recipientEmail}</span>
-                                    </div>
+                                <div className="space-y-1">
+                                    <span className="block text-base text-gray-500">Recipient Name</span>
+                                    <span className="block text-base font-medium text-gray-900">{outboundData.recipientName}</span>
+                                </div>
+                                <div className="space-y-1">
+                                    <span className="block text-base text-gray-500">Recipient Address</span>
+                                    <span className="block text-base font-medium text-gray-900">{outboundData.recipientAddress}</span>
+                                </div>
+                                <div className="space-y-1">
+                                    <span className="block text-base text-gray-500">Date of Sending</span>
+                                    <span className="block text-base font-medium text-gray-900">{outboundData.dateOfSending}</span>
+                                </div>
+                                <div className="space-y-1">
+                                    <span className="block text-base text-gray-500">Recipient Mobile</span>
+                                    <span className="block text-base font-medium text-gray-900">{outboundData.recipientMobile}</span>
+                                </div>
+                                <div className="space-y-1">
+                                    <span className="block text-base text-gray-500">Recipient Email ID</span>
+                                    <span className="block text-base font-medium text-gray-900">{outboundData.recipientEmail}</span>
                                 </div>
                             </div>
                         </div>
@@ -465,36 +454,26 @@ export const OutboundDetailPage: React.FC = () => {
                                 </div>
                                 <h2 className="text-lg font-bold">COURIER DETAILS</h2>
                             </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 text-[15px] p-4 gap-6">
-                                <div className="space-y-3">
-                                    <div className="flex">
-                                        <span className="text-gray-500 w-48 flex-shrink-0">Vendor</span>
-                                        <span className="text-gray-500 mx-2">:</span>
-                                        <span className="text-gray-900 font-medium">{outboundData.vendor}</span>
-                                    </div>
-                                    <div className="flex">
-                                        <span className="text-gray-500 w-48 flex-shrink-0">AWB Number</span>
-                                        <span className="text-gray-500 mx-2">:</span>
-                                        <span className="text-gray-900 font-medium">{outboundData.awbNumber}</span>
-                                    </div>
-                                    <div className="flex">
-                                        <span className="text-gray-500 w-48 flex-shrink-0">Track Status</span>
-                                        <span className="text-gray-500 mx-2">:</span>
-                                        <span className="text-gray-900 font-medium">{outboundData.trackStatus}</span>
-                                    </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 text-[15px] p-4 gap-x-6 gap-y-6">
+                                <div className="space-y-1">
+                                    <span className="block text-base text-gray-500">Vendor</span>
+                                    <span className="block text-base font-medium text-gray-900">{outboundData.vendor}</span>
                                 </div>
-
-                                <div className="space-y-3">
-                                    <div className="flex">
-                                        <span className="text-gray-500 w-48 flex-shrink-0">SPOC Person</span>
-                                        <span className="text-gray-500 mx-2">:</span>
-                                        <span className="text-gray-900 font-medium">{outboundData.spocPerson}</span>
-                                    </div>
-                                    <div className="flex">
-                                        <span className="text-gray-500 w-48 flex-shrink-0">Contact Number</span>
-                                        <span className="text-gray-500 mx-2">:</span>
-                                        <span className="text-gray-900 font-medium">{outboundData.contactNumber}</span>
-                                    </div>
+                                <div className="space-y-1">
+                                    <span className="block text-base text-gray-500">AWB Number</span>
+                                    <span className="block text-base font-medium text-gray-900">{outboundData.awbNumber}</span>
+                                </div>
+                                <div className="space-y-1">
+                                    <span className="block text-base text-gray-500">Track Status</span>
+                                    <span className="block text-base font-medium text-gray-900">{outboundData.trackStatus}</span>
+                                </div>
+                                <div className="space-y-1">
+                                    <span className="block text-base text-gray-500">SPOC Person</span>
+                                    <span className="block text-base font-medium text-gray-900">{outboundData.spocPerson}</span>
+                                </div>
+                                <div className="space-y-1">
+                                    <span className="block text-base text-gray-500">Contact Number</span>
+                                    <span className="block text-base font-medium text-gray-900">{outboundData.contactNumber}</span>
                                 </div>
                             </div>
                         </div>

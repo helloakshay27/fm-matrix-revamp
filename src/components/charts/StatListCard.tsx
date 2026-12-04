@@ -14,6 +14,8 @@ export interface StatListCardProps {
   title: string;
   subtitle?: string;
   rows: StatListRow[];
+  /** Grouped rows under small uppercase headings (e.g. GUEST / SUPPORT STAFF). Used instead of `rows` when set. */
+  sections?: { heading: string; rows: StatListRow[] }[];
   note?: string;
   /** Cap the list to this many rows and scroll the rest inside the card. */
   maxRows?: number;
@@ -27,7 +29,25 @@ export interface StatListCardProps {
  * aged, Godrej Living distress, By User/Department/Tenant, Repeat
  * extensions, etc). No existing chart card covered this shape.
  */
-export function StatListCard({ title, subtitle, rows, note, maxRows, borderTone, className }: StatListCardProps) {
+export function StatListCard({ title, subtitle, rows, sections, note, maxRows, borderTone, className }: StatListCardProps) {
+  const renderRow = (row: StatListRow, key: string) => (
+    <div
+      key={key}
+      onClick={row.onClick}
+      className={cn(
+        "flex items-center justify-between gap-3 py-2 text-brand-body-5 first:pt-0 last:pb-0",
+        row.onClick && "cursor-pointer hover:text-brand"
+      )}
+    >
+      <span className="text-brand-text">{row.label}</span>
+      {row.badge ? (
+        <TableBadge tone={row.badge.tone}>{row.badge.label}</TableBadge>
+      ) : (
+        <span className="font-semibold text-brand-text flex-shrink-0">{row.value}</span>
+      )}
+    </div>
+  );
+
   return (
     <Card
       className={cn(
@@ -43,26 +63,19 @@ export function StatListCard({ title, subtitle, rows, note, maxRows, borderTone,
       </CardHeader>
       <CardContent>
         <div
-          className={cn("divide-y divide-brand-border", maxRows && "no-drag overflow-y-auto pr-1")}
+          className={cn(!sections && "divide-y divide-brand-border", maxRows && "no-drag overflow-y-auto pr-1")}
           style={maxRows ? { maxHeight: maxRows * 37 } : undefined}
         >
-          {rows.map((row) => (
-            <div
-              key={row.label}
-              onClick={row.onClick}
-              className={cn(
-                "flex items-center justify-between gap-3 py-2 text-brand-body-5 first:pt-0 last:pb-0",
-                row.onClick && "cursor-pointer hover:text-brand"
-              )}
-            >
-              <span className="text-brand-text">{row.label}</span>
-              {row.badge ? (
-                <TableBadge tone={row.badge.tone}>{row.badge.label}</TableBadge>
-              ) : (
-                <span className="font-semibold text-brand-text flex-shrink-0">{row.value}</span>
-              )}
-            </div>
-          ))}
+          {sections
+            ? sections.map((section) => (
+                <div key={section.heading} className="pb-2 last:pb-0">
+                  <div className="pt-3 pb-1 text-[11px] font-bold uppercase tracking-wide text-brand-green first:pt-0">{section.heading}</div>
+                  <div className="divide-y divide-brand-border">
+                    {section.rows.map((row) => renderRow(row, `${section.heading}-${row.label}`))}
+                  </div>
+                </div>
+              ))
+            : rows.map((row) => renderRow(row, row.label))}
         </div>
 
         {note && <p className="text-brand-body-5 text-brand-text-light leading-relaxed mt-3">{note}</p>}

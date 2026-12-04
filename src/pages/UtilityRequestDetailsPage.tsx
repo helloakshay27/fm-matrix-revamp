@@ -237,62 +237,52 @@ export const UtilityRequestDetailsPage = () => {
         {/* Basic Details Card */}
         <Card className="w-full">
           <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2 text-sm font-semibold text-gray-900 sm:text-base">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gray-100">
-                <File className="h-4 w-4 text-gray-700" />
+            <CardTitle className="flex items-center gap-3 text-lg font-semibold uppercase text-[#1A1A1A]">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F6F4EE]">
+                <File className="h-5 w-5 text-gray-600" />
               </span>
               <span>BASIC DETAILS</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="px-6 pb-6 pt-2">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {/* Left Column */}
-              <div className="space-y-4">
-                <div className="flex justify-between">
-                  <span className="text-gray-600 font-medium">Customer</span>
-                  <span className="text-gray-900 font-semibold">: {data.customer}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600 font-medium">Total consumption</span>
-                  <span className="text-gray-900 font-semibold">: {data.totalConsumption}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600 font-medium">Rate</span>
-                  <span className="text-gray-900 font-semibold">: {data.rate}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600 font-medium">Reading type</span>
-                  <span className="text-gray-900 font-semibold">: {data.readingType}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600 font-medium">To date</span>
-                  <span className="text-gray-900 font-semibold">: {data.toDate}</span>
-                </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-6">
+              <div>
+                <p className="mb-1 text-base text-gray-500">Customer</p>
+                <p className="text-base font-semibold text-gray-900">{data.customer}</p>
               </div>
-
-              {/* Right Column */}
-              <div className="space-y-4">
-                <div className="flex justify-between">
-                  <span className="text-gray-600 font-medium">Status</span>
-                  <div className="flex items-center gap-2">
-                    <span className="text-gray-900">:</span>
-                    <Badge className={getStatusColor(data.status)}>
-                      {data.status}
-                    </Badge>
-                  </div>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600 font-medium">Amount</span>
-                  <span className="text-gray-900 font-semibold">: {data.amount}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600 font-medium">Plant detail</span>
-                  <span className="text-gray-900 font-semibold">: {data.plantDetail || '-'}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600 font-medium">From Date</span>
-                  <span className="text-gray-900 font-semibold">: {data.fromDate}</span>
-                </div>
+              <div>
+                <p className="mb-1 text-base text-gray-500">Total consumption</p>
+                <p className="text-base font-semibold text-gray-900">{data.totalConsumption}</p>
+              </div>
+              <div>
+                <p className="mb-1 text-base text-gray-500">Rate</p>
+                <p className="text-base font-semibold text-gray-900">{data.rate}</p>
+              </div>
+              <div>
+                <p className="mb-1 text-base text-gray-500">Reading type</p>
+                <p className="text-base font-semibold text-gray-900">{data.readingType}</p>
+              </div>
+              <div>
+                <p className="mb-1 text-base text-gray-500">To date</p>
+                <p className="text-base font-semibold text-gray-900">{data.toDate}</p>
+              </div>
+              <div>
+                <p className="mb-1 text-base text-gray-500">Status</p>
+                <Badge className={getStatusColor(data.status)}>
+                  {data.status}
+                </Badge>
+              </div>
+              <div>
+                <p className="mb-1 text-base text-gray-500">Amount</p>
+                <p className="text-base font-semibold text-gray-900">{data.amount}</p>
+              </div>
+              <div>
+                <p className="mb-1 text-base text-gray-500">Plant detail</p>
+                <p className="text-base font-semibold text-gray-900">{data.plantDetail || '-'}</p>
+              </div>
+              <div>
+                <p className="mb-1 text-base text-gray-500">From Date</p>
+                <p className="text-base font-semibold text-gray-900">{data.fromDate}</p>
               </div>
             </div>
           </CardContent>
@@ -301,9 +291,9 @@ export const UtilityRequestDetailsPage = () => {
         {/* Consumption Details Card */}
         <Card className="w-full">
           <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2 text-sm font-semibold text-gray-900 sm:text-base">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gray-100">
-                <FileChartLine className="h-4 w-4 text-gray-700" />
+            <CardTitle className="flex items-center gap-3 text-sm font-semibold text-gray-900 sm:text-base">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F6F4EE]">
+                <FileChartLine className="h-5 w-5 text-gray-600" />
               </span>
               <span>Consumption Details</span>
             </CardTitle>

@@ -248,6 +248,17 @@ html body .veda-theme .pc-pop .pc-title {
   color: var(--ink);
 }
 html body .veda-theme .pc-pop .pc-title.pc-title-left { text-align: left; }
+html body .veda-theme .pc-pop .pc-title-btn {
+  background: none;
+  border: 0;
+  padding: 2px 6px;
+  margin: 0 1px;
+  border-radius: 8px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+html body .veda-theme .pc-pop .pc-title-btn:hover { background: rgba(26, 26, 24, 0.06); }
 html body .veda-theme .pc-pop .pc-nav {
   display: inline-flex;
   align-items: center;

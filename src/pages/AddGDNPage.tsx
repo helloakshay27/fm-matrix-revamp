@@ -544,7 +544,7 @@ export const AddGDNPage = () => {
         <section className="bg-white border border-gray-200 rounded-2xl shadow-sm p-6">
           <SectionHeader title="Basic Details" icon={FileText} />
 
-          <div className="border border-gray-200 rounded-md shadow-sm p-3 md:ml-2 max-w-5xl">
+          <div className="md:ml-2 max-w-5xl">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start pr-0 md:pr-9">
               <TextField
                 label={requiredLabel("GDN Date")}
@@ -580,7 +580,7 @@ export const AddGDNPage = () => {
               {inventoryItems.map((item, index) => (
                 <div
                   key={index}
-                  className="relative p-4 border rounded-lg"
+                  className="relative"
                 >
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-start pr-0 md:pr-9">
                     <FormControl

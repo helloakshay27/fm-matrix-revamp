@@ -30,10 +30,12 @@ const LABEL_KEYS = [
 
 const isObj = (v: unknown): v is Row => !!v && typeof v === "object" && !Array.isArray(v);
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+export const humanize = (k: string) =>
+  k.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).replace(/\bPct\b/, "%");
 const isPct = (k: string) => /percent|pct|rate|compliance/i.test(k);
 
 /** Inner payload of an endpoint response (the key usually matches the endpoint name). */
-function payloadOf(res: PatrollingResponse | undefined, endpoint: string): unknown {
+export function payloadOf(res: PatrollingResponse | undefined, endpoint: string): unknown {
   if (!res) return undefined;
   if (res[endpoint] !== undefined) return res[endpoint];
   if (res.data !== undefined) return res.data;
@@ -44,7 +46,7 @@ function payloadOf(res: PatrollingResponse | undefined, endpoint: string): unkno
 const NUM_STR = /^-?\d+(\.\d+)?\s*%?$/;
 
 /** Deep-convert numeric strings ("12", "85.5%") to numbers so the charts can plot them. */
-function coerce(v: unknown): unknown {
+export function coerce(v: unknown): unknown {
   if (typeof v === "string" && NUM_STR.test(v.trim())) return parseFloat(v);
   if (Array.isArray(v)) return v.map(coerce);
   if (isObj(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, coerce(x)]));
@@ -80,7 +82,7 @@ function zipParallel(p: Row): Row[] {
 }
 
 /** Best-effort conversion of any payload into chartable rows. */
-function toRows(raw: unknown, depth = 0): Row[] {
+export function toRows(raw: unknown, depth = 0): Row[] {
   const p = depth === 0 ? coerce(raw) : raw;
   if (Array.isArray(p)) {
     if (p.some(isObj)) return p.filter(isObj);
@@ -106,7 +108,7 @@ function toRows(raw: unknown, depth = 0): Row[] {
   return entries.map(([k, v]) => ({ name: humanize(k), ...(v as Row) }));
 }
 
-function labelKeyOf(rows: Row[]): string {
+export function labelKeyOf(rows: Row[]): string {
   const first = rows[0] ?? {};
   return (
     LABEL_KEYS.find((k) => typeof first[k] === "string") ??
@@ -115,7 +117,7 @@ function labelKeyOf(rows: Row[]): string {
   );
 }
 
-function numericKeysOf(rows: Row[], labelKey: string): string[] {
+export function numericKeysOf(rows: Row[], labelKey: string): string[] {
   const keys = new Set<string>();
   rows.forEach((r) =>
     Object.entries(r).forEach(([k, v]) => {

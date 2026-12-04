@@ -91,6 +91,57 @@ const formatDateToDDMMYYYY = (dateString: string) => {
   }
 };
 
+const ticketDetailSummaryColumns: ColumnConfig[] = [
+  {
+    key: "assignee",
+    label: "Assignee",
+    sortable: false,
+    draggable: false,
+    hideable: false,
+    defaultVisible: true,
+  },
+  {
+    key: "responseTat",
+    label: "Response TAT",
+    sortable: false,
+    draggable: false,
+    hideable: false,
+    defaultVisible: true,
+  },
+  {
+    key: "resolutionTat",
+    label: "Resolution TAT",
+    sortable: false,
+    draggable: false,
+    hideable: false,
+    defaultVisible: true,
+  },
+  {
+    key: "redFlag",
+    label: "Red Flag",
+    sortable: false,
+    draggable: false,
+    hideable: false,
+    defaultVisible: true,
+  },
+  {
+    key: "goldenTicket",
+    label: "Golden Ticket",
+    sortable: false,
+    draggable: false,
+    hideable: false,
+    defaultVisible: true,
+  },
+  {
+    key: "attachments",
+    label: "Attachments",
+    sortable: false,
+    draggable: false,
+    hideable: false,
+    defaultVisible: true,
+  },
+];
+
 const ticketLogColumns: ColumnConfig[] = [
   {
     key: "dateTime",
@@ -5907,7 +5958,7 @@ export const TicketDetailsPage = () => {
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="analytics" className="p-4 sm:p-6">
+          <TabsContent value="analytics" className="px-0 pb-0 pt-6">
             <Tabs
               defaultValue="analytics"
               style={{ width: "100%" }}
@@ -5970,120 +6021,41 @@ export const TicketDetailsPage = () => {
                   </div>
 
                   {/* Ticket Detail Table */}
-                  <div
-                    className="rounded-xl p-3 sm:p-6 border shadow-lg"
-                    style={{ backgroundColor: "#FFFFFF" }}
-                  >
-                    <div className="overflow-x-auto">
-                      <table className="min-w-full border border-gray-300 rounded-lg">
-                        <thead>
-                          <tr>
-                            {[
-                              "Assignee",
-                              "Response TAT",
-                              "Resolution TAT",
-                              <div
-                                key="red-flag"
-                                className="flex items-center justify-center w-full gap-1"
-                              >
-                                Red Flag
-                                <svg
-                                  xmlns="http://www.w3.org/2000/svg"
-                                  width="13"
-                                  height="16"
-                                  viewBox="0 0 13 16"
-                                  fill="none"
-                                >
-                                  <path
-                                    d="M1 8.5V15.5C1 15.642 0.952 15.7607 0.856 15.856C0.76 15.9513 0.641 15.9993 0.499 16C0.357 16.0007 0.238333 15.9527 0.143 15.856C0.0476668 15.7593 0 15.6407 0 15.5V1.308C0 1.07934 0.0773332 0.887338 0.232 0.732004C0.386667 0.576671 0.578667 0.499338 0.808 0.500004H6.521C6.71433 0.500004 6.887 0.559004 7.039 0.677004C7.191 0.795004 7.28567 0.951671 7.323 1.147L7.593 2.5H12.193C12.4217 2.5 12.6133 2.57667 12.768 2.73C12.9227 2.88334 13 3.07334 13 3.3V9.7C13 9.92667 12.9227 10.1167 12.768 10.27C12.6133 10.4233 12.4213 10.5 12.192 10.5H8.48C8.28667 10.5 8.114 10.441 7.962 10.323C7.81 10.205 7.71533 10.0483 7.678 9.853L7.407 8.5H1Z"
-                                    fill="var(--color-primary)"
-                                  />
-                                </svg>
-                              </div>,
-                              <div
-                                key="golden-ticket"
-                                className="flex items-center justify-center w-full gap-1"
-                              >
-                                Golden Ticket
-                                <svg
-                                  xmlns="http://www.w3.org/2000/svg"
-                                  width="21"
-                                  height="21"
-                                  viewBox="0 0 21 21"
-                                  fill="none"
-                                >
-                                  <path
-                                    d="M10.5005 3L8.54219 7.8L3.36719 8.18333L7.33385 11.5333L6.09219 16.5667L10.5005 13.8333L14.9089 16.5667L13.6672 11.5333L17.6339 8.18333L12.4589 7.8L10.5005 3Z"
-                                    fill="#CCC500"
-                                    stroke="#CCC500"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                  />
-                                </svg>
-                              </div>,
-                              "Attachments",
-                            ].map((header, idx) => (
-                              <th
-                                key={idx}
-                                className="p-4 border border-gray-300"
-                                style={{ backgroundColor: "#FFFFFF" }}
-                              >
-                                <div className="flex items-center justify-center text-black font-semibold text-lg">
-                                  {header}
-                                </div>
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr>
-                            <td className="p-4 text-center border border-gray-300 bg-white">
-                              {ticketData?.assigned_to ? (
-                                <Check className="w-6 h-6 text-green-600 mx-auto" />
-                              ) : (
-                                <X className="w-6 h-6 text-red-500 keep-red mx-auto" />
-                              )}
-                            </td>
-                            <td className="p-4 text-center border border-gray-300 bg-white">
-                              {ticketData?.response_tat ? (
-                                <Check className="w-6 h-6 text-green-600 mx-auto" />
-                              ) : (
-                                <X className="w-6 h-6 text-red-500 keep-red mx-auto" />
-                              )}
-                            </td>
-                            <td className="p-4 text-center border border-gray-300 bg-white">
-                              {ticketData?.resolution_tat ? (
-                                <Check className="w-6 h-6 text-green-600 mx-auto" />
-                              ) : (
-                                <X className="w-6 h-6 text-red-500 keep-red mx-auto" />
-                              )}
-                            </td>
-                            <td className="p-4 text-center border border-gray-300 bg-white">
-                              {ticketData?.is_flagged ? (
-                                <Check className="w-6 h-6 text-green-600 mx-auto" />
-                              ) : (
-                                <X className="w-6 h-6 text-red-500 keep-red mx-auto" />
-                              )}
-                            </td>
-                            <td className="p-4 text-center border border-gray-300 bg-white">
-                              {ticketData?.is_golden_ticket ? (
-                                <Check className="w-6 h-6 text-green-600 mx-auto" />
-                              ) : (
-                                <X className="w-6 h-6 text-red-500 keep-red mx-auto" />
-                              )}
-                            </td>
-                            <td className="p-4 text-center border border-gray-300 bg-white">
-                              {ticketData?.documents?.length > 0 ? (
-                                <Check className="w-6 h-6 text-green-600 mx-auto" />
-                              ) : (
-                                <X className="w-6 h-6 text-red-500 keep-red mx-auto" />
-                              )}
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
+                  <EnhancedTable
+                    data={[
+                      {
+                        id: "ticket-detail",
+                        assignee: Boolean(ticketData?.assigned_to),
+                        responseTat: Boolean(ticketData?.response_tat),
+                        resolutionTat: Boolean(ticketData?.resolution_tat),
+                        redFlag: Boolean(ticketData?.is_flagged),
+                        goldenTicket: Boolean(ticketData?.is_golden_ticket),
+                        attachments: Boolean(ticketData?.documents?.length),
+                      },
+                    ]}
+                    columns={ticketDetailSummaryColumns}
+                    renderCell={(item, columnKey) => {
+                      const value = item[columnKey as keyof typeof item];
+                      if (typeof value !== "boolean") return "—";
+
+                      return (
+                        <div className="flex items-center justify-center">
+                          {value ? (
+                            <Check className="w-6 h-6 text-green-600" />
+                          ) : (
+                            <X className="w-6 h-6 text-red-500 keep-red" />
+                          )}
+                        </div>
+                      );
+                    }}
+                    storageKey="ticket-detail-summary-table"
+                    getItemId={(item) => item.id}
+                    hideTableSearch
+                    hideTableExport
+                    hideColumnsButton
+                    className="[&_th]:!text-center [&_td]:!text-center"
+                    emptyMessage="No ticket summary available"
+                  />
 
                   {/* Cards Grid */}
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -11614,7 +11586,7 @@ export const TicketDetailsPage = () => {
             </Tabs>
           </TabsContent>
 
-          <TabsContent value="details" className="space-y-8 p-6">
+          <TabsContent value="details" className="space-y-8 px-0 pb-0 pt-6">
             <div className="space-y-6">
               {/* Check if there's any ticket data to display */}
               {hasData(ticketData.heading) ||
@@ -17234,7 +17206,7 @@ export const TicketDetailsPage = () => {
           {/* Image Preview Modal - Using AttachmentPreviewModal Component */}
 
           {/* Cost Approval Tab */}
-          <TabsContent value="cost-approval" className="p-4 sm:p-6">
+          <TabsContent value="cost-approval" className="px-0 pb-0 pt-6">
             {ticketData.cost_approval_enabled &&
             ticketData.requests &&
             ticketData.requests.length > 0 ? (
@@ -17359,7 +17331,7 @@ export const TicketDetailsPage = () => {
           </TabsContent>
 
           {/* Action Logs Tab */}
-          <TabsContent value="action-logs" className="p-4 sm:p-6">
+          <TabsContent value="action-logs" className="px-0 pb-0 pt-6">
             <div className="w-full min-w-0 max-w-full">
               <EnhancedTable
                 data={complaintLogs.map((log: any, index: number) => ({

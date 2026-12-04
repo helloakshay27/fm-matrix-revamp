@@ -519,40 +519,40 @@ export const EmployeeDetailsPage = () => {
         </h3>
       </div>
 
-      <div className="grid grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         {[
           {
             title: "On Boarding",
             count: "0 Items",
-            color: "bg-white border border-brand",
           },
           {
             title: "Employee Handbook",
             count: "0 Items",
-            color: "bg-white border border-brand",
           },
           {
             title: "Employee Compensation",
             count: "0 Items",
-            color: "bg-white border border-brand",
           },
           {
             title: "Employee Management & Record keeping",
             count: "0 Items",
-            color: "bg-white border border-brand",
           },
           {
             title: "Exit Process",
             count: "0 Items",
-            color: "bg-white border border-brand",
           },
         ].map((doc, index) => (
-          <div key={index} className={`p-4 rounded-lg ${doc.color}`}>
-            <div className="flex items-center gap-2 mb-2">
-              <FileText className="w-4 h-4 text-brand shrink-0" />
-              <h4 className="font-medium text-sm text-brand">{doc.title}</h4>
+          <div
+            key={index}
+            className="relative min-h-[150px] rounded-2xl bg-[#F6F4EE] p-6"
+          >
+            <div className="absolute right-6 top-6 flex h-12 w-12 items-center justify-center rounded-xl bg-white text-gray-600">
+              <FileText className="h-6 w-6" />
             </div>
-            <p className="text-sm text-brand">{doc.count}</p>
+            <div className="pr-14">
+              <h4 className="mb-2 text-base font-medium text-gray-600">{doc.title}</h4>
+              <p className="text-xl font-semibold text-gray-900">{doc.count}</p>
+            </div>
           </div>
         ))}
       </div>

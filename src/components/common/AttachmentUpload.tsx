@@ -1,5 +1,5 @@
 import React, { useId, useRef } from 'react';
-import { Plus, X } from 'lucide-react';
+import { Plus, Upload, X } from 'lucide-react';
 
 // Add Asset page ka "Asset Image" / attachments upload box (AddAssetPage.tsx ~line 12665)
 // ka shared version. Colors theme tokens se — hex mat daalo.
@@ -9,6 +9,8 @@ interface AttachmentUploadProps {
   label?: string;
   /** "Choose ..." text, e.g. "Choose Logo" */
   chooseText?: string;
+  /** Use the centered dropzone design from the Asset Image uploader */
+  variant?: 'default' | 'dropzone';
   /** Upload button text, e.g. "Upload Logo" */
   uploadText?: string;
   /** Text jab koi file select nahi hai */
@@ -26,6 +28,7 @@ interface AttachmentUploadProps {
 export const AttachmentUpload = ({
   label,
   chooseText = 'Choose File',
+  variant = 'default',
   uploadText = 'Upload File',
   emptyText = 'No file chosen',
   accept,
@@ -72,14 +75,28 @@ export const AttachmentUpload = ({
               : undefined
           }
         >
-          <div className="flex items-center justify-center space-x-2 mb-2">
-            <span className="text-brand font-medium text-xs sm:text-sm">{chooseText}</span>
-            <span className="text-gray-500 text-xs sm:text-sm">
-              {files.length > 0
-                ? `${files.length} file${files.length > 1 ? 's' : ''} selected`
-                : emptyText}
-            </span>
-          </div>
+          {variant === 'dropzone' ? (
+            <div className="flex flex-col items-center justify-center gap-2">
+              <Upload className="w-[18px] h-[18px] text-gray-900" aria-hidden="true" />
+              <span className="text-[12.5px] font-semibold text-gray-900">
+                Drop a file or choose one
+              </span>
+              <span className="text-[11px] text-gray-400">
+                {files.length > 0
+                  ? `${files.length} file${files.length > 1 ? 's' : ''} selected`
+                  : emptyText}
+              </span>
+            </div>
+          ) : (
+            <div className="flex items-center justify-center space-x-2 mb-2">
+              <span className="text-brand font-medium text-xs sm:text-sm">{chooseText}</span>
+              <span className="text-gray-500 text-xs sm:text-sm">
+                {files.length > 0
+                  ? `${files.length} file${files.length > 1 ? 's' : ''} selected`
+                  : emptyText}
+              </span>
+            </div>
+          )}
         </label>
         {files.length > 0 && (
           <div className="mt-2 space-y-1">
@@ -103,17 +120,19 @@ export const AttachmentUpload = ({
             ))}
           </div>
         )}
-        <div className="mt-2">
-          <button
-            type="button"
-            onClick={() => (onBrowse ? onBrowse() : inputRef.current?.click())}
-            disabled={disabled}
-            className="text-xs sm:text-sm bg-[var(--color-bg)] text-brand px-3 sm:px-4 py-1 sm:py-2 rounded-md hover:bg-brand-selected flex items-center mx-auto"
-          >
-            <Plus className="w-4 h-4 mr-1 sm:mr-2 text-brand" />
-            {uploadText}
-          </button>
-        </div>
+        {variant !== 'dropzone' && (
+          <div className="mt-2">
+            <button
+              type="button"
+              onClick={() => (onBrowse ? onBrowse() : inputRef.current?.click())}
+              disabled={disabled}
+              className="text-xs sm:text-sm bg-[var(--color-bg)] text-brand px-3 sm:px-4 py-1 sm:py-2 rounded-md hover:bg-brand-selected flex items-center mx-auto"
+            >
+              <Plus className="w-4 h-4 mr-1 sm:mr-2 text-brand" />
+              {uploadText}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import {
     TextField,
     FormControl,
@@ -19,8 +19,9 @@ import {
 } from "@mui/material";
 import { Button } from "@/components/ui/button";
 import { Megaphone, Paperclip, SlidersHorizontal } from "lucide-react";
-import { AttachFile, ArrowBack, Delete } from "@mui/icons-material";
+import { ArrowBack, Delete } from "@mui/icons-material";
 import { useNavigate } from "react-router-dom";
+import { AttachmentDropzone } from "@/components/AttachmentDropzone";
 import { useAppDispatch } from "@/store/hooks";
 import { fetchFMUsers } from "@/store/slices/fmUserSlice";
 import { toast } from "sonner";
@@ -32,8 +33,6 @@ export const AddClubBroadcastPage = () => {
     const dispatch = useAppDispatch();
     const navigate = useNavigate();
     const cmEvents = useClubManagementEvents();
-    const fileInputRef = useRef<HTMLInputElement>(null);
-
     const token = localStorage.getItem("token");
     const baseUrl = localStorage.getItem("baseUrl");
 
@@ -142,21 +141,9 @@ export const AddClubBroadcastPage = () => {
         }
     };
 
-    const handleFileUpload = () => {
-        if (fileInputRef.current) {
-            fileInputRef.current.click();
-        }
-    };
-
-    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const files = event.target.files;
-        if (files) {
-            const newFiles = Array.from(files).filter((file) =>
-                file.type.startsWith("image/")
-            );
-            setAttachments((prev) => [...prev, ...newFiles]);
-            event.target.value = ""; // Reset file input
-        }
+    const handleFilesAdded = (files: File[]) => {
+        const imageFiles = files.filter((file) => file.type.startsWith("image/"));
+        setAttachments((prev) => [...prev, ...imageFiles]);
     };
 
     const handleRemoveFile = (index: number) => {
@@ -452,30 +439,12 @@ export const AddClubBroadcastPage = () => {
                         </Typography>
                     </Box>
 
-                    <Box
-                        onClick={handleFileUpload}
-                        sx={{
-                            border: "2px dashed #ccc",
-                            borderRadius: 2,
-                            p: 4,
-                            textAlign: "center",
-                            cursor: "pointer",
-                            "&:hover": { borderColor: "#999" },
-                        }}
-                    >
-                        <AttachFile sx={{ fontSize: 48, color: "#ccc", mb: 2 }} />
-                        <Typography variant="body2" color="text.secondary">
-                            Choose files | {attachments.length > 0 ? `${attachments.length} file(s) chosen` : "No file chosen"}
-                        </Typography>
-                    </Box>
-
-                    <input
-                        type="file"
+                    <AttachmentDropzone
+                        onFilesAdded={handleFilesAdded}
+                        fileCount={attachments.length}
                         accept="image/*"
                         multiple
-                        hidden
-                        ref={fileInputRef}
-                        onChange={handleFileChange}
+                        className="rounded-2xl py-10"
                     />
 
                     {attachments.length > 0 && (

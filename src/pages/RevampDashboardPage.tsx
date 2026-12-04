@@ -109,6 +109,8 @@ import {
   useIncidentsDashboardData,
   useCrmDashboardData,
   useFinanceDashboardData,
+  useSecurityDashboardData,
+  useUtilityDashboardData,
 } from "@/hooks/useFmDashboardData";
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
@@ -2036,6 +2038,30 @@ export default function RevampDashboardPage() {
     enabled: (isFinanceView || (isMyDashboardModule && savedFinanceKeys.size > 0)) && !sitesLoading && dashboardSiteIds.length > 0,
   });
 
+  const {
+    data: securityApiData,
+    errors: securityErrors,
+    loading: securityLoading,
+    error: securityError,
+  } = useSecurityDashboardData({
+    siteIds: dashboardSiteIds,
+    fromDate: dashboardFromDate,
+    toDate: dashboardToDate,
+    enabled: (isSecurityView || (isMyDashboardModule && savedSecurityKeys.size > 0)) && !sitesLoading && dashboardSiteIds.length > 0,
+  });
+
+  const {
+    data: utilityApiData,
+    errors: utilityErrors,
+    loading: utilityLoading,
+    error: utilityError,
+  } = useUtilityDashboardData({
+    siteIds: dashboardSiteIds,
+    fromDate: dashboardFromDate,
+    toDate: dashboardToDate,
+    enabled: (isUtilityView || (isMyDashboardModule && savedUtilityKeys.size > 0)) && !sitesLoading && dashboardSiteIds.length > 0,
+  });
+
   // Which section(s) failed to load — each one gets its own toast naming the
   // card/API that failed, instead of one generic banner above the grid.
   const failedSections = useMemo(
@@ -2056,6 +2082,8 @@ export default function RevampDashboardPage() {
         { label: "Incidents", error: incidentsError },
         { label: "CRM", error: crmError },
         { label: "Finance", error: financeError },
+        { label: "Security", error: securityError },
+        { label: "Utility", error: utilityError },
       ].filter((s): s is { label: string; error: string } => s.error !== null),
     [
       sitesError,
@@ -2073,6 +2101,8 @@ export default function RevampDashboardPage() {
       incidentsError,
       crmError,
       financeError,
+      securityError,
+      utilityError,
     ]
   );
   const shownFailedSectionLabelsRef = useRef<Set<string>>(new Set());
@@ -6408,9 +6438,9 @@ export default function RevampDashboardPage() {
         ) : isTransitioningView ? (
           <TransitioningPanel activeSection={activeSubTab} />
         ) : isUtilityView ? (
-          <UtilityPanel activeSection={activeSubTab} />
+          <UtilityPanel activeSection={activeSubTab} data={utilityApiData} errors={utilityErrors} loading={utilityLoading || sitesLoading} />
         ) : isSecurityView ? (
-          <SecurityPanel activeSection={activeSubTab} />
+          <SecurityPanel activeSection={activeSubTab} data={securityApiData} errors={securityErrors} loading={securityLoading || sitesLoading} />
         ) : isVasView ? (
           <VasPanel activeSection={activeSubTab} />
         ) : (
@@ -6486,8 +6516,8 @@ export default function RevampDashboardPage() {
             {savedTransitioningKeys.size > 0 && (
               <TransitioningPanel activeSection="" visibleKeys={savedTransitioningKeys} />
             )}
-            {savedUtilityKeys.size > 0 && <UtilityPanel activeSection="" visibleKeys={savedUtilityKeys} />}
-            {savedSecurityKeys.size > 0 && <SecurityPanel activeSection="" visibleKeys={savedSecurityKeys} />}
+            {savedUtilityKeys.size > 0 && <UtilityPanel activeSection="" visibleKeys={savedUtilityKeys} data={utilityApiData} errors={utilityErrors} loading={utilityLoading || sitesLoading} />}
+            {savedSecurityKeys.size > 0 && <SecurityPanel activeSection="" visibleKeys={savedSecurityKeys} data={securityApiData} errors={securityErrors} loading={securityLoading || sitesLoading} />}
             {savedVasKeys.size > 0 && <VasPanel activeSection="" visibleKeys={savedVasKeys} />}
             {savedMaintenanceKeys.size === 0 &&
               savedSafetyKeys.size === 0 &&

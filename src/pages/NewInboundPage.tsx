@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, Upload, Settings, Package, Plus, X } from 'lucide-react';
+import { ArrowLeft, Settings, Package, Plus, X, Paperclip } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
 import { TextField, FormControl, InputLabel, Select as MuiSelect, MenuItem, FormHelperText } from '@mui/material';
@@ -12,6 +12,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { API_CONFIG, getFullUrl, getAuthHeader } from '@/config/apiConfig';
+import { AttachmentDropzone } from '@/components/AttachmentDropzone';
 
 interface FormData {
     vendor: string;
@@ -257,10 +258,10 @@ export const NewInboundPage = () => {
         }
     };
 
-    const handleFileUpload = (packageId: number, files: FileList | null) => {
-        if (files) {
+    const handleFileUpload = (packageId: number, files: File[]) => {
+        if (files.length > 0) {
             setPackages(prev => prev.map(pkg =>
-                pkg.id === packageId ? { ...pkg, attachments: Array.from(files) } : pkg
+                pkg.id === packageId ? { ...pkg, attachments: files } : pkg
             ));
             clearPackageFieldError(packageId, 'attachments');
         }
@@ -582,11 +583,11 @@ export const NewInboundPage = () => {
                         </section>
 
                     {packages.map((pkg, index) => (
-                        <section
-                            key={pkg.id}
+                        <React.Fragment key={pkg.id}>
+                          <section
                             className="bg-white"
                             style={{ border: '1px solid var(--color-line-card)', borderRadius: 16, padding: '22px 24px' }}
-                        >
+                          >
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, gap: 16 }}>
                                 <div className="flex items-center">
                                     <div
@@ -827,50 +828,35 @@ export const NewInboundPage = () => {
                                         )}
                                     </div>
 
-                                    <div className="lg:col-span-4" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                                        <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-ink-68)' }}>
-                                            Attachments
-                                        </label>
-                                        <div
-                                            style={{
-                                                border: '2px dashed #EBE9E2',
-                                                borderRadius: 12,
-                                                padding: 18,
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                gap: 10,
-                                                background: '#fff',
-                                            }}
-                                        >
-                                            <input
-                                                type="file"
-                                                multiple
-                                                className="hidden"
-                                                id={`attachments-upload-${pkg.id}`}
-                                                onChange={e => handleFileUpload(pkg.id, e.target.files)}
-                                            />
-                                            <button
-                                                type="button"
-                                                onClick={() => document.getElementById(`attachments-upload-${pkg.id}`)?.click()}
-                                                className="inline-flex h-[42px] shrink-0 items-center justify-center gap-2 rounded-lg border border-[var(--color-line)] bg-white px-[22px] text-[13px] font-semibold text-[var(--color-ink-68)] hover:border-[rgba(26,26,24,0.28)] hover:text-[var(--color-text)]"
-                                            >
-                                                <Upload className="h-4 w-4" />
-                                                Choose file
-                                            </button>
-                                            <span style={{ fontSize: 12.5, fontWeight: 500, color: 'var(--color-ink-48)' }}>
-                                                {pkg.attachments.length > 0
-                                                    ? `${pkg.attachments.length} file(s) selected`
-                                                    : 'No file chosen'}
-                                            </span>
-                                            {packageErrors[pkg.id]?.attachments && (
-                                                <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--color-danger)' }}>
-                                                    {packageErrors[pkg.id]?.attachments}
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
                                 </div>
-                        </section>
+                          </section>
+                          <section
+                            className="bg-white"
+                            style={{ border: '1px solid var(--color-line-card)', borderRadius: 16, padding: '22px 24px' }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', marginBottom: 16 }}>
+                              <div
+                                className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-surface)] text-[var(--color-ink-68)]"
+                                style={{ marginRight: 8 }}
+                              >
+                                <Paperclip className="h-4 w-4" />
+                              </div>
+                              <span style={{ fontSize: 14, fontWeight: 600, lineHeight: 1.4, color: 'var(--color-text)' }}>
+                                ADD ATTACHMENTS {packages.length > 1 && `(${index + 1})`}
+                              </span>
+                            </div>
+                            <AttachmentDropzone
+                              onFilesAdded={files => handleFileUpload(pkg.id, files)}
+                              fileCount={pkg.attachments.length}
+                              multiple
+                            />
+                            {packageErrors[pkg.id]?.attachments && (
+                              <p className="mt-2 text-sm text-[var(--color-danger)]">
+                                {packageErrors[pkg.id]?.attachments}
+                              </p>
+                            )}
+                          </section>
+                        </React.Fragment>
                     ))}
 
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10 }}>

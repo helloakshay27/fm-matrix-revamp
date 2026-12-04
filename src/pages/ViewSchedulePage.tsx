@@ -898,7 +898,7 @@ export const ViewSchedulePage = () => {
                   ];
 
                   return (
-                    <div className="rounded-lg border border-gray-200 overflow-hidden">
+                    <div className="overflow-hidden">
                       <EnhancedTable
                         data={timeSetupData}
                         columns={timeSetupColumns}
@@ -1043,7 +1043,7 @@ export const ViewSchedulePage = () => {
               </CardHeader>
               <CardContent>
                 {customForm?.sch_type === 'Service' ? (
-                  <div className="rounded-lg border border-gray-200 overflow-hidden">
+                  <div className="overflow-hidden">
                     <EnhancedTable
                       data={(assetTask?.services || []).map((service, index) => ({
                         rowId: `service-${index}`,
@@ -1066,7 +1066,7 @@ export const ViewSchedulePage = () => {
                     />
                   </div>
                 ) : (
-                  <div className="rounded-lg border border-gray-200 overflow-hidden">
+                  <div className="overflow-hidden">
                     <EnhancedTable
                       data={(assetTask?.assets || []).map((asset, index) => ({
                         rowId: `asset-${index}`,
@@ -1107,7 +1107,7 @@ export const ViewSchedulePage = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="rounded-lg border border-gray-200 overflow-hidden">
+                <div className="overflow-hidden">
                   <EnhancedTable
                     data={(emailRules || []).map((rule, index) => ({
                       rowId: `email-rule-${index}`,
@@ -1151,7 +1151,7 @@ export const ViewSchedulePage = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="rounded-lg border border-gray-200 overflow-hidden">
+                <div className="overflow-hidden">
                   <EnhancedTable
                     data={
                       customForm?.sch_type === 'Service'

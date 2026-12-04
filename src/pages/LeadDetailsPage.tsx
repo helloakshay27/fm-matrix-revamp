@@ -56,14 +56,14 @@ export const LeadDetailsPage = () => {
 
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
-      <div className="max-w-4xl mx-auto">
+      <div className="w-full">
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-[10px] flex items-center justify-center bg-gray-100 text-gray-500 shrink-0">
+              <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[var(--color-detail-icon-bg)] text-gray-500 shrink-0">
                 <FileText className="w-[18px] h-[18px]" />
               </div>
-              <h1 className="text-sm font-semibold uppercase text-[#1A1A1A]">Detail</h1>
+              <h1 className="text-lg font-semibold uppercase text-[#1A1A1A]">Detail</h1>
             </div>
             {shouldShow("Lead", "update") && (
             <Button
@@ -75,59 +75,46 @@ export const LeadDetailsPage = () => {
             )}
           </div>
           
-          <div className="grid grid-cols-2 gap-x-16 gap-y-6 mb-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-6 mb-8">
             <div>
-              <div className="mb-4">
-                <h3 className="text-sm font-medium text-gray-700 mb-1">ID</h3>
-                <p className="text-gray-900">{leadData.id}</p>
-              </div>
-              
-              <div className="mb-4">
-                <h3 className="text-sm font-medium text-gray-700 mb-1">Refer Code</h3>
-                <p className="text-gray-900">{leadData.referCode}</p>
-              </div>
-              
-              <div className="mb-4">
-                <h3 className="text-sm font-medium text-gray-700 mb-1">Refer to</h3>
-                <p className="text-gray-900">{leadData.referTo}</p>
-              </div>
-              
-              <div className="mb-4">
-                <h3 className="text-sm font-medium text-gray-700 mb-1">Status</h3>
-                <p className="text-gray-900">{leadData.status}</p>
-              </div>
-              
-              <div className="mb-4">
-                <h3 className="text-sm font-medium text-gray-700 mb-1">Lead Stage</h3>
-                <p className="text-gray-900">{leadData.leadStage}</p>
-              </div>
-              
-              <div className="mb-4">
-                <h3 className="text-sm font-medium text-gray-700 mb-1">Created on</h3>
-                <p className="text-gray-900">{leadData.createdOn}</p>
-              </div>
+              <h3 className="text-sm text-gray-500 mb-1">ID</h3>
+              <p className="text-sm font-medium text-gray-900">{leadData.id}</p>
             </div>
-            
             <div>
-              <div className="mb-4">
-                <h3 className="text-sm font-medium text-gray-700 mb-1">Referred by</h3>
-                <p className="text-gray-900">{leadData.referredBy}</p>
-              </div>
-              
-              <div className="mb-4">
-                <h3 className="text-sm font-medium text-gray-700 mb-1">Project</h3>
-                <p className="text-gray-900">{leadData.project}</p>
-              </div>
-              
-              <div className="mb-4">
-                <h3 className="text-sm font-medium text-gray-700 mb-1">Mobile</h3>
-                <p className="text-gray-900">{leadData.mobile}</p>
-              </div>
-              
-              <div className="mb-4">
-                <h3 className="text-sm font-medium text-gray-700 mb-1">Client Email</h3>
-                <p className="text-gray-900">{leadData.clientEmail || '-'}</p>
-              </div>
+              <h3 className="text-sm text-gray-500 mb-1">Refer Code</h3>
+              <p className="text-sm font-medium text-gray-900">{leadData.referCode}</p>
+            </div>
+            <div>
+              <h3 className="text-sm text-gray-500 mb-1">Refer to</h3>
+              <p className="text-sm font-medium text-gray-900">{leadData.referTo}</p>
+            </div>
+            <div>
+              <h3 className="text-sm text-gray-500 mb-1">Referred by</h3>
+              <p className="text-sm font-medium text-gray-900">{leadData.referredBy}</p>
+            </div>
+            <div>
+              <h3 className="text-sm text-gray-500 mb-1">Project</h3>
+              <p className="text-sm font-medium text-gray-900">{leadData.project}</p>
+            </div>
+            <div>
+              <h3 className="text-sm text-gray-500 mb-1">Mobile</h3>
+              <p className="text-sm font-medium text-gray-900">{leadData.mobile}</p>
+            </div>
+            <div>
+              <h3 className="text-sm text-gray-500 mb-1">Status</h3>
+              <p className="text-sm font-medium text-gray-900">{leadData.status}</p>
+            </div>
+            <div>
+              <h3 className="text-sm text-gray-500 mb-1">Lead Stage</h3>
+              <p className="text-sm font-medium text-gray-900">{leadData.leadStage}</p>
+            </div>
+            <div>
+              <h3 className="text-sm text-gray-500 mb-1">Created on</h3>
+              <p className="text-sm font-medium text-gray-900">{leadData.createdOn}</p>
+            </div>
+            <div>
+              <h3 className="text-sm text-gray-500 mb-1">Client Email</h3>
+              <p className="text-sm font-medium text-gray-900">{leadData.clientEmail || '-'}</p>
             </div>
           </div>
           

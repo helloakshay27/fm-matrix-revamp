@@ -795,73 +795,67 @@ export const AddSurveyMapping = () => {
       </header>
 
       <Section title="Survey Selection" icon={<List className="w-3.5 h-3.5" />}>
-        <div className="space-y-6">
-          <div className="rounded-md border border-dashed bg-muted/30 p-4">
-            {/* <p className="mb-3 text-sm font-medium text-muted-foreground">Select Survey for All Location Configurations</p> */}
-
-            <div className="space-y-4">
-              {/* Single Survey Selection */}
-              <div className="grid grid-cols-1 gap-6">
-                <FormControl
-                  fullWidth
-                  variant="outlined"
-                  sx={{ "& .MuiInputBase-root": fieldStyles }}
-                >
-                  <InputLabel shrink>
-                    Select Survey <span className="text-red-500">*</span>
-                  </InputLabel>
-                  <Select
-                    value={selectedSurveyId || ""}
-                    onChange={handleSurveyChange}
-                    label="Select Survey"
-                    notched
-                    displayEmpty
-                    disabled={loadingSurveys}
-                  >
-                    {selectedSurveyId === null && (
-                      <MenuItem disabled value="">
-                        <em style={{ color: "#999", fontStyle: "italic" }}>
-                          Select a survey
-                        </em>
-                      </MenuItem>
-                    )}
-                    {loadingSurveys ? (
-                      <MenuItem disabled>
-                        <CircularProgress size={20} sx={{ mr: 1 }} />
-                        Loading surveys...
-                      </MenuItem>
-                    ) : (
-                      surveys.map((survey) => (
-                        <MenuItem key={survey.id} value={survey.id}>
-                          <Box>
-                            <div className="font-medium">{survey.name}</div>
-                            {/* <div className="text-xs text-gray-500">
-                              Questions: {survey.questions_count} | Type: {survey.check_type}
-                            </div> */}
-                          </Box>
-                        </MenuItem>
-                      ))
-                    )}
-                  </Select>
-                </FormControl>
-              </div>
-
-              {selectedSurveyId && (
-                <div className="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg">
-                  <p className="text-sm text-green-800">
-                    ✅ Survey selected:{" "}
-                    <span className="font-medium">
-                      {surveys.find((s) => s.id === selectedSurveyId)?.name}
-                    </span>
-                  </p>
-                  <p className="text-xs text-green-600 mt-1">
-                    This survey will be applied to all location configurations
-                    below.
-                  </p>
-                </div>
-              )}
-            </div>
+        <div className="space-y-4">
+          {/* Single Survey Selection */}
+          <div className="grid grid-cols-1 gap-6">
+            <FormControl
+              fullWidth
+              variant="outlined"
+              sx={{ "& .MuiInputBase-root": fieldStyles }}
+            >
+              <InputLabel shrink>
+                Select Survey <span className="text-red-500">*</span>
+              </InputLabel>
+              <Select
+                value={selectedSurveyId || ""}
+                onChange={handleSurveyChange}
+                label="Select Survey"
+                notched
+                displayEmpty
+                disabled={loadingSurveys}
+              >
+                {selectedSurveyId === null && (
+                  <MenuItem disabled value="">
+                    <em style={{ color: "#999", fontStyle: "italic" }}>
+                      Select a survey
+                    </em>
+                  </MenuItem>
+                )}
+                {loadingSurveys ? (
+                  <MenuItem disabled>
+                    <CircularProgress size={20} sx={{ mr: 1 }} />
+                    Loading surveys...
+                  </MenuItem>
+                ) : (
+                  surveys.map((survey) => (
+                    <MenuItem key={survey.id} value={survey.id}>
+                      <Box>
+                        <div className="font-medium">{survey.name}</div>
+                        {/* <div className="text-xs text-gray-500">
+                          Questions: {survey.questions_count} | Type: {survey.check_type}
+                        </div> */}
+                      </Box>
+                    </MenuItem>
+                  ))
+                )}
+              </Select>
+            </FormControl>
           </div>
+
+          {selectedSurveyId && (
+            <div className="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg">
+              <p className="text-sm text-green-800">
+                ✅ Survey selected:{" "}
+                <span className="font-medium">
+                  {surveys.find((s) => s.id === selectedSurveyId)?.name}
+                </span>
+              </p>
+              <p className="text-xs text-green-600 mt-1">
+                This survey will be applied to all location configurations
+                below.
+              </p>
+            </div>
+          )}
         </div>
       </Section>
 
@@ -873,7 +867,7 @@ export const AddSurveyMapping = () => {
           {surveyMappings.map((mapping, mappingIdx) => (
             <div
               key={mapping.id}
-              className="relative rounded-md border border-dashed bg-muted/30 p-4"
+              className="relative"
             >
               {surveyMappings.length > 1 && (
                 <button
@@ -887,17 +881,19 @@ export const AddSurveyMapping = () => {
                 </button>
               )}
 
-              <p className="mb-4 text-sm font-medium text-muted-foreground">
-                Location Configuration {mappingIdx + 1}
-                {selectedSurveyId && (
-                  <span className="ml-2 text-blue-600">
-                    (
-                    {surveys.find((s) => s.id === selectedSurveyId)?.name ||
-                      "Survey"}{" "}
-                    will be applied)
-                  </span>
-                )}
-              </p>
+              {surveyMappings.length > 1 && (
+                <p className="mb-4 text-sm font-medium text-muted-foreground">
+                  Location Configuration {mappingIdx + 1}
+                  {selectedSurveyId && (
+                    <span className="ml-2 text-blue-600">
+                      (
+                      {surveys.find((s) => s.id === selectedSurveyId)?.name ||
+                        "Survey"}{" "}
+                      will be applied)
+                    </span>
+                  )}
+                </p>
+              )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {/* Site */}

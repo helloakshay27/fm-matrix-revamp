@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/pagination";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DetailCard } from "@/components/ui/detail-card";
+import { StatsCard } from "@/components/StatsCard";
 import {
   Table,
   TableBody,
@@ -1114,7 +1115,7 @@ export const AMCDetailsPage = () => {
           </TabsList>
 
           {/* AMC Information */}
-          <TabsContent value="amc-information" className="p-0">
+          <TabsContent value="amc-information" className="px-0 pb-0 pt-6">
             {/* Sub-navigation */}
             <div
               style={{ backgroundColor: "rgba(250, 250, 250, 1)" }}
@@ -1169,7 +1170,7 @@ export const AMCDetailsPage = () => {
                 {/* Analytics Sub-tab */}
                 <TabsContent
                   value="analytics"
-                  className="p-4 sm:p-6"
+                  className="p-0"
                   style={{ backgroundColor: "rgba(250, 250, 250, 1)" }}
                 >
                   <AMCAnalyticsTab
@@ -1192,7 +1193,7 @@ export const AMCDetailsPage = () => {
           {/* Supplier Information */}
           <TabsContent
             value="supplier-information"
-            className="p-3 sm:p-6"
+            className="px-0 pb-0 pt-6"
             style={{ backgroundColor: "rgba(250, 250, 250, 1)" }}
           >
             <DetailCard
@@ -1247,7 +1248,7 @@ export const AMCDetailsPage = () => {
           {/* Attachments */}
           <TabsContent
             value="attachments"
-            className="p-3 sm:p-6"
+            className="px-0 pb-0 pt-6"
             style={{ backgroundColor: "rgba(250, 250, 250, 1)" }}
           >
             <DetailCard
@@ -1649,12 +1650,13 @@ export const AMCDetailsPage = () => {
           {/* Scheduled AMC */}
           <TabsContent
             value="scheduled-amc"
-            className="p-3 sm:p-6"
+            className="px-0 pb-0 pt-6"
             style={{ backgroundColor: "rgba(250, 250, 250, 1)" }}
           >
             <DetailCard
               icon={<Calendar className="w-[18px] h-[18px] text-gray-500" />}
               title="Scheduled Tasks"
+              className="!border-0 !bg-transparent !shadow-none !p-0"
             >
                 {(() => {
                   // Total is computed on the frontend; its empty filter value means "no status filter".
@@ -1685,30 +1687,17 @@ export const AMCDetailsPage = () => {
                         {statusCards.map((card) => {
                           const isSelected = occurrenceStatusFilter === card.value;
                           return (
-                            <div
+                            <StatsCard
                               key={card.label}
-                              className="rounded-2xl cursor-pointer"
-                              style={{
-                                backgroundColor: isSelected ? "rgba(230, 226, 218, 1)" : "#F5F4F0",
-                                padding: "18px 20px",
-                              }}
+                              title={card.label}
+                              value={card.count.toString().padStart(2, "0")}
+                              icon={<Calendar className="w-[18px] h-[18px]" />}
+                              selected={isSelected}
                               onClick={() => {
                                 setOccurrenceStatusFilter(card.value);
                                 setOccurrencePage(1);
                               }}
-                            >
-                              <div className="flex items-center gap-3">
-                                <div className="w-9 h-9 bg-white rounded-[10px] flex items-center justify-center shrink-0">
-                                  <Calendar className="w-[18px] h-[18px] text-gray-500" />
-                                </div>
-                                <div>
-                                  <div className="text-2xl font-bold text-black">
-                                    {card.count.toString().padStart(2, "0")}
-                                  </div>
-                                  <div className="text-sm font-medium text-black">{card.label}</div>
-                                </div>
-                              </div>
-                            </div>
+                            />
                           );
                         })}
                       </div>
@@ -1817,7 +1806,7 @@ export const AMCDetailsPage = () => {
           {/* Tickets */}
           <TabsContent
             value="tickets"
-            className="p-3 sm:p-6"
+            className="px-0 pb-0 pt-6"
             style={{ backgroundColor: "rgba(250, 250, 250, 1)" }}
           >
             <DetailCard
@@ -1889,7 +1878,7 @@ export const AMCDetailsPage = () => {
           {/* AMC Visits History */}
           <TabsContent
             value="amc-visits"
-            className="p-3 sm:p-6"
+            className="px-0 pb-0 pt-6"
             style={{ backgroundColor: "rgba(250, 250, 250, 1)" }}
           >
             <DetailCard
@@ -2835,7 +2824,7 @@ export const AMCDetailsPage = () => {
           {/* Association */}
           <TabsContent
             value="association"
-            className="p-3 sm:p-6"
+            className="px-0 pb-0 pt-6"
             style={{ backgroundColor: "rgba(250, 250, 250, 1)" }}
           >
             <DetailCard

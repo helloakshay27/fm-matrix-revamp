@@ -533,21 +533,19 @@ export const ViewVendorAuditPage = () => {
                   ];
 
                   return (
-                    <div className="rounded-lg border border-gray-200 overflow-hidden">
-                      <EnhancedTable
-                        data={timeSetupData}
-                        columns={timeSetupColumns}
-                        renderCell={(item: TimeSetupRow, columnKey: string) =>
-                          item[columnKey as keyof TimeSetupRow]
-                        }
-                        storageKey="view-vendor-audit-time-setup-table"
-                        hideTableSearch
-                        hideTableExport
-                        hideColumnsButton
-                        emptyMessage="No time setup available"
-                        getItemId={(item) => `${item.hour}-${item.minute}-${item.dayValue}-${item.month}`}
-                      />
-                    </div>
+                    <EnhancedTable
+                      data={timeSetupData}
+                      columns={timeSetupColumns}
+                      renderCell={(item: TimeSetupRow, columnKey: string) =>
+                        item[columnKey as keyof TimeSetupRow]
+                      }
+                      storageKey="view-vendor-audit-time-setup-table"
+                      hideTableSearch
+                      hideTableExport
+                      hideColumnsButton
+                      emptyMessage="No time setup available"
+                      getItemId={(item) => `${item.hour}-${item.minute}-${item.dayValue}-${item.month}`}
+                    />
                   );
                 })()}
               </CardContent>
@@ -673,49 +671,45 @@ export const ViewVendorAuditPage = () => {
               </CardHeader>
               <CardContent>
                 {customForm?.sch_type === 'Service' ? (
-                  <div className="rounded-lg border border-gray-200 overflow-hidden">
-                    <EnhancedTable
-                      data={(assetTask?.services || []).map((service) => ({
-                        rowId: String(service.id),
-                        serviceId: service.id,
-                        serviceName: service.service_name || 'N/A',
-                        createdDate: service.created_at ? formatDateTime(service.created_at) : 'N/A',
-                      }))}
-                      columns={[
-                        { key: 'serviceId', label: 'Service ID', sortable: true, hideable: false, defaultVisible: true },
-                        { key: 'serviceName', label: 'Service Name', sortable: true, hideable: false, defaultVisible: true },
-                        { key: 'createdDate', label: 'Created Date', sortable: true, hideable: false, defaultVisible: true },
-                      ]}
-                      renderCell={(item, columnKey) => item[columnKey as keyof typeof item]}
-                      storageKey="view-vendor-audit-association-service-table"
-                      hideTableSearch
-                      hideTableExport
-                      hideColumnsButton
-                      emptyMessage="No services associated"
-                      getItemId={(item) => item.rowId}
-                    />
-                  </div>
+                  <EnhancedTable
+                    data={(assetTask?.services || []).map((service) => ({
+                      rowId: String(service.id),
+                      serviceId: service.id,
+                      serviceName: service.service_name || 'N/A',
+                      createdDate: service.created_at ? formatDateTime(service.created_at) : 'N/A',
+                    }))}
+                    columns={[
+                      { key: 'serviceId', label: 'Service ID', sortable: true, hideable: false, defaultVisible: true },
+                      { key: 'serviceName', label: 'Service Name', sortable: true, hideable: false, defaultVisible: true },
+                      { key: 'createdDate', label: 'Created Date', sortable: true, hideable: false, defaultVisible: true },
+                    ]}
+                    renderCell={(item, columnKey) => item[columnKey as keyof typeof item]}
+                    storageKey="view-vendor-audit-association-service-table"
+                    hideTableSearch
+                    hideTableExport
+                    hideColumnsButton
+                    emptyMessage="No services associated"
+                    getItemId={(item) => item.rowId}
+                  />
                 ) : (
-                  <div className="rounded-lg border border-gray-200 overflow-hidden">
-                    <EnhancedTable
-                      data={(assetTask?.assets || []).map((asset) => ({
-                        rowId: String(asset.id),
-                        assetId: asset.id,
-                        assetName: asset.name || 'N/A',
-                      }))}
-                      columns={[
-                        { key: 'assetId', label: 'Asset ID', sortable: true, hideable: false, defaultVisible: true },
-                        { key: 'assetName', label: 'Asset Name', sortable: true, hideable: false, defaultVisible: true },
-                      ]}
-                      renderCell={(item, columnKey) => item[columnKey as keyof typeof item]}
-                      storageKey="view-vendor-audit-association-asset-table"
-                      hideTableSearch
-                      hideTableExport
-                      hideColumnsButton
-                      emptyMessage="No assets associated"
-                      getItemId={(item) => item.rowId}
-                    />
-                  </div>
+                  <EnhancedTable
+                    data={(assetTask?.assets || []).map((asset) => ({
+                      rowId: String(asset.id),
+                      assetId: asset.id,
+                      assetName: asset.name || 'N/A',
+                    }))}
+                    columns={[
+                      { key: 'assetId', label: 'Asset ID', sortable: true, hideable: false, defaultVisible: true },
+                      { key: 'assetName', label: 'Asset Name', sortable: true, hideable: false, defaultVisible: true },
+                    ]}
+                    renderCell={(item, columnKey) => item[columnKey as keyof typeof item]}
+                    storageKey="view-vendor-audit-association-asset-table"
+                    hideTableSearch
+                    hideTableExport
+                    hideColumnsButton
+                    emptyMessage="No assets associated"
+                    getItemId={(item) => item.rowId}
+                  />
                 )}
               </CardContent>
             </Card>
@@ -733,32 +727,30 @@ export const ViewVendorAuditPage = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="rounded-lg border border-gray-200 overflow-hidden">
-                  <EnhancedTable
-                    data={(emailRules || []).map((rule) => ({
-                      rowId: String(rule.id),
-                      ruleName: rule.rule_name || 'N/A',
-                      triggerType: rule.trigger_type || 'N/A',
-                      triggerTo: rule.trigger_to || 'N/A',
-                      period: `${rule.period_value ?? ''} ${rule.period_type ?? ''}`.trim() || 'N/A',
-                      createdBy: rule.created_by || 'N/A',
-                    }))}
-                    columns={[
-                      { key: 'ruleName', label: 'Rule Name', sortable: true, hideable: false, defaultVisible: true },
-                      { key: 'triggerType', label: 'Trigger Type', sortable: true, hideable: false, defaultVisible: true },
-                      { key: 'triggerTo', label: 'Trigger To', sortable: true, hideable: false, defaultVisible: true },
-                      { key: 'period', label: 'Period', sortable: true, hideable: false, defaultVisible: true },
-                      { key: 'createdBy', label: 'Created By', sortable: true, hideable: false, defaultVisible: true },
-                    ]}
-                    renderCell={(item, columnKey) => item[columnKey as keyof typeof item]}
-                    storageKey="view-vendor-audit-email-rules-table"
-                    hideTableSearch
-                    hideTableExport
-                    hideColumnsButton
-                    emptyMessage="No email trigger rules found"
-                    getItemId={(item) => item.rowId}
-                  />
-                </div>
+                <EnhancedTable
+                  data={(emailRules || []).map((rule) => ({
+                    rowId: String(rule.id),
+                    ruleName: rule.rule_name || 'N/A',
+                    triggerType: rule.trigger_type || 'N/A',
+                    triggerTo: rule.trigger_to || 'N/A',
+                    period: `${rule.period_value ?? ''} ${rule.period_type ?? ''}`.trim() || 'N/A',
+                    createdBy: rule.created_by || 'N/A',
+                  }))}
+                  columns={[
+                    { key: 'ruleName', label: 'Rule Name', sortable: true, hideable: false, defaultVisible: true },
+                    { key: 'triggerType', label: 'Trigger Type', sortable: true, hideable: false, defaultVisible: true },
+                    { key: 'triggerTo', label: 'Trigger To', sortable: true, hideable: false, defaultVisible: true },
+                    { key: 'period', label: 'Period', sortable: true, hideable: false, defaultVisible: true },
+                    { key: 'createdBy', label: 'Created By', sortable: true, hideable: false, defaultVisible: true },
+                  ]}
+                  renderCell={(item, columnKey) => item[columnKey as keyof typeof item]}
+                  storageKey="view-vendor-audit-email-rules-table"
+                  hideTableSearch
+                  hideTableExport
+                  hideColumnsButton
+                  emptyMessage="No email trigger rules found"
+                  getItemId={(item) => item.rowId}
+                />
               </CardContent>
             </Card>
           </TabsContent>
@@ -775,28 +767,26 @@ export const ViewVendorAuditPage = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="rounded-lg border border-gray-200 overflow-hidden">
-                  <EnhancedTable
-                    data={(assetTask?.assets || []).map((asset) => ({
-                      rowId: String(asset.id),
-                      assetName: asset.name || 'N/A',
-                      qrCode: asset.qr_code || 'N/A',
-                      barCode: asset.bar_code || 'N/A',
-                    }))}
-                    columns={[
-                      { key: 'assetName', label: 'Asset Name', sortable: true, hideable: false, defaultVisible: true },
-                      { key: 'qrCode', label: 'QR Code', sortable: true, hideable: false, defaultVisible: true },
-                      { key: 'barCode', label: 'Bar Code', sortable: true, hideable: false, defaultVisible: true },
-                    ]}
-                    renderCell={(item, columnKey) => item[columnKey as keyof typeof item]}
-                    storageKey="view-vendor-audit-asset-mapping-table"
-                    hideTableSearch
-                    hideTableExport
-                    hideColumnsButton
-                    emptyMessage="No asset mappings found"
-                    getItemId={(item) => item.rowId}
-                  />
-                </div>
+                <EnhancedTable
+                  data={(assetTask?.assets || []).map((asset) => ({
+                    rowId: String(asset.id),
+                    assetName: asset.name || 'N/A',
+                    qrCode: asset.qr_code || 'N/A',
+                    barCode: asset.bar_code || 'N/A',
+                  }))}
+                  columns={[
+                    { key: 'assetName', label: 'Asset Name', sortable: true, hideable: false, defaultVisible: true },
+                    { key: 'qrCode', label: 'QR Code', sortable: true, hideable: false, defaultVisible: true },
+                    { key: 'barCode', label: 'Bar Code', sortable: true, hideable: false, defaultVisible: true },
+                  ]}
+                  renderCell={(item, columnKey) => item[columnKey as keyof typeof item]}
+                  storageKey="view-vendor-audit-asset-mapping-table"
+                  hideTableSearch
+                  hideTableExport
+                  hideColumnsButton
+                  emptyMessage="No asset mappings found"
+                  getItemId={(item) => item.rowId}
+                />
               </CardContent>
             </Card>
           </TabsContent>
