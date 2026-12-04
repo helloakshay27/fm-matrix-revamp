@@ -1126,7 +1126,7 @@ export const SurveyMappingDetailsPage = () => {
             ))}
           </TabsList> */}
           {/* Custom tab bar — plain buttons for full style control */}
-          <div role="tablist" aria-label="Survey mapping details" className="flex w-fit max-w-full flex-wrap items-center gap-[3px] rounded-xl bg-[#F5F4F0] p-[3px]">
+          <div role="tablist" aria-label="Survey mapping details" className="flex w-fit max-w-full flex-wrap items-center gap-[3px] rounded-xl bg-[rgba(26,26,24,0.055)] p-[3px]">
             {[
               { label: "Survey Information", value: "survey-information" },
               { label: "Questions", value: "questions" },
@@ -1138,9 +1138,9 @@ export const SurveyMappingDetailsPage = () => {
                 key={tab.value}
                 aria-selected={activeTab === tab.value}
                 onClick={() => setActiveTab(tab.value)}
-                className={`rounded-lg px-4 py-2 text-[12.5px] font-semibold transition-colors ${
+                className={`whitespace-nowrap rounded-lg px-4 py-2 text-[12.5px] font-semibold transition-colors ${
                   activeTab === tab.value
-                    ? "bg-white text-[#1A1A18] shadow-sm"
+                    ? "bg-white text-[#1A1A18] shadow-[0_1px_2px_rgba(26,26,24,0.1)] ring-1 ring-[rgba(26,26,24,0.05)]"
                     : "bg-transparent text-[var(--color-ink-68)] hover:text-[#1A1A18]"
                 }`}
               >
@@ -1151,39 +1151,29 @@ export const SurveyMappingDetailsPage = () => {
 
           {/* Survey Information */}
           <TabsContent value="survey-information" className="mt-4">
-            <div className="grid grid-cols-1 gap-[14px] sm:grid-cols-2 lg:grid-cols-4 mb-5">
-              <Card className="rounded-2xl border-0 bg-[#F5F4F0] shadow-none">
-                <CardContent className="p-4">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-white">
-                      <ClipboardList className="h-[18px] w-[18px] text-[#1A1A18]" />
-                    </div>
-                    <div>
-                      <p className="text-xl font-semibold tabular-nums text-[#1A1A18]">
-                        {mapping.questions_count || 0}
-                      </p>
-                      <p className="text-sm text-gray-600">Questions</p>
-                    </div>
-                  </div>
-                </CardContent>
+            <div className="mb-5 grid grid-cols-1 gap-[14px] sm:grid-cols-2 lg:grid-cols-3">
+              <Card className="relative rounded-2xl border-0 bg-[#F6F4EE] p-5 shadow-none">
+                <div className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-[10px] bg-white">
+                  <ClipboardList className="h-[18px] w-[18px] text-[#1A1A18]" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm text-gray-600">Questions</p>
+                  <p className="mt-1 text-xl font-semibold tabular-nums text-[#1A1A18]">
+                    {mapping.questions_count || 0}
+                  </p>
+                </div>
               </Card>
 
-              <Card className="rounded-2xl border-0 bg-[#F5F4F0] shadow-none">
-                <CardContent className="p-4">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-white">
-                      <MapPin className="h-[18px] w-[18px] text-[#1A1A18]" />
-                    </div>
-                    <div>
-                      <p className="text-xl font-semibold tabular-nums text-[#1A1A18]">
-                        {mapping.mappings?.length || 0}
-                      </p>
-                      <p className="text-sm text-gray-600">
-                        Location Associations
-                      </p>
-                    </div>
-                  </div>
-                </CardContent>
+              <Card className="relative rounded-2xl border-0 bg-[#F6F4EE] p-5 shadow-none">
+                <div className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-[10px] bg-white">
+                  <MapPin className="h-[18px] w-[18px] text-[#1A1A18]" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm text-gray-600">Location Associations</p>
+                  <p className="mt-1 text-xl font-semibold tabular-nums text-[#1A1A18]">
+                    {mapping.mappings?.length || 0}
+                  </p>
+                </div>
               </Card>
 
               {/* <Card className="bg-[#F6F4EE]">
@@ -1200,107 +1190,81 @@ export const SurveyMappingDetailsPage = () => {
     </div>
   </CardContent>
 </Card> */}
-              <Card className="rounded-2xl border-0 bg-[#F5F4F0] shadow-none">
-                <CardContent className="p-4">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-white">
-                      <Settings className="h-[18px] w-[18px] text-[#1A1A18]" />
-                    </div>
-
-                    <div>
-                      <p className="text-xl font-semibold capitalize tabular-nums text-[#1A1A18]">
-                        {mapping.check_type || "N/A"}
-                      </p>
-                      <p className="text-sm text-gray-600">Question Type</p>
-                    </div>
-                  </div>
-                </CardContent>
+              <Card className="relative rounded-2xl border-0 bg-[#F6F4EE] p-5 shadow-none">
+                <div className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-[10px] bg-white">
+                  <Settings className="h-[18px] w-[18px] text-[#1A1A18]" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm text-gray-600">Question Type</p>
+                  <p className="mt-1 text-xl font-semibold capitalize tabular-nums text-[#1A1A18]">
+                    {mapping.check_type || "N/A"}
+                  </p>
+                </div>
               </Card>
             </div>
 
             <Card className="mb-5 rounded-2xl border border-[#D5DBDB] bg-white shadow-sm">
               <CardHeader className="px-4 pt-4 pb-0">
-                <CardTitle className="flex items-center gap-2 text-sm font-semibold text-[#1A1A18]">
-                  <FileText className="h-[18px] w-[18px] text-[#1A1A18]" />
+                <CardTitle className="flex items-center gap-3 text-base font-semibold uppercase text-[#1A1A18]">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-detail-icon-bg)]">
+                    <FileText className="h-5 w-5 text-[#1A1A18]" />
+                  </span>
                   Survey Information
                 </CardTitle>
               </CardHeader>
 
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div className="text-sm text-gray-800">
-                    <span className="text-gray-500">Survey Name:</span>{" "}
-                    <span className="font-medium text-gray-800">
-                      {mapping.name}
-                    </span>
-                  </div>
-                  <div className="text-sm text-gray-800">
-                    <span className="text-gray-500">Question Type:</span>{" "}
-                    <span className="font-medium text-gray-800">
-                      {/* <Badge variant="outline" className="capitalize"> */}
-                      {mapping.check_type}
-                      {/* </Badge> */}
-                    </span>
-                  </div>
-                  <div className="text-sm text-gray-800">
-                    <span className="text-gray-500">Survey ID:</span>{" "}
-                    <span className="font-medium text-gray-800">
-                      #{mapping.id}
-                    </span>
-                  </div>
-                  {/* <div className="text-sm text-gray-800">
-                    <span className="text-gray-500">Total Locations:</span>{" "}
-                    <span className="font-medium text-gray-800">
-                      {mapping.mappings?.length || 0}
-                    </span>
-                  </div> */}
-                  <div className="text-sm text-gray-800">
-                    <span className="text-gray-500">Total Associations:</span>{" "}
-                    <span className="font-medium text-gray-800">
-                      {mapping.no_of_associations || 0}
-                    </span>
-                  </div>
-                  <div className="text-sm text-gray-800">
-                    <span className="text-gray-500">Total Questions:</span>{" "}
-                    <span className="font-medium text-gray-800">
-                      {mapping.questions_count || 0}
-                    </span>
-                  </div>
-
-                  <div className="text-sm text-gray-800">
-                    <span className="text-gray-500">Status:</span>{" "}
-                    <span className="font-medium text-red-800">
-                      {mapping.active ? "Active" : "Inactive"}
-                    </span>
-                  </div>
-                  <div className="text-sm text-gray-800">
-                    <span className="text-gray-500">Created By:</span>{" "}
-                    <span className="font-medium text-gray-800">
-                      {mapping.created_by ||
+              <CardContent className="pt-6">
+                <div className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-3">
+                  {[
+                    { label: "Survey Name", value: mapping.name },
+                    { label: "Question Type", value: mapping.check_type },
+                    { label: "Survey ID", value: `#${mapping.id}` },
+                    {
+                      label: "Total Associations",
+                      value: mapping.no_of_associations || 0,
+                    },
+                    {
+                      label: "Total Questions",
+                      value: mapping.questions_count || 0,
+                    },
+                    {
+                      label: "Status",
+                      value: mapping.active ? "Active" : "Inactive",
+                      valueClassName: "text-red-800",
+                    },
+                    {
+                      label: "Created By",
+                      value:
+                        mapping.created_by ||
                         mapping.mappings?.[0]?.created_by ||
-                        "N/A"}
-                    </span>
-                  </div>
-                  <div className="text-sm text-gray-800">
-                    <span className="text-gray-500">Created On:</span>{" "}
-                    <span className="font-medium text-gray-800">
-                      {mapping.created_at
+                        "N/A",
+                    },
+                    {
+                      label: "Created On",
+                      value: mapping.created_at
                         ? formatDate(mapping.created_at)
                         : mapping.mappings?.[0]?.created_at
                           ? formatDate(mapping.mappings[0].created_at)
-                          : "N/A"}
-                    </span>
-                  </div>
-                  <div className="text-sm text-gray-800">
-                    <span className="text-gray-500">Last Updated:</span>{" "}
-                    <span className="font-medium text-gray-800">
-                      {mapping.updated_at
+                          : "N/A",
+                    },
+                    {
+                      label: "Last Updated",
+                      value: mapping.updated_at
                         ? formatDate(mapping.updated_at)
                         : mapping.mappings?.[0]?.updated_at
                           ? formatDate(mapping.mappings[0].updated_at)
-                          : "N/A"}
-                    </span>
-                  </div>
+                          : "N/A",
+                    },
+                  ].map((field) => (
+                    <div key={field.label} className="min-w-0">
+                      <p className="text-sm text-gray-500">{field.label}</p>
+                      <p
+                        className={`mt-1 break-words text-base font-semibold text-[#1A1A18] ${field.valueClassName || ""}`}
+                      >
+                        {field.value}
+                      </p>
+                    </div>
+                  ))}
                 </div>
               </CardContent>
             </Card>
@@ -1363,8 +1327,10 @@ export const SurveyMappingDetailsPage = () => {
           <TabsContent value="questions" className="mt-4">
             <Card className="mb-5 rounded-2xl border border-[#D5DBDB] bg-white shadow-sm">
               <CardHeader className="px-4 pt-4 pb-0">
-                <CardTitle className="flex items-center gap-2 text-sm font-semibold text-[#1A1A18]">
-                  <ClipboardList className="h-[18px] w-[18px] text-[#1A1A18]" />
+                <CardTitle className="flex items-center gap-3 text-base font-semibold uppercase text-[#1A1A18]">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-detail-icon-bg)]">
+                    <ClipboardList className="h-5 w-5 text-[#1A1A18]" />
+                  </span>
                   Survey Question
                   {/* ({mapping.questions?.length || 0}) */}
                 </CardTitle>
@@ -1392,8 +1358,10 @@ export const SurveyMappingDetailsPage = () => {
           <TabsContent value="location-details" className="mt-4">
             <Card className="mb-5 rounded-2xl border border-[#D5DBDB] bg-white shadow-sm">
               <CardHeader className="px-4 pt-4 pb-0">
-                <CardTitle className="flex items-center gap-2 text-sm font-semibold text-[#1A1A18]">
-                  <MapPin className="h-[18px] w-[18px] text-[#1A1A18]" />
+                <CardTitle className="flex items-center gap-3 text-base font-semibold uppercase text-[#1A1A18]">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-detail-icon-bg)]">
+                    <MapPin className="h-5 w-5 text-[#1A1A18]" />
+                  </span>
                   Location Details
                   {/* ({mapping.mappings?.length || 0} Locations) */}
                 </CardTitle>

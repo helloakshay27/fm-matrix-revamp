@@ -1681,7 +1681,7 @@ export const PatrollingCreatePage: React.FC = () => {
       <Section title="Checkpoint Setup" icon={<MapPin className="w-3 h-3 sm:w-4 sm:h-4" />}>
         <div className="space-y-6">
           {checkpoints.map((c, idx) => (
-            <div key={c.id} className="relative rounded-lg border border-dashed border-gray-300 bg-white p-4">
+            <div key={c.id} className="relative">
               {idx > 0 && (
                 <button
                   type="button"
@@ -1693,7 +1693,11 @@ export const PatrollingCreatePage: React.FC = () => {
                   <X className="w-4 h-4" />
                 </button>
               )}
-              <p className="mb-3 text-sm font-medium text-muted-foreground">Checkpoint {idx + 1}</p>
+              {checkpoints.length > 1 && (
+                <p className="mb-3 text-sm font-medium text-muted-foreground">
+                  Checkpoint {idx + 1}
+                </p>
+              )}
               <div className="space-y-4">
                 {/* Checkpoint Name and Description */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

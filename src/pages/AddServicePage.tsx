@@ -405,14 +405,6 @@ export const AddServicePage = () => {
               accept=".pdf,.jpg,.jpeg,.xls,.xlsx"
               className="rounded-2xl py-10"
             />
-            <div className="text-[12px] text-gray-700 border border-gray-200 rounded-md bg-gray-50 px-3 py-2">
-              <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-                <span className="text-gray-600 font-bold">Allowed formats:</span>
-                <span className="text-gray-800">PDF, JPG, JPEG, XLS, XLSX</span>
-                <span className="text-gray-600 font-bold">Max size per file:</span>
-                <span className="text-gray-800">10 MB</span>
-              </div>
-            </div>
           </div>
 
           {selectedFiles.length > 0 && (

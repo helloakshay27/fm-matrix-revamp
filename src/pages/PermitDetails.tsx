@@ -3912,8 +3912,8 @@ export const PermitDetails = () => {
             )} */}
 
             {permitMain && (
-                <div className="mt-8 border border-[#E5E5E0] rounded-[16px] overflow-hidden bg-white">
-                    <div className="px-6 py-4 flex items-center gap-3">
+                <div className="mt-8">
+                    <div className="mb-4 flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full bg-[#F6F4EE] flex items-center justify-center">
                             <CheckCircle className="w-5 h-5" style={{ color: '#DA7756' }} />
                         </div>
@@ -3922,29 +3922,12 @@ export const PermitDetails = () => {
                         </h3>
                     </div>
 
-                    <div className="p-6 bg-white flex items-center gap-4 justify-center">
-                        <Button
-                            onClick={handleApprove}
-                            disabled={isApproving || isRejecting}
-                            className="bg-green-600 hover:bg-green-700 text-white px-8 py-2 font-medium"
-                        >
-                            {isApproving ? (
-                                <>
-                                    <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                                    Approving...
-                                </>
-                            ) : (
-                                <>
-                                    <CheckCircle className="w-4 h-4 mr-2" />
-                                    Approve Permit
-                                </>
-                            )}
-                        </Button>
-
+                    <div className="flex flex-wrap items-center justify-end gap-3">
                         <Button
                             onClick={handleReject}
                             disabled={isApproving || isRejecting}
-                            className="bg-green-600 hover:bg-green-700 text-white px-8 py-2 font-medium"
+                            variant="outline"
+                            className="h-[42px] rounded-lg border-[#E4E1D9] bg-white px-[22px] text-[13px] font-semibold text-[#1A1A1A] hover:bg-[#F6F4EE]"
                         >
                             {isRejecting ? (
                                 <>
@@ -3955,6 +3938,24 @@ export const PermitDetails = () => {
                                 <>
                                     <AlertTriangle className="w-4 h-4 mr-2" />
                                     Reject Permit
+                                </>
+                            )}
+                        </Button>
+
+                        <Button
+                            onClick={handleApprove}
+                            disabled={isApproving || isRejecting}
+                            className="h-[42px] rounded-lg border border-[#1A1A1A] bg-[#1A1A1A] px-[22px] text-[13px] font-semibold text-white hover:bg-[#333333] hover:text-white"
+                        >
+                            {isApproving ? (
+                                <>
+                                    <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                                    Approving...
+                                </>
+                            ) : (
+                                <>
+                                    <CheckCircle className="w-4 h-4 mr-2" />
+                                    Approve Permit
                                 </>
                             )}
                         </Button>

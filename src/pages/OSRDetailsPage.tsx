@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, FileText, History } from 'lucide-react';
 import { ScheduleSecondVisitDialog } from '@/components/ScheduleSecondVisitDialog';
 import { CancelOSRDialog } from '@/components/CancelOSRDialog';
 import { EditOSRDialog } from '@/components/EditOSRDialog';
@@ -126,92 +126,92 @@ export const OSRDetailsPage = () => {
         </div>
 
         {/* OSR Details Card */}
-        <Card className="mb-6">
+        <Card className="mb-6 rounded-2xl border-gray-200 shadow-sm">
           <CardContent className="p-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Left Column */}
-              <div className="space-y-4">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-gray-600">Status:</span>
-                  <Badge className="bg-orange-100 text-orange-800">
-                    {osrDetails.status}
-                  </Badge>
-                </div>
-
-                <div>
-                  <span className="text-sm text-gray-600">ID:</span>
-                  <p className="font-medium">{osrDetails.id}</p>
-                </div>
-
-                <div>
-                  <span className="text-sm text-gray-600">Placed on</span>
-                  <p className="font-medium">{osrDetails.placedOn}</p>
-                </div>
-
-                <div>
-                  <span className="text-sm text-gray-600">Category:</span>
-                  <p className="font-medium text-blue-600">{osrDetails.category}</p>
-                </div>
-
-                <div>
-                  <span className="text-sm text-gray-600">Sub-Category:</span>
-                  <p className="font-medium">{osrDetails.subCategory}</p>
-                </div>
-
-                <div>
-                  <span className="text-sm text-gray-600">Schedule Date:</span>
-                  <p className="font-medium">{osrDetails.scheduleDate}</p>
-                </div>
-
-                <div>
-                  <span className="text-sm text-gray-600">Schedule Slot:</span>
-                  <p className="font-medium">{osrDetails.scheduleSlot}</p>
-                </div>
-
-                <div>
-                  <span className="text-sm text-gray-600">Amount Paid</span>
-                </div>
-
-                <div>
-                  <span className="text-sm text-gray-600">Payment Status</span>
-                  <p className="font-medium">{osrDetails.paymentStatus}</p>
-                </div>
-
-                <div>
-                  <span className="text-sm text-gray-600">Transaction Id</span>
-                </div>
+            <div className="mb-6 flex items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-detail-icon-bg)] text-gray-600">
+                <FileText className="h-5 w-5" />
+              </span>
+              <h3 className="text-lg font-semibold uppercase text-[#1A1A1A]">
+                OSR Details
+              </h3>
+            </div>
+            <div className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2 xl:grid-cols-3">
+              <div>
+                <p className="mb-1 text-base text-gray-500">Status</p>
+                <Badge className="bg-orange-100 text-orange-800">
+                  {osrDetails.status}
+                </Badge>
               </div>
-
-              {/* Right Column */}
-              <div className="space-y-4">
-                <div>
-                  <span className="text-sm text-gray-600">Placed by:</span>
-                  <p className="font-medium">{osrDetails.placedBy}</p>
-                </div>
-
-                <div>
-                  <span className="text-sm text-gray-600">Flat Number:</span>
-                  <p className="font-medium">{osrDetails.flatNumber}</p>
-                </div>
-
-                <div>
-                  <span className="text-sm text-gray-600">Assigned To:</span>
-                  <p className="font-medium">{osrDetails.assignedTo}</p>
-                </div>
-
-                <div>
-                  <span className="text-sm text-gray-600">Payment Method</span>
-                  <p className="font-medium">{osrDetails.paymentMethod}</p>
-                </div>
+              <div>
+                <p className="mb-1 text-base text-gray-500">ID</p>
+                <p className="text-base font-semibold text-gray-900">{osrDetails.id}</p>
+              </div>
+              <div>
+                <p className="mb-1 text-base text-gray-500">Placed on</p>
+                <p className="text-base font-semibold text-gray-900">{osrDetails.placedOn}</p>
+              </div>
+              <div>
+                <p className="mb-1 text-base text-gray-500">Category</p>
+                <p className="break-words text-base font-semibold text-blue-600">
+                  {osrDetails.category}
+                </p>
+              </div>
+              <div>
+                <p className="mb-1 text-base text-gray-500">Sub-Category</p>
+                <p className="text-base font-semibold text-gray-900">{osrDetails.subCategory}</p>
+              </div>
+              <div>
+                <p className="mb-1 text-base text-gray-500">Schedule Date</p>
+                <p className="text-base font-semibold text-gray-900">{osrDetails.scheduleDate}</p>
+              </div>
+              <div>
+                <p className="mb-1 text-base text-gray-500">Schedule Slot</p>
+                <p className="text-base font-semibold text-gray-900">{osrDetails.scheduleSlot}</p>
+              </div>
+              <div>
+                <p className="mb-1 text-base text-gray-500">Amount Paid</p>
+                <p className="text-base font-semibold text-gray-900">{osrDetails.amountPaid || '-'}</p>
+              </div>
+              <div>
+                <p className="mb-1 text-base text-gray-500">Payment Status</p>
+                <p className="text-base font-semibold text-gray-900">{osrDetails.paymentStatus}</p>
+              </div>
+              <div>
+                <p className="mb-1 text-base text-gray-500">Transaction Id</p>
+                <p className="text-base font-semibold text-gray-900">{osrDetails.transactionId || '-'}</p>
+              </div>
+              <div>
+                <p className="mb-1 text-base text-gray-500">Placed by</p>
+                <p className="break-words text-base font-semibold text-gray-900">
+                  {osrDetails.placedBy}
+                </p>
+              </div>
+              <div>
+                <p className="mb-1 text-base text-gray-500">Flat Number</p>
+                <p className="text-base font-semibold text-gray-900">{osrDetails.flatNumber}</p>
+              </div>
+              <div>
+                <p className="mb-1 text-base text-gray-500">Assigned To</p>
+                <p className="text-base font-semibold text-gray-900">{osrDetails.assignedTo}</p>
+              </div>
+              <div>
+                <p className="mb-1 text-base text-gray-500">Payment Method</p>
+                <p className="text-base font-semibold text-gray-900">{osrDetails.paymentMethod}</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
         {/* Logs Section */}
-        <Card>
+        <Card className="rounded-2xl border-gray-200 shadow-sm">
           <CardContent className="p-6">
-            <h3 className="text-lg font-semibold mb-4">Logs</h3>
+            <div className="mb-6 flex items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-detail-icon-bg)] text-gray-600">
+                <History className="h-5 w-5" />
+              </span>
+              <h3 className="text-lg font-semibold uppercase text-[#1A1A1A]">Logs</h3>
+            </div>
             {osrDetails.logs.map((log, index) => (
               <div key={index} className="border-b border-gray-200 pb-4">
                 <div className="flex justify-between items-start">

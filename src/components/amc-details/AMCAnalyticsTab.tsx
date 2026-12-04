@@ -169,14 +169,14 @@ export const AMCAnalyticsTab: React.FC<AMCAnalyticsTab> = ({
   return (
     <div style={{ backgroundColor: 'rgba(250, 250, 250, 1)' }}>
       {/* AMC Detail Table Section */}
-      <div className="p-4">
+      <div>
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-[14px] font-medium text-[#1A1A1A]">
             AMC Detail Table
           </h2>
         </div>
 
-        <div className="rounded-lg border border-gray-200 shadow-sm p-4 mx-4 mb-4" style={{ backgroundColor: 'rgba(250, 250, 250, 1)' }}>
+        <div className="rounded-lg border border-gray-200 shadow-sm p-4 mb-4" style={{ backgroundColor: 'rgba(250, 250, 250, 1)' }}>
           <EnhancedTable
             data={amcDetailData}
             columns={amcDetailColumns}
@@ -201,7 +201,7 @@ export const AMCAnalyticsTab: React.FC<AMCAnalyticsTab> = ({
       </div>
 
       {/* Analytics Cards Section */}
-      <div className="space-y-4 p-4">
+      <div className="space-y-4">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-[14px] mb-6">
           <StatsCard
             title="SLA Achieved"
@@ -249,7 +249,7 @@ export const AMCAnalyticsTab: React.FC<AMCAnalyticsTab> = ({
       </div>
 
       {/* Past AMC Section */}
-      <div className="space-y-4 p-4">
+      <div className="space-y-4">
         <h2 
           className="text-[#1A1A1A] capitalize"
           style={{
@@ -266,7 +266,7 @@ export const AMCAnalyticsTab: React.FC<AMCAnalyticsTab> = ({
           Past AMC
         </h2>
         
-        <div className="rounded-lg border border-gray-200 shadow-sm p-4 mx-4 mb-4" style={{ backgroundColor: 'rgba(250, 250, 250, 1)' }}>
+        <div className="w-full mb-4">
           <EnhancedTable
             data={pastAmcData}
             columns={pastAmcColumns}

@@ -131,8 +131,8 @@ const CRMWalletPointExpiry = () => {
                     ) : undefined
                 }
             >
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="sm:col-span-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                    <div>
                         <TextField
                             fullWidth
                             label="Rule Name"
@@ -143,6 +143,14 @@ const CRMWalletPointExpiry = () => {
                             disabled={!addAllowed}
                             InputLabelProps={{ shrink: true }}
                             InputProps={{ sx: assetFieldStyles }}
+                            sx={{
+                                "& .MuiOutlinedInput-root.Mui-disabled": {
+                                    backgroundColor: "var(--color-card-white) !important",
+                                },
+                                "& .MuiOutlinedInput-root.Mui-disabled .MuiInputBase-input": {
+                                    backgroundColor: "transparent !important",
+                                },
+                            }}
                         />
                     </div>
                     <TextField

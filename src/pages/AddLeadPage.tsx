@@ -277,9 +277,7 @@ export const AddLeadPage = () => {
                   { value: 'event', label: 'Event' },
                 ]}
               />
-            </div>
 
-            <div className="mb-8">
               <LeadSelect
                 id="leadSubSource"
                 label="Lead Sub Source"
@@ -294,7 +292,7 @@ export const AddLeadPage = () => {
                   { value: 'direct-referral', label: 'Direct Referral' },
                 ]}
               />
-            </div>
+          </div>
 
             <div className="fm-action-bar mt-6">
               <Button

@@ -140,29 +140,27 @@ export const AttendanceDetailsPage = () => {
       </div>
 
       {/* Attendance Records Table */}
-      <div className="bg-white rounded-lg border">
-        <EnhancedTable
-          data={allRecords}
-          columns={attendanceColumns}
-          renderCell={(item: AttendanceRecord, columnKey: string) => {
-            if (columnKey === 'punched_out_time') {
-              return item.punched_out_time || '-';
-            }
-            return item[columnKey as keyof AttendanceRecord] as React.ReactNode;
-          }}
-          storageKey="attendance-details-table"
-          hideTableSearch
-          hideTableExport
-          hideColumnsButton
-          emptyMessage="No attendance records found for this user."
-          pagination
-          currentPage={attendanceData.pagination?.current_page ?? currentPage}
-          totalPages={totalPages}
-          onPageChange={setCurrentPage}
-          loading={pageLoading}
-          getItemId={(item) => String(item.id)}
-        />
-      </div>
+      <EnhancedTable
+        data={allRecords}
+        columns={attendanceColumns}
+        renderCell={(item: AttendanceRecord, columnKey: string) => {
+          if (columnKey === 'punched_out_time') {
+            return item.punched_out_time || '-';
+          }
+          return item[columnKey as keyof AttendanceRecord] as React.ReactNode;
+        }}
+        storageKey="attendance-details-table"
+        hideTableSearch
+        hideTableExport
+        hideColumnsButton
+        emptyMessage="No attendance records found for this user."
+        pagination
+        currentPage={attendanceData.pagination?.current_page ?? currentPage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+        loading={pageLoading}
+        getItemId={(item) => String(item.id)}
+      />
     </>}
 
     {/* Footer */}

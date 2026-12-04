@@ -843,19 +843,21 @@ html body main .ticket-details-page .shadow-sm.border {
 .task-overview-kpi-card {
   display: flex;
   min-width: 0;
-  align-items: center;
-  gap: 14px;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
   padding: 18px 20px;
   border: 0;
   border-radius: 16px;
-  background: var(--color-surface);
+  background: #f5f4f0;
   box-shadow: none;
   cursor: pointer;
   transition: background-color 150ms ease;
 }
 
 .task-overview-kpi-card:hover {
-  background: var(--color-hover);
+  background: #efede7;
   box-shadow: none;
 }
 
@@ -878,20 +880,27 @@ html body main .ticket-details-page .shadow-sm.border {
 }
 
 .task-overview-kpi-copy {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column-reverse;
   min-width: 0;
 }
 
 .task-overview-kpi-value {
-  color: var(--color-text);
-  font-size: 24px;
+  margin: 0;
+  color: #1a1a18;
+  font-size: 26px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
+  line-height: 1.2;
 }
 
 .task-overview-kpi-label {
-  color: var(--color-text);
-  font-size: 14px;
+  margin: 0 0 6px;
+  color: rgba(26, 26, 24, 0.68);
+  font-size: 13px;
   font-weight: 500;
+  line-height: 1.4;
 }
 
 .entity-status-pill {
@@ -7373,11 +7382,11 @@ html body .MuiFormControl-root .MuiInputLabel-root .fm-required-mark {
    Label on top, large ink value below, white 36px icon tile in the
    top-right corner; grey #F5F4F0 surface, 16px radius, 18px 20px
    padding, no border and no shadow (hover included).
-   Applies to <StatsCard> and every inline tile built the same way:
-   beige tile > icon well (bg-[#C4B89D54]) + value/title block.
+   Applies to <StatsCard> and inline tiles built the same way:
+   icon well + value/title block, including card buttons and white/brand surfaces.
    CSS only — values, click/filter handlers and selection untouched.
    ============================================================ */
-html body div:is([class*="bg-[#F6F4EE]" i], [class*="bg-[rgb(230_226_218"]):has(> [class*="bg-[#C4B89D54]" i] + div > :is([class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"])) {
+html body #root :is(div, button):is([class*="bg-[#F6F4EE]" i], [class*="bg-[rgb(230_226_218"], [class~="bg-brand-card-bg"], [class*="bg-[#F5F4F0]" i], [class~="bg-white"]):has(> :is([class*="bg-[#C4B89D54]" i], [class~="bg-white"]) + div > :is([class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"])) {
   position: relative;
   display: flex !important;
   flex-direction: row-reverse !important;
@@ -7391,20 +7400,20 @@ html body div:is([class*="bg-[#F6F4EE]" i], [class*="bg-[rgb(230_226_218"]):has(
   background-color: #f5f4f0 !important;
   transition: background-color 0.16s !important;
 }
-html body div:is([class*="bg-[#F6F4EE]" i], [class*="bg-[rgb(230_226_218"]):has(> [class*="bg-[#C4B89D54]" i] + div > :is([class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"])):hover {
+html body #root :is(div, button):is([class*="bg-[#F6F4EE]" i], [class*="bg-[rgb(230_226_218"], [class~="bg-brand-card-bg"], [class*="bg-[#F5F4F0]" i], [class~="bg-white"]):has(> :is([class*="bg-[#C4B89D54]" i], [class~="bg-white"]) + div > :is([class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"])):hover {
   box-shadow: none !important;
 }
-html body div[class*="cursor-pointer"]:is([class*="bg-[#F6F4EE]" i], [class*="bg-[rgb(230_226_218"]):has(> [class*="bg-[#C4B89D54]" i] + div > :is([class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"])):hover {
+html body #root :is(div, button)[class*="cursor-pointer"]:is([class*="bg-[#F6F4EE]" i], [class*="bg-[rgb(230_226_218"], [class~="bg-brand-card-bg"], [class*="bg-[#F5F4F0]" i], [class~="bg-white"]):has(> :is([class*="bg-[#C4B89D54]" i], [class~="bg-white"]) + div > :is([class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"])):hover {
   background-color: #efede7 !important;
 }
 /* Selected filter card (StatsCard selected) */
-html body div[class*="bg-[rgb(230_226_218"]:has(> [class*="bg-[#C4B89D54]" i] + div > :is([class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"])),
-html body div[class*="bg-[rgb(230_226_218"]:has(> [class*="bg-[#C4B89D54]" i] + div > :is([class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"])):hover {
+html body #root :is(div, button)[class*="bg-[rgb(230_226_218"]:has(> [class*="bg-[#C4B89D54]" i] + div > :is([class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"])),
+html body #root :is(div, button)[class*="bg-[rgb(230_226_218"]:has(> [class*="bg-[#C4B89D54]" i] + div > :is([class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"])):hover {
   background-color: #e9e7e0 !important;
 }
 
 /* Icon tile: white 36×36, 10px corners, neutral 18px line icon */
-html body div:is([class*="bg-[#F6F4EE]" i], [class*="bg-[rgb(230_226_218"]) > [class*="bg-[#C4B89D54]" i]:has(+ div > :is([class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"])) {
+html body #root :is(div, button):is([class*="bg-[#F6F4EE]" i], [class*="bg-[rgb(230_226_218"], [class~="bg-brand-card-bg"], [class*="bg-[#F5F4F0]" i], [class~="bg-white"]) > :is([class*="bg-[#C4B89D54]" i], [class~="bg-white"]):has(+ div > :is([class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"])) {
   width: 36px !important;
   height: 36px !important;
   min-width: 36px !important;
@@ -7416,21 +7425,21 @@ html body div:is([class*="bg-[#F6F4EE]" i], [class*="bg-[rgb(230_226_218"]) > [c
   box-shadow: none !important;
   background-color: #ffffff !important;
 }
-html body div:is([class*="bg-[#F6F4EE]" i], [class*="bg-[rgb(230_226_218"]) > [class*="bg-[#C4B89D54]" i]:has(+ div > :is([class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"])) svg {
+html body #root :is(div, button):is([class*="bg-[#F6F4EE]" i], [class*="bg-[rgb(230_226_218"], [class~="bg-brand-card-bg"], [class*="bg-[#F5F4F0]" i], [class~="bg-white"]) > :is([class*="bg-[#C4B89D54]" i], [class~="bg-white"]):has(+ div > :is([class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"])) svg {
   width: 18px !important;
   height: 18px !important;
   color: rgba(26, 26, 24, 0.68) !important;
   stroke: currentColor !important;
   stroke-width: 1.8 !important;
 }
-html body div:is([class*="bg-[#F6F4EE]" i], [class*="bg-[rgb(230_226_218"]) > [class*="bg-[#C4B89D54]" i]:has(+ div > :is([class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"])) span {
+html body #root :is(div, button):is([class*="bg-[#F6F4EE]" i], [class*="bg-[rgb(230_226_218"], [class~="bg-brand-card-bg"], [class*="bg-[#F5F4F0]" i], [class~="bg-white"]) > :is([class*="bg-[#C4B89D54]" i], [class~="bg-white"]):has(+ div > :is([class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"])) span {
   font-size: 14px !important;
   font-weight: 600 !important;
   color: rgba(26, 26, 24, 0.68) !important;
 }
 
 /* Text block: label above the value */
-html body div:is([class*="bg-[#F6F4EE]" i], [class*="bg-[rgb(230_226_218"]) > [class*="bg-[#C4B89D54]" i] + div:has(> :is([class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"])) {
+html body #root :is(div, button):is([class*="bg-[#F6F4EE]" i], [class*="bg-[rgb(230_226_218"], [class~="bg-brand-card-bg"], [class*="bg-[#F5F4F0]" i], [class~="bg-white"]) > :is([class*="bg-[#C4B89D54]" i], [class~="bg-white"]) + div:has(> :is([class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"])) {
   display: flex !important;
   flex-direction: column !important;
   flex: 1 1 auto !important;
@@ -7438,12 +7447,12 @@ html body div:is([class*="bg-[#F6F4EE]" i], [class*="bg-[rgb(230_226_218"]) > [c
   gap: 0 !important;
 }
 /* most tiles write value first, title second → show title first */
-html body div:is([class*="bg-[#F6F4EE]" i], [class*="bg-[rgb(230_226_218"]) > [class*="bg-[#C4B89D54]" i] + div:has(> :is([class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"]):first-child) {
+html body #root :is(div, button):is([class*="bg-[#F6F4EE]" i], [class*="bg-[rgb(230_226_218"], [class~="bg-brand-card-bg"], [class*="bg-[#F5F4F0]" i], [class~="bg-white"]) > :is([class*="bg-[#C4B89D54]" i], [class~="bg-white"]) + div:has(> :is([class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"]):first-child) {
   flex-direction: column-reverse !important;
   justify-content: flex-end !important;
 }
 /* value: large full-ink number */
-html body div:is([class*="bg-[#F6F4EE]" i], [class*="bg-[rgb(230_226_218"]) > [class*="bg-[#C4B89D54]" i] + div > :is([class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"]) {
+html body #root :is(div, button):is([class*="bg-[#F6F4EE]" i], [class*="bg-[rgb(230_226_218"], [class~="bg-brand-card-bg"], [class*="bg-[#F5F4F0]" i], [class~="bg-white"]) > :is([class*="bg-[#C4B89D54]" i], [class~="bg-white"]) + div > :is([class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"]) {
   margin: 0 !important;
   font-size: 26px !important;
   font-weight: 600 !important;
@@ -7453,12 +7462,33 @@ html body div:is([class*="bg-[#F6F4EE]" i], [class*="bg-[rgb(230_226_218"]) > [c
   font-variant-numeric: tabular-nums;
 }
 /* label (and any sub-line): soft ink */
-html body div:is([class*="bg-[#F6F4EE]" i], [class*="bg-[rgb(230_226_218"]) > [class*="bg-[#C4B89D54]" i] + div:has(> :is([class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"])) > :not([class*="text-xl"]):not([class*="text-2xl"]):not([class*="text-3xl"]) {
+html body #root :is(div, button):is([class*="bg-[#F6F4EE]" i], [class*="bg-[rgb(230_226_218"], [class~="bg-brand-card-bg"], [class*="bg-[#F5F4F0]" i], [class~="bg-white"]) > :is([class*="bg-[#C4B89D54]" i], [class~="bg-white"]) + div:has(> :is([class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"])) > :not([class*="text-xl"]):not([class*="text-2xl"]):not([class*="text-3xl"]) {
   margin: 0 0 6px !important;
   font-size: 13px !important;
   font-weight: 500 !important;
   line-height: 1.4 !important;
   color: rgba(26, 26, 24, 0.68) !important;
+}
+
+/* Ticket detail cards use an absolutely positioned icon well instead of the
+   standard first-child icon. Normalize it to the shared KPI tile. */
+html body #root div[class*="bg-[#F6F4EE]" i]:has(> div.absolute[class~="bg-white"] + div) > div.absolute[class~="bg-white"] {
+  top: 18px !important;
+  right: 20px !important;
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 10px !important;
+  background-color: #ffffff !important;
+}
+html body #root div[class*="bg-[#F6F4EE]" i]:has(> div.absolute[class~="bg-white"] + div) > div.absolute[class~="bg-white"] svg {
+  width: 18px !important;
+  height: 18px !important;
+  color: rgba(26, 26, 24, 0.68) !important;
+  stroke: currentColor !important;
+  stroke-width: 1.8 !important;
+}
+html body #root div[class*="bg-[#F6F4EE]" i]:has(> div.absolute[class~="bg-white"] + div) > div.absolute[class~="bg-white"] svg path {
+  stroke: currentColor !important;
 }
 
 /* Asset stats "swap" control: move out of the icon's corner to bottom-right */

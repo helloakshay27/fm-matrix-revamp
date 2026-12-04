@@ -1,6 +1,18 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, FileCheck, Eye, Download, FileText, FileSpreadsheet, File as FileIcon } from 'lucide-react';
+import {
+  ArrowLeft,
+  ClipboardList,
+  FileCheck,
+  Eye,
+  Download,
+  FileText,
+  FileSpreadsheet,
+  File as FileIcon,
+  Truck,
+  Recycle,
+  Trash2,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -16,6 +28,8 @@ import {
 import { toast } from 'sonner';
 import { fetchWasteDispatchById, WasteDispatch } from '@/services/wasteDispatchAPI';
 import { AttachmentPreviewModal } from '@/components/AttachmentPreviewModal';
+import { EnhancedTable } from '@/components/enhanced-table/EnhancedTable';
+import { ColumnConfig } from '@/hooks/useEnhancedTable';
 
 const categoryBadgeClass = (category: string) => {
   const c = category.toLowerCase();
@@ -76,6 +90,15 @@ const isWordFile = (url: string) => /\.(doc|docx)$/i.test(url);
 
 type Field = { label: string; value: string | number | null | undefined };
 
+const weightTableColumns: ColumnConfig[] = [
+  { key: 'generationId', label: 'Generation ID', sortable: false, draggable: false, hideable: false, defaultVisible: true },
+  { key: 'referenceNumber', label: 'Reference No.', sortable: false, draggable: false, hideable: false, defaultVisible: true },
+  { key: 'date', label: 'Date', sortable: false, draggable: false, hideable: false, defaultVisible: true },
+  { key: 'breakdown', label: 'Category / Commodity Breakdown', sortable: false, draggable: false, hideable: false, defaultVisible: true },
+  { key: 'weight', label: 'Weight', sortable: false, draggable: false, hideable: false, defaultVisible: true },
+  { key: 'unit', label: 'Unit', sortable: false, draggable: false, hideable: false, defaultVisible: true },
+];
+
 const hasData = (value: string | number | null | undefined) =>
   value !== null && value !== undefined && value !== '';
 
@@ -84,23 +107,14 @@ const FieldColumns = ({ fields }: { fields: Field[] }) => {
   if (visible.length === 0) {
     return <p className="text-sm text-gray-500">No data available.</p>;
   }
-  const midpoint = Math.ceil(visible.length / 2);
-  const colA = visible.slice(0, midpoint);
-  const colB = visible.slice(midpoint);
   return (
-    <div className="flex flex-col sm:flex-row gap-10">
-      {[colA, colB].map((col, ci) => (
-        <div key={ci} className="flex flex-col gap-4 min-w-[280px] flex-1">
-          {col.map((field) => (
-            <div key={field.label} className="flex text-[14px] leading-snug min-w-0">
-              <div className="w-[200px] flex-shrink-0 text-[#6B6B6B] font-medium">
-                {field.label}
-              </div>
-              <div className="flex-1 text-[14px] font-semibold text-[#1A1A1A] break-words overflow-wrap-anywhere min-w-0">
-                {String(field.value)}
-              </div>
-            </div>
-          ))}
+    <div className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+      {visible.map((field) => (
+        <div key={field.label} className="min-w-0">
+          <p className="text-sm text-gray-500">{field.label}</p>
+          <p className="mt-1 break-words text-base font-semibold text-gray-900">
+            {String(field.value)}
+          </p>
         </div>
       ))}
     </div>
@@ -110,17 +124,28 @@ const FieldColumns = ({ fields }: { fields: Field[] }) => {
 const CardShell = ({
   title,
   badge,
+  icon,
   children,
 }: {
   title: string;
   badge?: React.ReactNode;
+  icon?: React.ReactNode;
   children: React.ReactNode;
 }) => (
   // Business Genie detail shell (matches components/ui/detail-card): white card,
   // 16px radius, heading directly on the surface, 12px to body, 20px between blocks.
   <div className="w-full bg-white rounded-2xl shadow-sm border border-gray-200 p-6 mb-5">
-    <div className="flex items-center justify-between gap-3 mb-3">
-      <h3 className="text-sm font-semibold uppercase text-[#1A1A1A]">{title}</h3>
+    <div className={`flex items-center justify-between gap-3 ${icon ? 'mb-6' : 'mb-3'}`}>
+      <div className="flex items-center gap-3">
+        {icon && (
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100">
+            {icon}
+          </div>
+        )}
+        <h3 className={`${icon ? 'text-base' : 'text-sm'} font-semibold uppercase text-[#1A1A1A]`}>
+          {title}
+        </h3>
+      </div>
       {badge}
     </div>
     <div className="text-sm text-gray-800">{children}</div>
@@ -364,24 +389,33 @@ const WasteDispatchDetailPage: React.FC = () => {
 
       {/* Summary cards — both units shown together in each card */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <div className="border border-gray-200 rounded-2xl px-5 py-[18px] bg-white">
-          <p className="text-xs text-gray-500 mb-1">Dispatch Quantity</p>
-          <p className="text-lg font-bold text-gray-900">
-            {formatDual(dispatchData.dispatch_weight_kg, dispatchData.dispatch_weight_ltr)}
-          </p>
-        </div>
-        <div className="border border-gray-200 rounded-2xl px-5 py-[18px] bg-white">
-          <p className="text-xs text-gray-500 mb-1">Recycled Quantity</p>
-          <p className="text-lg font-bold text-gray-900">
-            {formatDual(recycleEntry?.recycled_quantity_kg, recycleEntry?.recycled_quantity_ltr)}
-          </p>
-        </div>
-        <div className="border border-gray-200 rounded-2xl px-5 py-[18px] bg-white">
-          <p className="text-xs text-gray-500 mb-1">Wastage / Loss</p>
-          <p className="text-lg font-bold text-gray-900">
-            {formatDual(wastageKg, wastageLtr)}
-          </p>
-        </div>
+        {[
+          {
+            title: 'Dispatch Quantity',
+            value: formatDual(dispatchData.dispatch_weight_kg, dispatchData.dispatch_weight_ltr),
+            icon: Truck,
+          },
+          {
+            title: 'Recycled Quantity',
+            value: formatDual(recycleEntry?.recycled_quantity_kg, recycleEntry?.recycled_quantity_ltr),
+            icon: Recycle,
+          },
+          {
+            title: 'Wastage / Loss',
+            value: formatDual(wastageKg, wastageLtr),
+            icon: Trash2,
+          },
+        ].map(({ title, value, icon: Icon }) => (
+          <div key={title} className="relative rounded-2xl bg-[#F6F4EE] p-5 shadow-sm">
+            <div className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-xl bg-white">
+              <Icon className="h-5 w-5 text-gray-500" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="mb-1 text-xs text-gray-500">{title}</p>
+              <p className="text-xl font-bold text-gray-900">{value}</p>
+            </div>
+          </div>
+        ))}
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -406,6 +440,7 @@ const WasteDispatchDetailPage: React.FC = () => {
         <TabsContent value="dispatch-details">
           <CardShell
             title="Dispatch Details"
+            icon={<ClipboardList className="h-5 w-5 text-gray-500" />}
             badge={
               dispatchData.category_names ? (
                 <span className={`inline-block px-2.5 py-1 rounded text-xs font-semibold ${categoryBadgeClass(dispatchData.category_names)}`}>
@@ -508,48 +543,36 @@ const WasteDispatchDetailPage: React.FC = () => {
             generation's category bag-weight totals */}
         <TabsContent value="weight-table">
           <CardShell title="Weight Table">
-            <div className="overflow-x-auto -m-4">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-gray-50">
-                    <TableHead>Generation ID</TableHead>
-                    <TableHead>Reference No.</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Category / Commodity Breakdown</TableHead>
-                    <TableHead>Weight</TableHead>
-                    <TableHead>Unit</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {weightTableRows.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={6} className="text-center text-gray-400 py-6">
-                        No waste generations linked to this dispatch.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    weightTableRows.map((row) => (
-                      <TableRow key={row.key}>
-                        <TableCell className="font-medium text-gray-900">{row.generationId}</TableCell>
-                        <TableCell>{row.referenceNumber ?? '-'}</TableCell>
-                        <TableCell>{row.date || '-'}</TableCell>
-                        <TableCell className="max-w-[360px]">{row.breakdown}</TableCell>
-                        <TableCell>{row.weight}</TableCell>
-                        <TableCell>{row.unit}</TableCell>
+            <div className="pt-4">
+              <EnhancedTable
+                data={weightTableRows}
+                columns={weightTableColumns}
+                renderCell={(item, columnKey) => {
+                  if (columnKey === 'referenceNumber') return item.referenceNumber ?? '-';
+                  if (columnKey === 'date') return item.date || '-';
+                  if (columnKey === 'breakdown') {
+                    return <div className="max-w-[360px]">{item.breakdown}</div>;
+                  }
+                  return item[columnKey as keyof typeof item];
+                }}
+                footerContent={
+                  weightTableRows.length > 0 ? (
+                    <TableFooter>
+                      <TableRow className="bg-gray-50 font-semibold">
+                        <TableCell colSpan={4} className="text-right">Total</TableCell>
+                        <TableCell>{weightTableRows.reduce((sum, row) => sum + (row.weight || 0), 0)}</TableCell>
+                        <TableCell>{dispatchData.total_waste_captured_kg != null ? 'Kg' : '-'}</TableCell>
                       </TableRow>
-                    ))
-                  )}
-                </TableBody>
-                {weightTableRows.length > 0 && (
-                  <TableFooter>
-                    <TableRow className="bg-gray-50 font-semibold">
-                      <TableCell colSpan={4} className="text-right">Total</TableCell>
-                      <TableCell>{weightTableRows.reduce((sum, r) => sum + (r.weight || 0), 0)}</TableCell>
-                      <TableCell>{dispatchData.total_waste_captured_kg != null ? 'Kg' : '-'}</TableCell>
-                    </TableRow>
-                  </TableFooter>
-                )}
-              </Table>
+                    </TableFooter>
+                  ) : null
+                }
+                storageKey="waste-dispatch-weight-table"
+                hideTableSearch
+                hideTableExport
+                hideColumnsButton
+                emptyMessage="No waste generations linked to this dispatch."
+                getItemId={(item) => item.key}
+              />
             </div>
           </CardShell>
         </TabsContent>

@@ -1739,40 +1739,38 @@ export const AssetAuditDetailsPage = () => {
         </p>
 
         {/* Basic Details */}
-        <div className="bg-white rounded-lg shadow-sm border mb-6">
-          <div className="p-4 border-b flex items-center gap-3">
-            <div className="w-9 h-9 rounded-[10px] flex items-center justify-center bg-gray-100 shrink-0">
-              <File className="w-[18px] h-[18px]" style={{ color: "rgba(44, 44, 44, 0.68)" }} />
+        <div className="mb-6 rounded-lg border bg-white p-6 shadow-sm sm:p-8">
+          <div className="mb-6 flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-gray-100">
+              <File className="h-[18px] w-[18px]" style={{ color: "rgba(44, 44, 44, 0.68)" }} />
             </div>
-            <h3 className="text-lg font-semibold uppercase text-[#1A1A1A]">BASIC DETAILS</h3>
+            <h3 className="text-lg font-semibold text-[#1A1A1A]">Basic Details</h3>
           </div>
-
-          <div className="p-6">
-            <div className="grid grid-cols-3 gap-8 px-3">
-              <div className="space-y-4">
-                <div className="flex items-start"><span className="text-gray-500 min-w-[140px]">Start Date</span><span className="mx-2">:</span><span className="font-medium">{auditDetails.basicDetails.startDate}</span></div>
-                <div className="flex items-start"><span className="text-gray-500 min-w-[140px]">End Date</span><span className="mx-2">:</span><span className="font-medium">{auditDetails.basicDetails.endDate}</span></div>
-                <div className="flex items-start"><span className="text-gray-500 min-w-[140px]">Type</span><span className="mx-2">:</span><span className="font-medium">{auditDetails.basicDetails.audit_type}</span></div>
-                <div className="flex items-start"><span className="text-gray-500 min-w-[140px]">Site</span><span className="mx-2">:</span><span className="font-medium">{auditDetails.basicDetails.site}</span></div>
+          <div className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { label: 'Start Date', value: auditDetails.basicDetails.startDate },
+              { label: 'End Date', value: auditDetails.basicDetails.endDate },
+              { label: 'Type', value: auditDetails.basicDetails.audit_type },
+              { label: 'Site', value: auditDetails.basicDetails.site },
+              { label: 'Building', value: auditDetails.basicDetails.building },
+              { label: 'Floor', value: auditDetails.basicDetails.floor },
+              { label: 'Wing', value: auditDetails.basicDetails.wing },
+              { label: 'Department', value: auditDetails.basicDetails.department },
+              { label: 'Asset Group', value: auditDetails.basicDetails.assetGroup },
+              { label: 'Sub Group', value: auditDetails.basicDetails.subGroup },
+              { label: 'Conducted By', value: auditDetails.basicDetails.conductedBy },
+            ].map(({ label, value }) => (
+              <div key={label} className="min-w-0">
+                <p className="text-sm text-gray-500">{label}</p>
+                <p className="mt-1 break-words font-medium text-gray-900">{value}</p>
               </div>
-              <div className="space-y-4">
-                <div className="flex items-start"><span className="text-gray-500 min-w-[140px]">Building</span><span className="mx-2">:</span><span className="font-medium">{auditDetails.basicDetails.building}</span></div>
-                <div className="flex items-start"><span className="text-gray-500 min-w-[140px]">Floor</span><span className="mx-2">:</span><span className="font-medium">{auditDetails.basicDetails.floor}</span></div>
-                <div className="flex items-start"><span className="text-gray-500 min-w-[140px]">Wing</span><span className="mx-2">:</span><span className="font-medium">{auditDetails.basicDetails.wing}</span></div>
-                <div className="flex items-start"><span className="text-gray-500 min-w-[140px]">Department</span><span className="mx-2">:</span><span className="font-medium">{auditDetails.basicDetails.department}</span></div>
-              </div>
-              <div className="space-y-4">
-                <div className="flex items-start"><span className="text-gray-500 min-w-[140px]">Asset Group</span><span className="mx-2">:</span><span className="font-medium">{auditDetails.basicDetails.assetGroup}</span></div>
-                <div className="flex items-start"><span className="text-gray-500 min-w-[140px]">Sub Group</span><span className="mx-2">:</span><span className="font-medium">{auditDetails.basicDetails.subGroup}</span></div>
-                <div className="flex items-start"><span className="text-gray-500 min-w-[140px]">Conducted By</span><span className="mx-2">:</span><span className="font-medium">{auditDetails.basicDetails.conductedBy}</span></div>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
 
         {/* LIST OF ASSETS SECTION */}
         <div className="bg-white rounded-lg shadow-sm border">
-          <div className="p-4 border-b flex items-center gap-3">
+          <div className="p-4 flex items-center gap-3">
             <div className="w-9 h-9 rounded-[10px] flex items-center justify-center bg-gray-100 shrink-0">
               <File className="w-[18px] h-[18px]" style={{ color: "rgba(44, 44, 44, 0.68)" }} />
             </div>

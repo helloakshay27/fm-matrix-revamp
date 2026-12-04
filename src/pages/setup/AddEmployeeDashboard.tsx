@@ -9,8 +9,16 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { X, Plus, Upload, User, Briefcase, Armchair, Paperclip } from "lucide-react";
+import { X, User, Briefcase, Armchair, Paperclip } from "lucide-react";
 import { useNavigate } from 'react-router-dom';
+import { AttachmentDropzone } from '@/components/AttachmentDropzone';
+
+type AttachmentKey =
+  | 'onBoarding'
+  | 'employeeHandbook'
+  | 'employeeCompensation'
+  | 'exitProcess'
+  | 'employeeManagement';
 
 const fieldStyles = {
   height: '40px',
@@ -119,7 +127,7 @@ export const AddEmployeeDashboard = () => {
   });
 
   // File upload states
-  const [attachments, setAttachments] = useState({
+  const [attachments, setAttachments] = useState<Record<AttachmentKey, File | null>>({
     onBoarding: null,
     employeeHandbook: null,
     employeeCompensation: null,
@@ -139,6 +147,16 @@ export const AddEmployeeDashboard = () => {
     setSeatManagement(prev => ({ ...prev, [field]: value }));
   };
 
+  const handleAttachmentSelected = (fieldKey: AttachmentKey, files: File[]) => {
+    if (files.length > 0) {
+      setAttachments(prev => ({ ...prev, [fieldKey]: files[0] }));
+    }
+  };
+
+  const handleAttachmentRemoved = (fieldKey: AttachmentKey) => {
+    setAttachments(prev => ({ ...prev, [fieldKey]: null }));
+  };
+
   const handleSubmit = () => {
     console.log('Employee data:', {
       basicInfo,
@@ -153,37 +171,33 @@ export const AddEmployeeDashboard = () => {
     navigate('/vas/space-management/setup/employees');
   };
 
-  const FileUploadSection = ({ title, fieldKey }: { title: string; fieldKey: string }) => (
-    <div className="border border-gray-200 rounded-lg p-4">
-      <h4 className="text-sm font-medium text-gray-700 mb-3">{title}</h4>
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          className="inline-flex h-[42px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[var(--color-line)] bg-white px-[22px] text-[13px] font-semibold leading-none text-[var(--color-ink-68)] hover:border-[rgba(26,26,24,0.28)] hover:text-[var(--color-text)]"
-          style={{ boxShadow: 'none' }}
-        >
-          <Upload className="h-4 w-4" />
-          Choose File
-        </button>
-        <span style={{ fontSize: 12.5, fontWeight: 500, color: 'var(--color-ink-48)' }}>No file chosen</span>
-        <button
-          type="button"
-          aria-label="Remove file"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border-0 bg-transparent text-[var(--color-ink-48)] hover:bg-[var(--color-surface)] hover:text-[var(--color-text)]"
-        >
-          <X className="h-4 w-4" />
-        </button>
+  const FileUploadSection = ({ title, fieldKey }: { title: string; fieldKey: AttachmentKey }) => {
+    const file = attachments[fieldKey];
+
+    return (
+      <div className="min-w-0">
+        <h4 className="text-sm font-medium text-gray-700 mb-3">{title}</h4>
+        <AttachmentDropzone
+          onFilesAdded={(files) => handleAttachmentSelected(fieldKey, files)}
+          fileCount={file ? 1 : 0}
+          multiple={false}
+        />
+        {file && (
+          <div className="mt-2 flex items-center justify-between gap-2 rounded-md bg-gray-50 px-3 py-2">
+            <span className="truncate text-sm text-gray-700">{file.name}</span>
+            <button
+              type="button"
+              onClick={() => handleAttachmentRemoved(fieldKey)}
+              className="shrink-0 rounded p-1 text-gray-500 hover:bg-gray-200 hover:text-gray-900"
+              aria-label={`Remove ${title} file`}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
       </div>
-      <button
-        type="button"
-        aria-label="Add file"
-        className="mt-3 inline-flex h-[42px] w-[42px] items-center justify-center rounded-lg border border-[var(--color-primary)] bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-hover)]"
-        style={{ backgroundColor: 'var(--color-primary)', color: '#ffffff', boxShadow: 'none' }}
-      >
-        <Plus className="h-4 w-4" />
-      </button>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="flex min-h-screen bg-gray-50">
@@ -391,14 +405,12 @@ export const AddEmployeeDashboard = () => {
               <h2 className="text-lg font-semibold text-brand">ATTACHMENTS</h2>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="asset-attachment-grid grid grid-cols-1 md:grid-cols-2 gap-6">
               <FileUploadSection title="On Boarding" fieldKey="onBoarding" />
               <FileUploadSection title="Employee Handbook" fieldKey="employeeHandbook" />
               <FileUploadSection title="Employee Compensation" fieldKey="employeeCompensation" />
               <FileUploadSection title="Exit Process" fieldKey="exitProcess" />
-              <div className="md:col-span-2">
-                <FileUploadSection title="Employee Management & Record Keeping" fieldKey="employeeManagement" />
-              </div>
+              <FileUploadSection title="Employee Management & Record Keeping" fieldKey="employeeManagement" />
             </div>
           </div>
 

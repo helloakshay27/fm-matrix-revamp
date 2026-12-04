@@ -314,6 +314,7 @@ export const AddProjectDashboard = () => {
         {/* Attachments */}
         <FormSection title="ATTACHMENTS" icon={Paperclip}>
           <AttachmentUpload
+            variant="dropzone"
             chooseText="Choose File"
             uploadText="Upload File"
             emptyText="No file chosen"

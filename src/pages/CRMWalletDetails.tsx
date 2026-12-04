@@ -22,6 +22,13 @@ import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { useDynamicPermissions } from "@/hooks/useDynamicPermissions";
 
+const DetailField = ({ label, value }: { label: string; value: string | number }) => (
+    <div className="min-w-0">
+        <p className="text-sm text-gray-500 mb-1">{label}</p>
+        <p className="text-base font-medium text-gray-900 break-words">{value}</p>
+    </div>
+);
+
 const transactionColumns: ColumnConfig[] = [
     {
         key: "transactionId",
@@ -260,158 +267,74 @@ const CRMWalletDetails = () => {
                     Available Balance: {walletDetails.total_wallet_balance}
                 </Button>
             </div>
-            <DetailCard title="Customer Details" icon={<User className="w-[18px] h-[18px] text-gray-500" />} className="mb-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div className="space-y-4">
-                            <div className="flex">
-                                <span className="text-[#1A1A1A80] w-48 text-14">
-                                    Customer ID
-                                </span>
-                                <span className="font-medium text-16">
-                                    {" "}
-                                    {walletDetails.entity_id}
-                                </span>
-                            </div>
-                            <div className="flex">
-                                <span className="text-[#1A1A1A80] w-48 text-14">
-                                    Customer Name
-                                </span>
-                                <span className="font-medium text-16 truncate max-w-[170px] overflow-hidden whitespace-nowrap">
-                                    {walletDetails.entity_name}
-                                </span>
-                            </div>
-
-                            <div className="flex">
-                                <span className="text-[#1A1A1A80] w-48 text-14">
-                                    Customer Code
-                                </span>
-                                <span className="font-medium text-16 truncate max-w-[170px] overflow-hidden whitespace-nowrap">
-                                    {walletDetails.customer_code || "-"}
-                                </span>
-                            </div>
-                        </div>
-
-                        <div className="space-y-4">
-                            <div className="flex">
-                                <span className="text-[#1A1A1A80] w-48 text-14">
-                                    Mobile No.
-                                </span>
-                                <span className="font-medium text-16 truncate max-w-[170px] overflow-hidden whitespace-nowrap">
-                                    {" "}
-                                    {walletDetails.mobile}
-                                </span>
-                            </div>
-                            <div className="flex">
-                                <span className="text-[#1A1A1A80] w-48 text-14">Email ID</span>
-                                <span className="font-medium text-16">
-                                    {" "}
-                                    {walletDetails.email}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
+            <DetailCard
+                title="Customer Details"
+                icon={<User className="w-[18px] h-[18px] text-gray-500" />}
+                titleClassName="text-lg"
+                className="mb-6"
+            >
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-6">
+                    <DetailField label="Customer ID" value={walletDetails.entity_id} />
+                    <DetailField label="Customer Name" value={walletDetails.entity_name} />
+                    <DetailField label="Customer Code" value={walletDetails.customer_code || "-"} />
+                    <DetailField label="Mobile No." value={walletDetails.mobile} />
+                    <DetailField label="Email ID" value={walletDetails.email} />
+                </div>
             </DetailCard>
 
-            <DetailCard title="Wallet Details" icon={<Wallet className="w-[18px] h-[18px] text-gray-500" />} className="mb-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div className="space-y-4">
-                            <div className="flex">
-                                <span className="text-[#1A1A1A80] w-48 text-14">Wallet ID</span>
-                                <span className="font-medium text-16">
-                                    {" "}
-                                    {walletDetails.wallet_id}
-                                </span>
-                            </div>
-                            <div className="flex">
-                                <span className="text-[#1A1A1A80] w-48 text-14">
-                                    Wallet Access
-                                </span>
-                                <span className="font-medium text-16 truncate max-w-[170px] overflow-hidden whitespace-nowrap">
-                                    {walletDetails.wallet_access}
-                                </span>
-                            </div>
-                            <div className="flex">
-                                <span className="text-[#1A1A1A80] w-48 text-14">
-                                    Total Wallet Balance
-                                </span>
-                                <span className="font-medium text-16 truncate max-w-[170px] overflow-hidden whitespace-nowrap">
-                                    {walletDetails.total_wallet_balance}
-                                </span>
-                            </div>
-                            <div className="flex">
-                                <span className="text-[#1A1A1A80] w-48 text-14">
-                                    Remaining Wallet Points
-                                </span>
-                                <span className="font-medium text-16 truncate max-w-[170px] overflow-hidden whitespace-nowrap">
-                                    {walletDetails.current_balance}
-                                </span>
-                            </div>
-                            <div className="flex">
-                                <span className="text-[#1A1A1A80] w-48 text-14">
-                                    Complimentary Points
-                                </span>
-                                <span className="font-medium text-16 truncate max-w-[170px] overflow-hidden whitespace-nowrap">
-                                    {walletDetails.complementary_points}
-                                </span>
-                            </div>
-                        </div>
-
-                        <div className="space-y-4">
-                            <div className="flex">
-                                <span className="text-[#1A1A1A80] w-48 text-14">
-                                    Updated Date & Time
-                                </span>
-                                <span className="font-medium text-16 truncate max-w-[170px] overflow-hidden whitespace-nowrap">
-                                    {" "}
-                                    {walletDetails.wallet_updated_date_and_time
-                                        ? format(
-                                            walletDetails.wallet_updated_date_and_time,
-                                            "dd-MM-yyyy hh:mm a"
-                                        )
-                                        : ""}
-                                </span>
-                            </div>
-                            <div className="flex">
-                                <span className="text-[#1A1A1A80] w-48 text-14">
-                                    Created Date & Time
-                                </span>
-                                <span className="font-medium text-16">
-                                    {" "}
-                                    {walletDetails.wallet_created_date_and_time
-                                        ? format(
-                                            walletDetails.wallet_created_date_and_time,
-                                            "dd-MM-yyyy hh:mm a"
-                                        )
-                                        : ""}
-                                </span>
-                            </div>
-                            <div className="flex">
-                                <span className="text-[#1A1A1A80] w-48 text-14">
-                                    Expired On
-                                </span>
-                                <span className="font-medium text-16">
-                                    {" "}
-                                    {walletDetails.wallet_complementary_points_expiry_date}
-                                </span>
-                            </div>
-                            <div className="flex">
-                                <span className="text-[#1A1A1A80] w-48 text-14">Top-Up By</span>
-                                <span className="font-medium text-16">
-                                    {" "}
-                                    {walletDetails.top_up_by}
-                                </span>
-                            </div>
-                            <div className="flex">
-                                <span className="text-[#1A1A1A80] w-48 text-14">
-                                    Rule Status
-                                </span>
-                                <span className="font-medium text-16">
-                                    {" "}
-                                    {walletDetails.wallet_rule_status ? "Active" : "Inactive"}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
+            <DetailCard
+                title="Wallet Details"
+                icon={<Wallet className="w-[18px] h-[18px] text-gray-500" />}
+                titleClassName="text-lg"
+                className="mb-6"
+            >
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-6">
+                    <DetailField label="Wallet ID" value={walletDetails.wallet_id} />
+                    <DetailField label="Wallet Access" value={walletDetails.wallet_access} />
+                    <DetailField
+                        label="Total Wallet Balance"
+                        value={walletDetails.total_wallet_balance}
+                    />
+                    <DetailField
+                        label="Remaining Wallet Points"
+                        value={walletDetails.current_balance}
+                    />
+                    <DetailField
+                        label="Complimentary Points"
+                        value={walletDetails.complementary_points}
+                    />
+                    <DetailField
+                        label="Updated Date & Time"
+                        value={
+                            walletDetails.wallet_updated_date_and_time
+                                ? format(
+                                    walletDetails.wallet_updated_date_and_time,
+                                    "dd-MM-yyyy hh:mm a"
+                                )
+                                : ""
+                        }
+                    />
+                    <DetailField
+                        label="Created Date & Time"
+                        value={
+                            walletDetails.wallet_created_date_and_time
+                                ? format(
+                                    walletDetails.wallet_created_date_and_time,
+                                    "dd-MM-yyyy hh:mm a"
+                                )
+                                : ""
+                        }
+                    />
+                    <DetailField
+                        label="Expired On"
+                        value={walletDetails.wallet_complementary_points_expiry_date}
+                    />
+                    <DetailField label="Top-Up By" value={walletDetails.top_up_by} />
+                    <DetailField
+                        label="Rule Status"
+                        value={walletDetails.wallet_rule_status ? "Active" : "Inactive"}
+                    />
+                </div>
             </DetailCard>
 
             <DetailCard

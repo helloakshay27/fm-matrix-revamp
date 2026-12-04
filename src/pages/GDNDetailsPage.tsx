@@ -347,87 +347,77 @@ export const GDNDetailsPage = () => {
         </Button>
       </div>
 
-      <section className="bg-white border border-gray-200 rounded-2xl shadow-sm mb-4 p-6">
-        <div className="flex items-center gap-3 mb-3">
-          <div className="w-9 h-9 rounded-[10px] flex items-center justify-center bg-gray-100 text-gray-500 shrink-0">
-            <FileText className="w-[18px] h-[18px]" />
+      <section className="mb-4 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+        <div className="mb-8 flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-detail-icon-bg)]">
+            <FileText className="h-5 w-5 text-[#1A1A18]" />
           </div>
-          <h1 className="text-sm font-semibold uppercase text-[#1A1A1A]">
+          <h1 className="text-lg font-semibold uppercase text-[#1A1A1A]">
             GDN Details
           </h1>
         </div>
 
-        <div className="bg-gray-50 rounded-xl mb-4 px-4 py-3">
-          <div className="grid grid-cols-[130px_20px_1fr] gap-y-4 text-sm">
-            <span className="text-gray-600">GDN Date</span>
-            <span>:</span>
-            <span className="text-black">
+        <div className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-3">
+          <div>
+            <p className="text-sm text-gray-500">GDN Date</p>
+            <p className="mt-1 text-base font-semibold text-[#1A1A18]">
               {displayValue(gdnDetails?.gdn_date)}
-            </span>
-
-            <span className="text-gray-600">Description</span>
-            <span>:</span>
-            <span className="text-black">
+            </p>
+          </div>
+          <div>
+            <p className="text-sm text-gray-500">Description</p>
+            <p className="mt-1 text-base font-semibold text-[#1A1A18]">
               {displayValue(gdnDetails?.description)}
-            </span>
+            </p>
           </div>
         </div>
-
-        <div className="border-t border-gray-300 mt-4" />
       </section>
 
       <div className="overflow-x-auto">
         <Card className="rounded-2xl shadow-sm border border-gray-200">
           <div className="flex items-center gap-3 px-6 pt-6 pb-3">
-            <div className="w-9 h-9 rounded-[10px] flex items-center justify-center bg-gray-100 text-gray-500 shrink-0">
-              <ClipboardList className="w-[18px] h-[18px]" />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-detail-icon-bg)]">
+              <ClipboardList className="h-5 w-5 text-[#1A1A18]" />
             </div>
-            <h3 className="text-sm font-semibold uppercase text-[#1A1A1A]">Inventory Items</h3>
+            <h3 className="text-lg font-semibold uppercase text-[#1A1A1A]">Inventory Items</h3>
           </div>
           <CardContent>
             {gdnDetails?.inventories && gdnDetails.inventories.length > 0 ? (
-              <div className="space-y-4">
+              <div className="space-y-8">
                 {gdnDetails.inventories.map((inventory, index) => (
                   <div
                     key={`${inventory.inventory_name}-${index}`}
-                    className="border border-gray-200 rounded-lg p-4 hover:shadow-sm transition-shadow"
+                    className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-3"
                   >
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                      <div className="flex items-start">
-                        <span className="text-gray-500 min-w-[140px]">Inventory Name</span>
-                        <span className="text-gray-500 mx-2">:</span>
-                        <span className="text-gray-900 font-medium">
-                          {displayValue(inventory.inventory_name)}
-                        </span>
-                      </div>
-                      <div className="flex items-start">
-                        <span className="text-gray-500 min-w-[140px]">Quantity</span>
-                        <span className="text-gray-500 mx-2">:</span>
-                        <span className="text-gray-900 font-medium">
-                          {displayValue(inventory.quantity)}
-                        </span>
-                      </div>
-                      <div className="flex items-start">
-                        <span className="text-gray-500 min-w-[140px]">Purpose</span>
-                        <span className="text-gray-500 mx-2">:</span>
-                        <span className="text-gray-900 font-medium">
-                          {displayValue(inventory.purpose)}
-                        </span>
-                      </div>
-                      <div className="flex items-start">
-                        <span className="text-gray-500 min-w-[140px]">Reason</span>
-                        <span className="text-gray-500 mx-2">:</span>
-                        <span className="text-gray-900 font-medium">
-                          {displayValue(inventory.reason)}
-                        </span>
-                      </div>
-                      <div className="flex items-start">
-                        <span className="text-gray-500 min-w-[140px]">Hand Over To</span>
-                        <span className="text-gray-500 mx-2">:</span>
-                        <span className="text-gray-900 font-medium">
-                          {displayValue(inventory.handed_over_to)}
-                        </span>
-                      </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Inventory Name</p>
+                      <p className="mt-1 text-base font-semibold text-[#1A1A18]">
+                        {displayValue(inventory.inventory_name)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Quantity</p>
+                      <p className="mt-1 text-base font-semibold text-[#1A1A18]">
+                        {displayValue(inventory.quantity)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Purpose</p>
+                      <p className="mt-1 text-base font-semibold text-[#1A1A18]">
+                        {displayValue(inventory.purpose)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Reason</p>
+                      <p className="mt-1 text-base font-semibold text-[#1A1A18]">
+                        {displayValue(inventory.reason)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Hand Over To</p>
+                      <p className="mt-1 text-base font-semibold text-[#1A1A18]">
+                        {displayValue(inventory.handed_over_to)}
+                      </p>
                     </div>
                   </div>
                 ))}

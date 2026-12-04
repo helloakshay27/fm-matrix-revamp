@@ -2109,7 +2109,7 @@ export const PatrollingEditPage: React.FC = () => {
           {checkpoints.map((c, idx) => (
             <div
               key={c.id}
-              className="relative rounded-lg border border-dashed border-gray-300 bg-white p-4"
+              className="relative"
             >
               {idx > 0 && (
                 <button
@@ -2122,9 +2122,11 @@ export const PatrollingEditPage: React.FC = () => {
                   <X className="w-4 h-4" />
                 </button>
               )}
-              <p className="mb-3 text-sm font-medium text-muted-foreground">
-                Checkpoint {idx + 1}
-              </p>
+              {checkpoints.length > 1 && (
+                <p className="mb-3 text-sm font-medium text-muted-foreground">
+                  Checkpoint {idx + 1}
+                </p>
+              )}
               <div className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
