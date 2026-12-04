@@ -1,4 +1,6 @@
 import React from 'react';
+import { Box, AlertTriangle, Clock } from 'lucide-react';
+import { AnalyticsCard, AnalyticsKpiCard, AnalyticsKpiGrid } from '@/components/analytics-ui';
 
 interface Props { data: any }
 
@@ -11,32 +13,20 @@ const CompanyAssetOverviewCard: React.FC<Props> = ({ data }) => {
     ? `${overview.average_downtime_days} Days`
     : '-';
 
-  const stats = [
-    { label: 'Total Available Assets', value: total,      bg: '#EFEFFB',                   num: '#6B5EA8' },
-    { label: 'Assets In Breakdown',    value: breakdown,   bg: 'rgba(227,144,144,0.15)',    num: '#D97655' },
-    { label: 'Average Downtime',       value: avgDowntime, bg: 'rgba(183,220,212,0.30)',    num: '#2E7D6B' },
-  ];
+  const totalNum = Number(total);
+  const breakdownNum = Number(breakdown);
+  const subtitle = Number.isFinite(totalNum) && Number.isFinite(breakdownNum) && totalNum > 0
+    ? `${breakdownNum.toLocaleString()} of ${totalNum.toLocaleString()} assets in breakdown`
+    : undefined;
 
   return (
-    <div className="bg-white rounded-xl shadow-sm">
-      <div className="px-5 py-4 border-b border-gray-100">
-        <h3 className="text-base font-semibold text-gray-900" style={{ fontFamily: 'Work Sans, sans-serif' }}>
-          Company Wise Asset Overview
-        </h3>
-      </div>
-      <div className="p-5">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {stats.map((s) => (
-            <div key={s.label} className="rounded-2xl px-5 py-7 text-center" style={{ backgroundColor: s.bg }}>
-              <div className="text-3xl font-bold mb-1" style={{ color: s.num, fontFamily: 'Work Sans, sans-serif' }}>
-                {s.value}
-              </div>
-              <div className="text-xs text-gray-500 mt-1">{s.label}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
+    <AnalyticsCard title="Company Wise Asset Overview" subtitle={subtitle}>
+      <AnalyticsKpiGrid columns={3} flush>
+        <AnalyticsKpiCard label="Total Available Assets" value={total} detail="Across all sites" icon={<Box size={18} />} />
+        <AnalyticsKpiCard label="Assets In Breakdown" value={breakdown} detail="Currently out of service" icon={<AlertTriangle size={18} />} delay={1} />
+        <AnalyticsKpiCard label="Average Downtime" value={avgDowntime} detail="Per asset in breakdown" icon={<Clock size={18} />} delay={2} />
+      </AnalyticsKpiGrid>
+    </AnalyticsCard>
   );
 };
 

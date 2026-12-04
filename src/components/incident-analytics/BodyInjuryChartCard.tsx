@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { AnalyticsCard, AnalyticsBarList } from "@/components/analytics-ui";
 import humanBodyImg from "@/assets/human_body.png";
 import incidentAnalyticsAPI from "@/services/incidentAnalyticsAPI";
 import type { BodyInjuryChartResponse } from "@/services/incidentAnalyticsAPI";
@@ -121,9 +122,9 @@ const MARKER_CONFIG: {
 ];
 
 const getMarkerColor = (pct: number): string => {
-  if (pct >= 20) return "#C72030";
-  if (pct >= 10) return "#D97655";
-  if (pct > 0) return "#E6B94A";
+  if (pct >= 20) return "#E5484D";
+  if (pct >= 10) return "#F2A312";
+  if (pct > 0) return "#2F6FE0";
   return "#D1D5DB";
 };
 
@@ -167,25 +168,12 @@ const BodyInjuryChartCard: React.FC<BodyInjuryChartCardProps> = ({
   const sortedEntries = Object.entries(percentages).sort((a, b) => b[1] - a[1]);
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 shadow-sm w-full">
-      <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-        <div className="flex flex-col">
-          <h3
-            className="text-base font-semibold text-gray-900"
-            style={{ fontFamily: "Work Sans, sans-serif" }}
-          >
-            Body Injury Map
-          </h3>
-          <p
-            className="text-xs text-gray-500 mt-1"
-            style={{ fontFamily: "Work Sans, sans-serif" }}
-          >
-            Share of reported injuries by body part
-          </p>
-        </div>
-      </div>
-
-      <div className="p-5">
+    <AnalyticsCard
+      title="Body Injury Map"
+      subtitle={sortedEntries.length ? `${sortedEntries[0][0]} accounts for ${sortedEntries[0][1] % 1 === 0 ? sortedEntries[0][1] : sortedEntries[0][1].toFixed(1)}% of reported injuries` : "Share of reported injuries by body part"}
+      className="w-full"
+    >
+      <div>
         <div className="flex justify-center">
               <svg
                 viewBox="-200 0 1293 873"
@@ -251,9 +239,9 @@ const BodyInjuryChartCard: React.FC<BodyInjuryChartCardProps> = ({
                         {isActive && (
                           <text
                             textAnchor={anchor}
-                            style={{ fontFamily: "Work Sans, sans-serif" }}
+                            style={{ fontFamily: "Poppins, sans-serif" }}
                           >
-                            <tspan x={labelX} y={labelY} fontSize="24" fill="#6B7280">
+                            <tspan x={labelX} y={labelY} fontSize="24" fill="rgba(26,26,24,.48)">
                               {key}
                             </tspan>
                             <tspan
@@ -275,54 +263,32 @@ const BodyInjuryChartCard: React.FC<BodyInjuryChartCardProps> = ({
             </div>
 
         {sortedEntries.length > 0 && (
-              <div className="mt-4 pt-4">
-                <p
-                  className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3"
-                  style={{ fontFamily: "Work Sans, sans-serif" }}
-                >
-                  {/* Injury Distribution */}
-                </p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {sortedEntries.map(([part, pct]) => {
-                    return (
-                      <div
-                        key={part}
-                        className="rounded-lg px-4 py-3 text-center"
-                        style={{ backgroundColor: "#F6F4EE" }}
-                      >
-                        <div className="text-xs text-gray-500 truncate">{part}</div>
-                        <div
-                          className="text-xs font-bold tabular-nums mt-1"
-                          style={{ color: "#E6B94A" }}
-                        >
-                          {pct % 1 === 0 ? `${pct}%` : `${pct.toFixed(1)}%`}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-
-              </div>
+          <div className="mt-4 pt-4 border-t border-[rgba(26,26,24,.09)]">
+            <AnalyticsBarList
+              data={sortedEntries.map(([part, pct]) => ({ name: part, value: pct }))}
+              color="#5A4BE0"
+              unit="%"
+            />
+          </div>
         )}
 
         {effectiveLoading && (
-          <div className="flex items-center justify-center h-16 text-sm text-gray-400">
+          <div className="flex items-center justify-center h-16 text-[13px] text-[rgba(26,26,24,.48)]">
             Loading body injury data…
           </div>
         )}
         {!effectiveLoading && effectiveError && (
-          <div className="flex items-center justify-center h-16 text-sm text-red-500">
+          <div className="flex items-center justify-center h-16 text-[13px] text-[#E5484D]">
             {effectiveError}
           </div>
         )}
         {!effectiveLoading && !effectiveError && sortedEntries.length === 0 && (
-          <div className="flex items-center justify-center h-16 text-sm text-gray-400">
+          <div className="flex items-center justify-center h-16 text-[13px] text-[rgba(26,26,24,.48)]">
             No injury data available
           </div>
         )}
       </div>
-    </div>
+    </AnalyticsCard>
   );
 };
 

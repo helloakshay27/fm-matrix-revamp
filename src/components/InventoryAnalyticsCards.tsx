@@ -1,5 +1,5 @@
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { AnalyticsCard, AnalyticsBarList, AnalyticsKpiCard, AnalyticsKpiGrid, AnalyticsTable } from '@/components/analytics-ui';
 import {
   ItemsStatusData,
   CategoryWiseData,
@@ -8,7 +8,7 @@ import {
   ConsumptionReportNonGreenData,
   MinimumStockData
 } from '@/store/slices/inventoryAnalyticsSlice';
-import { Activity, Package, Leaf, BarChart3, AlertTriangle, CheckCircle } from 'lucide-react';
+import { Activity, Package, AlertTriangle, CheckCircle } from 'lucide-react';
 
 interface InventoryAnalyticsCardsProps {
   itemsStatus?: ItemsStatusData | null;
@@ -30,193 +30,101 @@ export function InventoryAnalyticsCards({
   minimumStockGreen
 }: InventoryAnalyticsCardsProps) {
 
+  const note = (t: string) => <div className="text-xs mb-3" style={{ color: 'rgba(26,26,24,.48)' }}>{t}</div>;
+
+  const stockList = (items: MinimumStockData['response']) => (
+    <div>
+      {items.map((item, index) => {
+        const [productName, stockData] = Object.entries(item)[0];
+        const isLowStock = stockData.Current_Stock < parseFloat(stockData.Minimum_Stock);
+        return (
+          <div key={index} className="flex items-center justify-between py-2.5" style={{ borderBottom: '1px solid rgba(26,26,24,.08)' }}>
+            <span className="flex items-center gap-2 text-[12.5px] font-medium" style={{ color: '#1A1A18' }}>
+              {productName}
+              {isLowStock && <AlertTriangle className="h-4 w-4" style={{ color: '#E5484D' }} />}
+            </span>
+            <span className="text-[12.5px] tabular-nums">
+              <span className="font-semibold" style={{ color: isLowStock ? '#E5484D' : '#1A1A18' }}>{stockData.Current_Stock}</span>
+              <span style={{ color: 'rgba(26,26,24,.48)' }}> / min {stockData.Minimum_Stock}</span>
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+
   return (
     <div className="space-y-6">
-      {/* Items Status Card */}
       {itemsStatus && (
-        <Card className="bg-white border-[hsl(var(--analytics-border))]">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg font-semibold text-[hsl(var(--analytics-text))] flex items-center gap-2">
-              <Activity className="h-5 w-5 text-blue-600" />
-              Items Status Overview
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-green-50 p-4 rounded-lg border border-green-200">
-                <div className="text-2xl font-bold text-green-700">{itemsStatus.count_of_active_items}</div>
-                <div className="text-sm text-green-600">Active Items</div>
-                <div className="text-xs text-green-500 mt-1">{itemsStatus.info_active_items}</div>
-              </div>
-              <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
-                <div className="text-2xl font-bold text-gray-700">{itemsStatus.count_of_inactive_items}</div>
-                <div className="text-sm text-gray-600">Inactive Items</div>
-                <div className="text-xs text-gray-500 mt-1">{itemsStatus.info_inactive_items}</div>
-              </div>
-              <div className="bg-red-50 p-4 rounded-lg border border-red-200">
-                <div className="text-2xl font-bold text-red-700">{itemsStatus.count_of_critical_items}</div>
-                <div className="text-sm text-red-600">Critical Items</div>
-                <div className="text-xs text-red-500 mt-1">{itemsStatus.info_critical_items}</div>
-              </div>
-              <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
-                <div className="text-2xl font-bold text-blue-700">{itemsStatus.count_of_non_critical_items}</div>
-                <div className="text-sm text-blue-600">Non-Critical Items</div>
-                <div className="text-xs text-blue-500 mt-1">{itemsStatus.info_non_critical_items}</div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        <AnalyticsCard title="Items Status Overview" subtitle={`${itemsStatus.count_of_critical_items} critical of ${itemsStatus.count_of_active_items + itemsStatus.count_of_inactive_items} items`}>
+          <AnalyticsKpiGrid>
+            <AnalyticsKpiCard label="Active Items" value={itemsStatus.count_of_active_items} detail={itemsStatus.info_active_items} icon={<Activity className="w-[18px] h-[18px]" style={{ color: '#12A150' }} />} delay={0} />
+            <AnalyticsKpiCard label="Inactive Items" value={itemsStatus.count_of_inactive_items} detail={itemsStatus.info_inactive_items} icon={<Package className="w-[18px] h-[18px]" />} delay={1} />
+            <AnalyticsKpiCard label="Critical Items" value={itemsStatus.count_of_critical_items} detail={itemsStatus.info_critical_items} icon={<AlertTriangle className="w-[18px] h-[18px]" style={{ color: '#E5484D' }} />} delay={2} />
+            <AnalyticsKpiCard label="Non-Critical Items" value={itemsStatus.count_of_non_critical_items} detail={itemsStatus.info_non_critical_items} icon={<CheckCircle className="w-[18px] h-[18px]" style={{ color: '#2F6FE0' }} />} delay={3} />
+          </AnalyticsKpiGrid>
+        </AnalyticsCard>
       )}
 
-      {/* Green Consumption Card */}
       {greenConsumption && (
-        <Card className="bg-white border-[hsl(var(--analytics-border))]">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg font-semibold text-[hsl(var(--analytics-text))] flex items-center gap-2">
-              <Leaf className="h-5 w-5 text-green-600" />
-              Green Product Consumption
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="mb-4 p-3 bg-green-50 rounded-lg border border-green-200">
-              <p className="text-sm text-green-700">{greenConsumption.info.info}</p>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-[hsl(var(--analytics-border))]">
-                    <th className="text-left p-2 font-medium text-[hsl(var(--analytics-text))]">Date</th>
-                    <th className="text-left p-2 font-medium text-[hsl(var(--analytics-text))]">Product</th>
-                    <th className="text-left p-2 font-medium text-[hsl(var(--analytics-text))]">Opening</th>
-                    <th className="text-left p-2 font-medium text-[hsl(var(--analytics-text))]">Addition</th>
-                    <th className="text-left p-2 font-medium text-[hsl(var(--analytics-text))]">Consumption</th>
-                    <th className="text-left p-2 font-medium text-[hsl(var(--analytics-text))]">Current Stock</th>
-                    <th className="text-left p-2 font-medium text-[hsl(var(--analytics-text))]">Cost</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {greenConsumption.response.slice(0, 5).map((item, index) => (
-                    <tr key={index} className="border-b border-[hsl(var(--analytics-border))]/30">
-                      <td className="p-2 text-[hsl(var(--analytics-text))]">{item.date}</td>
-                      <td className="p-2 text-[hsl(var(--analytics-text))] font-medium">{item.product}</td>
-                      <td className="p-2 text-[hsl(var(--analytics-text))]">{item.opening} {item.unit}</td>
-                      <td className="p-2 text-green-600">+{item.addition} {item.unit}</td>
-                      <td className="p-2 text-red-600">-{item.consumption} {item.unit}</td>
-                      <td className="p-2 text-[hsl(var(--analytics-text))] font-medium">{item.current_stock} {item.unit}</td>
-                      <td className="p-2 text-[hsl(var(--analytics-text))]">{localStorage.getItem('currency')}{item.cost.toLocaleString()}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {greenConsumption.response.length > 5 && (
-                <div className="text-center p-3 text-sm text-[hsl(var(--muted-foreground))]">
-                  Showing 5 of {greenConsumption.response.length} entries
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+        <AnalyticsCard title="Green Product Consumption" subtitle={greenConsumption.info.info}>
+          <div className="overflow-x-auto">
+            <AnalyticsTable
+              storageKey="inventory-green-consumption"
+              data={greenConsumption.response.slice(0, 5).map((item, index) => ({ ...item, id: String(index) }))}
+              columns={[
+                { key: 'date', label: 'Date' },
+                { key: 'product', label: 'Product' },
+                { key: 'opening', label: 'Opening' },
+                { key: 'addition', label: 'Addition' },
+                { key: 'consumption', label: 'Consumption' },
+                { key: 'current_stock', label: 'Current Stock' },
+                { key: 'cost', label: 'Cost' },
+              ]}
+              renderCell={(item, key) => {
+                switch (key) {
+                  case 'date': return item.date;
+                  case 'product': return <span className="font-medium">{item.product}</span>;
+                  case 'opening': return `${item.opening} ${item.unit}`;
+                  case 'addition': return <span style={{ color: '#12A150' }}>+{item.addition} {item.unit}</span>;
+                  case 'consumption': return <span style={{ color: '#E5484D' }}>-{item.consumption} {item.unit}</span>;
+                  case 'current_stock': return <span className="font-medium">{item.current_stock} {item.unit}</span>;
+                  default: return `${localStorage.getItem('currency')}${item.cost.toLocaleString()}`;
+                }
+              }}
+            />
+            {greenConsumption.response.length > 5 && (
+              <div className="text-center p-3 text-xs" style={{ color: 'rgba(26,26,24,.48)' }}>
+                Showing 5 of {greenConsumption.response.length} entries
+              </div>
+            )}
+          </div>
+        </AnalyticsCard>
       )}
 
-      {/* Consumption Report Green Card */}
       {consumptionReportGreen && (
-        <Card className="bg-white border-[hsl(var(--analytics-border))]">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg font-semibold text-[hsl(var(--analytics-text))] flex items-center gap-2">
-              <BarChart3 className="h-5 w-5 text-green-600" />
-              Green Products Consumption Summary
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="mb-4 p-3 bg-green-50 rounded-lg border border-green-200">
-              <p className="text-sm text-green-700">{consumptionReportGreen.info.info}</p>
-            </div>
-            <div className="grid gap-3">
-              {Object.entries(consumptionReportGreen.response).map(([product, consumption]) => (
-                <div key={product} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-200">
-                  <div className="flex items-center gap-2">
-                    <Leaf className="h-4 w-4 text-green-600" />
-                    <span className="font-medium text-[hsl(var(--analytics-text))]">{product}</span>
-                  </div>
-                  <span className="text-lg font-bold text-green-700">{consumption} units</span>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+        <AnalyticsCard title="Green Products Consumption Summary" subtitle={consumptionReportGreen.info.info}>
+          <AnalyticsBarList
+            data={Object.entries(consumptionReportGreen.response)
+              .map(([name, v]) => ({ name, value: Number(v) || 0 }))
+              .sort((a, b) => b.value - a.value)}
+            color="#5A4BE0"
+            unit="units"
+          />
+        </AnalyticsCard>
       )}
 
-      {/* Minimum Stock Cards */}
       {(minimumStockGreen || minimumStockNonGreen) && (
         <div className="grid lg:grid-cols-2 gap-6">
           {minimumStockGreen && (
-            <Card className="bg-white border-[hsl(var(--analytics-border))]">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-lg font-semibold text-[hsl(var(--analytics-text))] flex items-center gap-2">
-                  <CheckCircle className="h-5 w-5 text-green-600" />
-                  Green Products Stock Levels
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {minimumStockGreen.response.map((item, index) => {
-                    const [productName, stockData] = Object.entries(item)[0];
-                    const isLowStock = stockData.Current_Stock < parseFloat(stockData.Minimum_Stock);
-                    return (
-                      <div key={index} className={`p-3 rounded-lg border ${isLowStock ? 'bg-red-50 border-red-200' : 'bg-green-50 border-green-200'}`}>
-                        <div className="flex items-center justify-between">
-                          <span className="font-medium text-[hsl(var(--analytics-text))]">{productName}</span>
-                          {isLowStock && <AlertTriangle className="h-4 w-4 text-red-600" />}
-                        </div>
-                        <div className="flex justify-between text-sm mt-1">
-                          <span className={isLowStock ? 'text-red-600' : 'text-green-600'}>
-                            Current: {stockData.Current_Stock}
-                          </span>
-                          <span className="text-gray-600">
-                            Min: {stockData.Minimum_Stock}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
+            <AnalyticsCard title="Green Products Stock Levels">
+              {stockList(minimumStockGreen.response)}
+            </AnalyticsCard>
           )}
-
           {minimumStockNonGreen && (
-            <Card className="bg-white border-[hsl(var(--analytics-border))]">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-lg font-semibold text-[hsl(var(--analytics-text))] flex items-center gap-2">
-                  <Package className="h-5 w-5 text-gray-600" />
-                  Non-Green Products Stock Levels
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {minimumStockNonGreen.response.map((item, index) => {
-                    const [productName, stockData] = Object.entries(item)[0];
-                    const isLowStock = stockData.Current_Stock < parseFloat(stockData.Minimum_Stock);
-                    return (
-                      <div key={index} className={`p-3 rounded-lg border ${isLowStock ? 'bg-red-50 border-red-200' : 'bg-gray-50 border-gray-200'}`}>
-                        <div className="flex items-center justify-between">
-                          <span className="font-medium text-[hsl(var(--analytics-text))]">{productName}</span>
-                          {isLowStock && <AlertTriangle className="h-4 w-4 text-red-600" />}
-                        </div>
-                        <div className="flex justify-between text-sm mt-1">
-                          <span className={isLowStock ? 'text-red-600' : 'text-gray-600'}>
-                            Current: {stockData.Current_Stock}
-                          </span>
-                          <span className="text-gray-600">
-                            Min: {stockData.Minimum_Stock}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
+            <AnalyticsCard title="Non-Green Products Stock Levels">
+              {stockList(minimumStockNonGreen.response)}
+            </AnalyticsCard>
           )}
         </div>
       )}

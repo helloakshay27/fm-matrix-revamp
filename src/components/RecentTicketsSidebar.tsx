@@ -5,13 +5,10 @@ import {
   Flag,
   ChevronLeft,
   ChevronRight,
-  Building2,
-  User,
-  Globe,
-  RotateCcw,
   Eye,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import '@/components/analytics-ui/analytics-ui.css';
+import { stickyRailRef } from '@/components/analytics-ui/stickyRail';
 import { AddCommentModal } from "./AddCommentModal";
 import { useNavigate } from "react-router-dom";
 import { ticketAnalyticsAPI } from "@/services/ticketAnalyticsAPI";
@@ -279,26 +276,31 @@ export const RecentTicketsSidebar: React.FC<RecentTicketsSidebarProps> = ({
   const handleViewDetails = (ticketId: string) => {
     navigate(`details/${ticketId}`);
   };
+  const priorityPill = (priority: string): React.CSSProperties => {
+    const p = String(priority || '').toLowerCase();
+    if (p.includes('p1') || p.includes('critical') || p.includes('urgent')) return { background: '#FDE3E4', color: '#A32126' };
+    if (p.includes('p2') || p.includes('high')) return { background: '#FEF3DC', color: '#8A5A00' };
+    if (p.includes('p3') || p.includes('medium')) return { background: '#E8EFFE', color: '#2447A8' };
+    return { background: '#F5F4F0', color: 'rgba(26,26,24,.68)' };
+  };
+  const muted = 'rgba(26,26,24,.48)';
+  const rowLabel: React.CSSProperties = { color: muted, minWidth: 84, flexShrink: 0 };
+
   return (
     <>
       <div
-        className="bg-white border flex flex-col transition-all duration-300"
+        ref={stickyRailRef} className="an-card an-rail flex flex-col"
         style={{
-          boxShadow: "0px 4px 14.2px 0px #0000001A",
-          width: isCollapsed ? 48 : 350,
-          minWidth: isCollapsed ? 48 : 350,
-          maxWidth: isCollapsed ? 48 : 350,
-          height: "100%",
-          overflow: "hidden",
+          width: isCollapsed ? 48 : 340,
+          minWidth: isCollapsed ? 48 : 340,
+          maxWidth: isCollapsed ? 48 : 340,
+          padding: isCollapsed ? '12px 8px' : '18px 18px 8px',
+          transition: 'width .2s',
         }}
       >
         {/* Header */}
-        <div className={`flex items-center justify-between px-3 py-3 border-b border-gray-100 flex-shrink-0 ${isCollapsed ? "flex-col gap-2" : ""}`}>
-          {!isCollapsed && (
-            <h2 className="text-base font-semibold" style={{ color: "#c72030" }}>
-              Recent Tickets
-            </h2>
-          )}
+        <div className="flex items-center justify-between flex-shrink-0" style={{ marginBottom: 4, flexDirection: isCollapsed ? 'column' : 'row', gap: 8 }}>
+          {!isCollapsed && <div className="an-title">Recent Tickets</div>}
           <button
             onClick={() => setIsCollapsed((v) => {
               const next = !v;
@@ -306,9 +308,9 @@ export const RecentTicketsSidebar: React.FC<RecentTicketsSidebarProps> = ({
               return next;
             })}
             title={isCollapsed ? "Expand" : "Collapse"}
-            className="w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100 text-gray-500"
+            className="an-gbtn"
           >
-            {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            {isCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
           </button>
         </div>
 
@@ -316,8 +318,7 @@ export const RecentTicketsSidebar: React.FC<RecentTicketsSidebarProps> = ({
         {isCollapsed && (
           <div className="flex-1 flex items-center justify-center">
             <span
-              className="text-xs font-semibold tracking-widest"
-              style={{ writingMode: "vertical-rl", color: "#c72030", transform: "rotate(180deg)" }}
+              style={{ writingMode: "vertical-rl", transform: "rotate(180deg)", fontSize: 12, fontWeight: 600, letterSpacing: '0.1em', color: 'rgba(26,26,24,.68)' }}
             >
               Recent Tickets
             </span>
@@ -326,27 +327,32 @@ export const RecentTicketsSidebar: React.FC<RecentTicketsSidebarProps> = ({
 
         {/* Tickets List */}
         {!isCollapsed && (
-        <div className="flex-1 space-y-4 overflow-y-auto p-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex-1 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {recentTickets.map((ticket, index) => {
-            // Debug logging for each ticket
-            const isCurrentlyFlagged = flaggedTickets.has(ticket.id.toString());
-            const isCurrentlyGolden = goldenTickets.has(ticket.id.toString());
-            console.log(
-              `Ticket ${ticket.id} - API flagged: ${ticket.is_flagged}, localStorage flagged: ${isCurrentlyFlagged}, API golden: ${ticket.is_golden_ticket}, localStorage golden: ${isCurrentlyGolden}`
-            );
+            const isFlagged = flaggedTickets.has(ticket.id.toString());
+            const isGolden = goldenTickets.has(ticket.id.toString());
+            const details: [string, React.ReactNode][] = [
+              ['Category', ticket.category],
+              ['Sub-Category', ticket.subCategory],
+              ['TAT', ticket.tat],
+              ['Assignee', ticket.assigneeName],
+              ['Site', ticket.site],
+            ];
 
             return (
               <div
                 key={`${ticket.id}-${index}`}
-                className="bg-[#fff] rounded-lg p-4 shadow-sm border border-[#C4B89D] border-opacity-60"
-                style={{ borderWidth: "0.6px" }}
+                style={{
+                  padding: '14px 4px',
+                  borderBottom: index === recentTickets.length - 1 ? 'none' : '1px solid rgba(26,26,24,.08)',
+                }}
               >
-                {/* Header with ID, Star, and Priority */}
-                <div className="flex items-center justify-between mb-3">
-                  <span className="font-semibold text-gray-800 text-sm">
-                    {ticket.ticketNumber}
-                  </span>
-                  <div className="flex items-center gap-2">
+                <div className="flex items-start justify-between gap-3">
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 11, color: muted, fontVariantNumeric: 'tabular-nums' }}>{ticket.ticketNumber}</div>
+                    <div style={{ fontSize: 13, fontWeight: 500, margin: '2px 0 8px' }}>{ticket.title}</div>
+                  </div>
+                  <div className="flex items-center gap-2 flex-shrink-0">
                     <button
                       onClick={(e) => {
                         e.preventDefault();
@@ -356,198 +362,52 @@ export const RecentTicketsSidebar: React.FC<RecentTicketsSidebarProps> = ({
                       className="transition-all duration-200 hover:scale-110 active:scale-95"
                     >
                       <Star
-                        className={`h-5 w-5 cursor-pointer transition-all duration-200 hover:opacity-80 ${
-                          goldenTickets.has(ticket.id.toString())
-                            ? "text-yellow-500 fill-yellow-500 drop-shadow-sm"
-                            : "text-gray-400 hover:text-yellow-500"
+                        className={`h-4 w-4 cursor-pointer transition-all duration-200 ${
+                          isGolden ? "fill-[#F2A312] text-[#F2A312]" : "text-[rgba(26,26,24,.28)] hover:text-[#F2A312]"
                         }`}
                       />
                     </button>
-                    <span
-                      className="text-pink-800 px-6 py-1 rounded-full text-xs font-medium"
-                      style={{ backgroundColor: "#FFCFCF" }}
-                    >
+                    <span style={{ ...priorityPill(ticket.priority), fontSize: 11.5, fontWeight: 500, padding: '4px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>
                       {ticket.priority}
                     </span>
                   </div>
                 </div>
 
-                {/* Title and TAT */}
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-semibold text-gray-900 text-base">
-                    {ticket.title}
-                  </h3>
-                  {/* <div className="flex items-center gap-1">
-                  <span className="text-sm font-medium text-gray-700">TAT :</span>
-                  <span className="text-sm font-bold" style={{ color: "#c72030" }}>
-  {ticket.tat}
-</span>
-                </div> */}
-                </div>
-
-                {/* Details */}
-                <div className="space-y-3 mb-4">
-                  <div className="flex items-center gap-3">
-                    <Building2 className="h-4 w-4 text-red-500" />
-                    <span className="text-sm font-medium text-gray-700 min-w-[100px]">
-                      Category
-                    </span>
-                    <span className="text-sm text-gray-700">:</span>
-                    <span className="text-sm text-gray-900">
-                      {ticket.category}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <Building2 className="h-4 w-4 text-red-500" />
-                    <span className="text-sm font-medium text-gray-700 min-w-[100px]">
-                      Sub-Category
-                    </span>
-                    <span className="text-sm text-gray-700">:</span>
-                    <span className="text-sm text-gray-900">
-                      {ticket.subCategory}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <Building2 className="h-4 w-4 text-red-500" />
-                    <span className="text-sm font-medium text-gray-700 min-w-[100px]">
-                      TAT :
-                    </span>
-                    <span className="text-sm text-gray-700">:</span>
-                    <span className="text-sm text-gray-900">{ticket.tat}</span>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <User className="h-4 w-4 text-red-500" />
-                    <span className="text-sm font-medium text-gray-700 min-w-[100px]">
-                      Assignee Name
-                    </span>
-                    <span className="text-sm text-gray-700">:</span>
-                    <span className="text-sm text-gray-900">
-                      {ticket.assigneeName}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <Globe className="h-4 w-4 text-red-500" />
-                    <span className="text-sm font-medium text-gray-700 min-w-[100px]">
-                      Site
-                    </span>
-                    <span className="text-sm text-gray-700">:</span>
-                    <span className="text-sm text-gray-900">{ticket.site}</span>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <RotateCcw className="h-4 w-4 text-red-500 mt-0.5" />
-                    <span className="text-sm font-medium text-gray-700 min-w-[100px]">
-                      Status
-                    </span>
-                    <span className="text-sm text-gray-700">:</span>
-                    <div className="flex flex-col gap-1 text-sm">
-                      <span className="italic text-gray-600">
-                        {ticket.status}
-                      </span>
-                      <div className="text-sm text-gray-600">
-                        (Handled By {ticket.handledBy})
-                      </div>
-                      {/* <ChevronRight className="h-3 w-3 text-gray-600" /> */}
-                      {/* <span className="italic text-gray-600">{ticket.nextStatus}</span> */}
+                <div className="space-y-1.5" style={{ fontSize: 12, color: 'rgba(26,26,24,.68)' }}>
+                  {details.map(([label, value]) => (
+                    <div key={label} className="flex gap-3">
+                      <span style={rowLabel}>{label}</span>
+                      <span style={{ color: '#1A1A18', minWidth: 0 }}>{value}</span>
                     </div>
+                  ))}
+                  <div className="flex gap-3">
+                    <span style={rowLabel}>Status</span>
+                    <span style={{ color: '#1A1A18', minWidth: 0 }}>
+                      {ticket.status}
+                      <span style={{ color: muted }}> (Handled By {ticket.handledBy})</span>
+                    </span>
                   </div>
-
-                 
                 </div>
 
-                {/* Action Buttons */}
-                {/* <div className="flex items-center justify-between w-full">
-                <div className="flex items-center gap-6">
-                  <button 
-                    className="flex items-center gap-2 text-black text-sm font-medium hover:opacity-80" 
-                    onClick={() => handleAddComment(ticket.id)}
-                  >
-                    <MessageSquare className="h-4 w-4 text-red-500" />
-                    Add Comment
-                  </button>
-                  
-                  <button 
+                <div className="flex items-center justify-end gap-1" style={{ marginTop: 8 }}>
+                  <button
                     type="button"
-                    className={`flex items-center gap-2 text-black text-sm font-medium transition-all duration-200 hover:opacity-80 hover:scale-105 active:scale-95 ${
-                      flaggedTickets.has(ticket.id.toString()) ? 'opacity-75' : ''
-                    }`} 
+                    className="an-gbtn"
+                    title="Flag"
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
                       handleFlag(ticket.id);
                     }}
                   >
-                    <Flag className={`h-4 w-4 transition-all duration-200 ${
-                      flaggedTickets.has(ticket.id.toString()) 
-                        ? 'text-red-600 fill-red-600 drop-shadow-sm' 
-                        : 'text-red-500 hover:text-red-600 hover:fill-red-100'
-                    }`} />
-                    <span className="transition-colors duration-200">
-                      {flaggedTickets.has(ticket.id.toString()) ? 'Flag Issue' : 'Flag Issue'}
-                    </span>
+                    <Flag size={16} className={isFlagged ? "fill-[#E5484D] text-[#E5484D]" : ""} />
                   </button>
-                </div>
-                
-                <button
-  className="text-sm font-medium underline hover:opacity-80"
-  style={{ color: "#c72030" }}
-  onClick={() => handleViewDetails(ticket.id)}
->
-  View Detail&gt;&gt;
-</button>
-
-              </div> */}
-                <div className="flex items-center w-full">
-                  {/* Left space or any content can go here if needed */}
-
-                  {/* Buttons aligned to the right */}
-                  <div className="flex items-center gap-3 ml-auto">
-                    <button
-                      type="button"
-                      className={`flex items-center text-black text-sm font-medium transition-all duration-200 hover:opacity-80 hover:scale-105 active:scale-95 ${
-                        flaggedTickets.has(ticket.id.toString())
-                          ? "opacity-75"
-                          : ""
-                      }`}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        handleFlag(ticket.id);
-                      }}
-                    >
-                      <Flag
-                        className={`h-5 w-5 transition-all duration-200 ${
-                          flaggedTickets.has(ticket.id.toString())
-                            ? "text-red-600 fill-red-600 drop-shadow-sm"
-                            : "text-red-500 hover:text-red-600 hover:fill-red-100"
-                        }`}
-                      />
-                      <span className="transition-colors duration-200">
-                        {flaggedTickets.has(ticket.id.toString()) ? "" : ""}
-                      </span>
-                    </button>
-                    <button
-                      className="flex items-center gap-2 text-black text-sm font-medium hover:opacity-80"
-                      onClick={() => handleAddComment(ticket.id)}
-                    >
-                      <MessageSquare
-                        className="h-5 w-5 "
-                        style={{ color: "#c72030" }}
-                      />
-                    </button>
-
-                    {/* Eye icon at the very end */}
-                    <button
-                      className="hover:opacity-80"
-                      onClick={() => handleViewDetails(ticket.id)}
-                    >
-                      <Eye className="w-5 h-5" style={{ color: "#c72030" }} />
-                    </button>
-                  </div>
+                  <button className="an-gbtn" title="Add comment" onClick={() => handleAddComment(ticket.id)}>
+                    <MessageSquare size={16} />
+                  </button>
+                  <button className="an-gbtn" title="View details" onClick={() => handleViewDetails(ticket.id)}>
+                    <Eye size={16} />
+                  </button>
                 </div>
               </div>
             );

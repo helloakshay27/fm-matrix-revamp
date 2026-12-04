@@ -392,10 +392,10 @@ export function TransitioningPanel({ activeSection, visibleKeys }: Transitioning
 
   return (
     <div className="space-y-6">
-      <ModuleSection id="HOTO" storageKey="transitioningHotoGrid" moduleKey="transitioning" subTab="HOTO" items={hotoItems} visibleKeys={visibleKeys} registerRef={registerRef} />
-      <ModuleSection id="Snagging" storageKey="transitioningSnagGrid" moduleKey="transitioning" subTab="Snagging" items={snagItems} visibleKeys={visibleKeys} registerRef={registerRef} />
-      <ModuleSection id="Insights" storageKey="transitioningInsightsGrid" moduleKey="transitioning" subTab="Insights" items={insightItems} visibleKeys={visibleKeys} registerRef={registerRef} />
-      <ModuleSection id="Fitout" storageKey="transitioningFitoutGrid" moduleKey="transitioning" subTab="Fitout" items={fitoutItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="HOTO" storageKey="transitioningHotoGrid" moduleKey="transitioning" subTab="HOTO" items={hotoItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="Snagging" storageKey="transitioningSnagGrid" moduleKey="transitioning" subTab="Snagging" items={snagItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="Insights" storageKey="transitioningInsightsGrid" moduleKey="transitioning" subTab="Insights" items={insightItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="Fitout" storageKey="transitioningFitoutGrid" moduleKey="transitioning" subTab="Fitout" items={fitoutItems} visibleKeys={visibleKeys} registerRef={registerRef} />
     </div>
   );
 }

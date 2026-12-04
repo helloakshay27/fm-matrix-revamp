@@ -1,4 +1,5 @@
 import React from 'react';
+import { AnalyticsCard, AnalyticsTable } from '@/components/analytics-ui';
 
 interface Props { data: any }
 
@@ -14,39 +15,38 @@ const AmcExpiredContractsCard: React.FC<Props> = ({ data }) => {
   arr = Array.isArray(arr) ? arr : [];
   const rows = (arr as any[]).filter(row => String(row?.status ?? row?.contract_status ?? '').toLowerCase().replace(/_/g,' ').trim() === 'expired');
 
+  const tableRows = rows.map((r, i) => ({
+    id: i,
+    site: r.site_name || r.center_name || r.site || '-',
+    amc: r.amc_name || r.contract_name || r.asset_name || r.service_name || '-',
+    start: r.contract_start_date || r.start_date || '-',
+    end: r.contract_end_date || r.end_date || '-',
+    reminder: r.renewal_reminder || r.renewal_alert || r.renewal_status || '-',
+    cost: Number(r.projected_renewal_cost ?? r.contract_value ?? r.projected_value ?? 0).toLocaleString(),
+    vendor: r.vendor_contact || r.vendor_name || r.vendor_email || r.vendor_details || '-',
+    status: r.status || r.contract_status || 'Expired',
+  }));
+
   return (
-    <div className="bg-white border border-gray-200 rounded-md p-4">
-      <h3 className="font-semibold text-base mb-4">AMC Contract Summary – Expired</h3>
-      <div className="rounded-xl overflow-hidden border border-gray-200">
-      <div className="overflow-x-auto">
-      <table className="min-w-[900px] w-full text-sm border">
-        <thead className="bg-[#DAD6C9] text-[#C72030]">
-          <tr>
-            {['Site Name','AMC Name','Contract Start Date','Contract End Date','Renewal Reminder','Projected Renewal Cost (₹)','Vendor Contact','Status'].map(h => (
-              <th key={h} className="border px-2 py-2 text-center">{h}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {!rows.length ? (
-            <tr><td colSpan={8} className="border px-2 py-4 text-center">No data available</td></tr>
-          ) : rows.map((r, i) => (
-            <tr key={i}>
-              <td className="border px-2 py-2 text-left">{r.site_name || r.center_name || r.site || '-'}</td>
-              <td className="border px-2 py-2 text-left">{r.amc_name || r.contract_name || r.asset_name || r.service_name || '-'}</td>
-              <td className="border px-2 py-2 text-left">{r.contract_start_date || r.start_date || ''}</td>
-              <td className="border px-2 py-2 text-left">{r.contract_end_date || r.end_date || ''}</td>
-              <td className="border px-2 py-2 text-left">{r.renewal_reminder || r.renewal_alert || r.renewal_status || ''}</td>
-              <td className="border px-2 py-2 text-left">{Number(r.projected_renewal_cost ?? r.contract_value ?? r.projected_value ?? 0).toLocaleString()}</td>
-              <td className="border px-2 py-2 text-left">{r.vendor_contact || r.vendor_name || r.vendor_email || r.vendor_details || ''}</td>
-              <td className="border px-2 py-2 text-left">{r.status || r.contract_status || 'Expired'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      </div>
-      </div>
-    </div>
+    <AnalyticsCard
+      title="AMC Contract Summary – Expired"
+      subtitle={rows.length ? `${rows.length} expired contracts` : undefined}
+    >
+      <AnalyticsTable
+        storageKey="exec-asset-amc-expired"
+        data={tableRows}
+        columns={[
+          { key: 'site', label: 'Site Name' },
+          { key: 'amc', label: 'AMC Name' },
+          { key: 'start', label: 'Contract Start Date' },
+          { key: 'end', label: 'Contract End Date' },
+          { key: 'reminder', label: 'Renewal Reminder' },
+          { key: 'cost', label: 'Projected Renewal Cost (₹)' },
+          { key: 'vendor', label: 'Vendor Contact' },
+          { key: 'status', label: 'Status' },
+        ]}
+      />
+    </AnalyticsCard>
   );
 };
 

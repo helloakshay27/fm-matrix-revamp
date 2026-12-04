@@ -20,6 +20,7 @@ import {
   Pencil,
   RotateCcw,
   Ban,
+  SlidersHorizontal,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -1285,15 +1286,14 @@ export const PermitToWorkDashboard = () => {
             {/* Date range filter button */}
             <Button
               onClick={() => setIsAnalyticsFilterOpen(true)}
-              variant="outline"
-              className="flex items-center gap-2 px-4 py-2 rounded-none border border-[#DA7756] bg-[#fffaf6] hover:bg-[#fdf0ea] text-[#DA7756]"
+              variant="ghost"
+              className="flex h-10 items-center gap-2 rounded-xl border border-[rgba(26,26,24,0.09)] bg-white px-4 text-[13px] font-medium text-[#1A1A18] hover:bg-[#F7F6F2]"
             >
-              <CalendarIcon className="w-4 h-4" />
-              <span className="text-sm font-medium">
+              <CalendarIcon className="w-4 h-4 text-[rgba(26,26,24,0.68)]" />
+              <span className="text-[13px] font-medium text-[#1A1A18]">
                 {formatDateForDisplay(analyticsDateRange.fromDate)} &ndash;{" "}
                 {formatDateForDisplay(analyticsDateRange.toDate)}
               </span>
-              <Filter className="w-4 h-4" />
             </Button>
 
             {/* Analytics Selector Popover */}
@@ -1303,23 +1303,28 @@ export const PermitToWorkDashboard = () => {
             >
               <PopoverTrigger asChild>
                 <Button
-                  variant="outline"
-                  className="flex items-center gap-2 min-w-[200px] justify-between px-4 py-2 rounded-none border border-[#DA7756] bg-[#fffaf6] hover:bg-[#fdf0ea] text-[#DA7756]"
+                  variant="ghost"
+                  className="flex h-10 min-w-[220px] items-center justify-between gap-2 rounded-xl border border-[rgba(26,26,24,0.09)] bg-white px-4 text-[13px] font-medium text-[#1A1A18] hover:bg-[#F7F6F2]"
                 >
-                  <span className="text-sm font-medium">
+                  <span className="flex items-center gap-2 text-[13px] font-medium">
+                    <SlidersHorizontal className="h-4 w-4 text-[rgba(26,26,24,0.68)]" />
                     {selectedAnalyticsTypes.length === 0
                       ? "Select Analytics"
                       : selectedAnalyticsTypes.length === PERMIT_ANALYTICS_OPTIONS.length
                         ? "All Analytics Selected"
                         : `${selectedAnalyticsTypes.length} / ${PERMIT_ANALYTICS_OPTIONS.length} Selected`}
                   </span>
-                  <ChevronDown className="w-4 h-4" />
+                  <ChevronDown className="h-4 w-4 text-[rgba(26,26,24,0.68)]" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-72" align="end">
+              <PopoverContent
+                className="w-72 rounded-xl border border-[rgba(26,26,24,0.08)] bg-white p-3 shadow-[0_8px_28px_rgba(26,26,24,0.12)]"
+                align="end"
+                sideOffset={6}
+              >
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-sm font-medium">Select Analytics</h4>
+                    <h4 className="text-[10.5px] font-bold uppercase tracking-[0.09em] text-[rgba(26,26,24,0.48)]">Select Analytics</h4>
                     <div className="flex gap-2">
                       <Button
                         variant="ghost"
@@ -1358,7 +1363,7 @@ export const PermitToWorkDashboard = () => {
                           />
                           <label
                             htmlFor={`permit-opt-${opt.value}`}
-                            className="text-sm cursor-pointer"
+                            className="cursor-pointer text-[12.5px] font-medium text-[rgba(26,26,24,0.68)]"
                           >
                             {opt.label}
                           </label>

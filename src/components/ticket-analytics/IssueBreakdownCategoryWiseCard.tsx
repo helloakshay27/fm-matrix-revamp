@@ -1,6 +1,8 @@
 import React from 'react';
 
 import { IssueBreakdownCategoryWise } from '@/services/ticketAnalyticsAPI';
+import { AnalyticsCard, AnalyticsTable } from '@/components/analytics-ui';
+import './ticket-analytics.css';
 
 interface IssueBreakdownCategoryWiseCardProps {
   data: IssueBreakdownCategoryWise | null;
@@ -36,54 +38,48 @@ export const IssueBreakdownCategoryWiseCard: React.FC<IssueBreakdownCategoryWise
     });
   }, [categories, totals]);
 
+  const rows = React.useMemo(() => {
+    const build = (name: string, c: any, isTotal: boolean) => {
+      const r: Record<string, any> = {
+        id: `${isTotal ? 'total' : 'cat'}-${name}`,
+        isTotal,
+        category: name,
+        total_issues: c.total_issues,
+        critical_p1: c.critical_p1,
+        avg_tat_days: c.avg_tat_days?.toFixed(2) ?? '0.00',
+      };
+      statusKeys.forEach(k => { r[`status_${k}`] = c.statuses?.[k] ?? 0; });
+      return r;
+    };
+    const out = categories.map(cat => build(cat.category, cat, false));
+    if (totals) out.push(build('Total', totals, true));
+    return out;
+  }, [categories, totals, statusKeys]);
+
   return (
-    <div className={`bg-white rounded-xl shadow-sm ${className}`}>
-      <div className="px-5 py-4 border-b border-gray-100">
-        <h3 className="text-base font-semibold text-gray-900" style={{ fontFamily: 'Work Sans, sans-serif' }}>
-          Issue Breakdown Category Wise
-        </h3>
-      </div>
-      <div className="p-5">
-        <div className="ticket-analytics-table-clip">
-            <div className="overflow-x-auto">
-            <table className="ticket-analytics-table ticket-issue-breakdown-table">
-              <thead>
-                <tr>
-                  {['Category', 'Total Issues', ...statusKeys, 'Critical P1', 'Avg TAT Days'].map((h, i) => (
-                    <th key={i} className={`ticket-analytics-table-header ${i === 0 ? 'text-left' : 'text-center'}`}>
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {categories.map((cat, index) => (
-                  <tr key={index} className="ticket-analytics-table-row">
-                    <td className="ticket-analytics-table-cell font-medium">{cat.category}</td>
-                    <td className="ticket-analytics-table-cell text-center">{cat.total_issues}</td>
-                    {statusKeys.map(key => (
-                      <td key={key} className="ticket-analytics-table-cell text-center">{cat.statuses?.[key] ?? 0}</td>
-                    ))}
-                    <td className="ticket-analytics-table-cell text-center">{cat.critical_p1}</td>
-                    <td className="ticket-analytics-table-cell text-center">{cat.avg_tat_days?.toFixed(2) ?? '0.00'}</td>
-                  </tr>
-                ))}
-                {totals && (
-                  <tr className="ticket-analytics-total-row">
-                    <td className="ticket-analytics-total-cell">Total</td>
-                    <td className="ticket-analytics-total-cell text-center">{totals.total_issues}</td>
-                    {statusKeys.map(key => (
-                      <td key={key} className="ticket-analytics-total-cell text-center">{totals.statuses?.[key] ?? 0}</td>
-                    ))}
-                    <td className="ticket-analytics-total-cell text-center">{totals.critical_p1}</td>
-                    <td className="ticket-analytics-total-cell text-center">{totals.avg_tat_days?.toFixed(2) ?? '0.00'}</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-            </div>
-          </div>
-      </div>
-    </div>
+    <AnalyticsCard
+      title="Issue Breakdown Category Wise"
+      subtitle={totals ? `${totals.total_issues} issues across ${categories.length} categories` : undefined}
+      className={className}
+    >
+      <AnalyticsTable
+        storageKey="ticket-issue-breakdown-category-wise"
+        data={rows}
+        columns={[
+          { key: 'category', label: 'Category' },
+          { key: 'total_issues', label: 'Total Issues' },
+          ...statusKeys.map(k => ({ key: `status_${k}`, label: k })),
+          { key: 'critical_p1', label: 'Critical P1' },
+          { key: 'avg_tat_days', label: 'Avg TAT Days' },
+        ]}
+        renderCell={(row, key) => {
+          const v = (row as any)[key];
+          const bold = row.isTotal;
+          if (key === 'category') return <span className="font-semibold">{v}</span>;
+          if (key === 'critical_p1' && !bold && v > 0) return <span style={{ color: '#E5484D', fontWeight: 600 }}>{v}</span>;
+          return bold ? <span className="font-semibold">{v}</span> : v;
+        }}
+      />
+    </AnalyticsCard>
   );
 };

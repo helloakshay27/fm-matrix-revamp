@@ -1,5 +1,7 @@
 import React from 'react';
 import { CheckCircle, CircleDot } from 'lucide-react';
+import { AnalyticsCard, AnalyticsKpiCard, AnalyticsKpiGrid } from '@/components/analytics-ui';
+import './ticket-analytics.css';
 
 interface ProactiveReactiveCardProps {
   proactiveOpenTickets: number;
@@ -16,34 +18,39 @@ export const ProactiveReactiveCard: React.FC<ProactiveReactiveCardProps> = ({
   reactiveClosedTickets,
   className = '',
 }) => {
+  const proactive = proactiveOpenTickets + proactiveClosedTickets;
+  const reactive = reactiveOpenTickets + reactiveClosedTickets;
+  const total = proactive + reactive;
   const items = [
-    { label: 'Proactive Open', value: proactiveOpenTickets, icon: CircleDot },
-    { label: 'Proactive Closed', value: proactiveClosedTickets, icon: CheckCircle },
-    { label: 'Reactive Open', value: reactiveOpenTickets, icon: CircleDot },
-    { label: 'Reactive Closed', value: reactiveClosedTickets, icon: CheckCircle },
+    { label: 'Proactive Open', value: proactiveOpenTickets, of: proactive, icon: CircleDot },
+    { label: 'Proactive Closed', value: proactiveClosedTickets, of: proactive, icon: CheckCircle },
+    { label: 'Reactive Open', value: reactiveOpenTickets, of: reactive, icon: CircleDot },
+    { label: 'Reactive Closed', value: reactiveClosedTickets, of: reactive, icon: CheckCircle },
   ];
 
   return (
-    <div className={`bg-white rounded-xl shadow-sm p-5 ${className}`}>
-      <h3 className="text-base font-semibold text-gray-900 mb-4" style={{ fontFamily: 'Work Sans, sans-serif' }}>
-        Proactive / Reactive Tickets
-      </h3>
-      <div className="ticket-analytics-kpi-grid">
-        {items.map(item => {
-          const Icon = item.icon;
-          return (
-            <div key={item.label} className="ticket-analytics-kpi">
-              <div className="ticket-analytics-kpi-icon">
-                <Icon className="ticket-analytics-kpi-icon-svg" />
-              </div>
-              <div className="ticket-analytics-kpi-value">
-                {item.value.toLocaleString()}
-              </div>
-              <div className="ticket-analytics-kpi-label">{item.label}</div>
-            </div>
-          );
-        })}
+    <AnalyticsCard
+      title="Proactive / Reactive Tickets"
+      subtitle={total > 0 ? `${proactive.toLocaleString()} proactive and ${reactive.toLocaleString()} reactive tickets` : undefined}
+      className={className}
+    >
+      <div className="tk-kpi-wrap">
+        <AnalyticsKpiGrid columns={4}>
+          {items.map((item, i) => {
+            const Icon = item.icon;
+            return (
+              <AnalyticsKpiCard
+                key={item.label}
+                label={item.label}
+                value={item.value.toLocaleString()}
+                detail={item.of > 0 ? `${Math.round((item.value / item.of) * 100)}% of ${item.label.split(' ')[0].toLowerCase()}` : undefined}
+                icon={<Icon className="w-[18px] h-[18px]" />}
+                delay={i}
+              />
+            );
+          })}
+        </AnalyticsKpiGrid>
       </div>
-    </div>
+    </AnalyticsCard>
   );
 };

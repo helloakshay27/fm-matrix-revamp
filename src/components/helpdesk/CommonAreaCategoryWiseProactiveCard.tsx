@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { Download } from 'lucide-react';
+import { AnalyticsCard, WrappedAxisTick } from '@/components/analytics-ui';
 import { UnitCategorywiseData } from '@/services/ticketAnalyticsAPI';
 
 interface CommonAreaCategoryWiseProactiveCardProps {
@@ -26,45 +26,32 @@ export const CommonAreaCategoryWiseProactiveCard: React.FC<CommonAreaCategoryWis
     total: data.response.total_tickets[index] || 0
   })) : [];
 
+  const totalTickets = chartData.reduce((sum, d) => sum + d.total, 0);
+  const TICK = { fill: 'rgba(26,26,24,.48)', fontSize: 11 };
+
   return (
-    <div className={`bg-white rounded-xl shadow-sm ${className}`}>
-      <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-        <h3 className="text-base font-semibold text-gray-900" style={{ fontFamily: 'Work Sans, sans-serif' }}>
-          Common Area Category-wise Tickets (Proactive)
-        </h3>
-        {onDownload && (
-          <Download
-            data-no-drag="true"
-            className="w-4 h-4 cursor-pointer text-gray-400 hover:text-gray-600 transition-colors z-50"
-            onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDownload(); }}
-            onPointerDown={(e) => { e.stopPropagation(); }}
-            onMouseDown={(e) => { e.stopPropagation(); }}
-            style={{ pointerEvents: 'auto' }}
-          />
+    <AnalyticsCard
+      title="Common Area Category-wise Tickets (Proactive)"
+      subtitle={chartData.length > 0 ? `${totalTickets.toLocaleString()} tickets across ${chartData.length} categories` : undefined}
+      onDownload={onDownload}
+      className={className}
+    >
+      <div className="w-full overflow-x-auto">
+        {chartData.length > 0 ? (
+          <ResponsiveContainer width="100%" height={280} className="min-w-[380px]">
+            <BarChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 60 }} barSize={28}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(26,26,24,.08)" vertical={false} />
+              <XAxis tick={<WrappedAxisTick />} interval={0} height={60} dataKey="name" axisLine={false} tickLine={false} />
+              <YAxis tick={TICK} axisLine={false} tickLine={false} />
+              <Tooltip cursor={{ fill: 'rgba(26,26,24,.04)' }} contentStyle={{ borderRadius: 10, border: '1px solid rgba(26,26,24,.09)', boxShadow: 'none', fontSize: 12 }} />
+              <Bar dataKey="open" fill="#5A4BE0" name="Open" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="closed" fill="#2F6FE0" name="Closed" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        ) : (
+          <div className="an-empty">No proactive common area category-wise data available for the selected date range</div>
         )}
       </div>
-      <div className="p-5">
-        <div className="w-full overflow-x-auto">
-          <ResponsiveContainer width="100%" height={280} className="min-w-[380px]">
-            {chartData.length > 0 ? (
-              <BarChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 60 }} barSize={28}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
-                <XAxis dataKey="name" angle={-35} textAnchor="end" height={65} tick={{ fill: '#9CA3AF', fontSize: 10 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: '#9CA3AF', fontSize: 10 }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ borderRadius: 8, border: '1px solid #e5e7eb', fontSize: 12 }} />
-                <Bar dataKey="open" fill="#E39090" name="Open" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="closed" fill="#76CDC1" name="Closed" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            ) : (
-              <div className="flex items-center justify-center h-full">
-                <div className="text-center py-8 text-gray-500">
-                  No proactive common area category-wise data available for the selected date range
-                </div>
-              </div>
-            )}
-          </ResponsiveContainer>
-        </div>
-      </div>
-    </div>
+    </AnalyticsCard>
   );
 };

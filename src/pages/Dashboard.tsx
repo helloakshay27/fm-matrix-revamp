@@ -44,7 +44,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { fetchAllowedSites, Site } from "@/services/sitesAPI";
-import { StatsCard } from "@/components/StatsCard";
 import { Sidebar } from "@/components/Sidebar";
 import {
   UnifiedAnalyticsSelector,
@@ -54,7 +53,6 @@ import {
   TICKET_TYPE_WISE_ANALYTIC,
   TICKET_TYPE_WISE_ID,
 } from "@/components/dashboard/UnifiedAnalyticsSelector";
-import { UnifiedDateRangeFilter } from "@/components/dashboard/UnifiedDateRangeFilter";
 import { AddToDashboardButton } from "@/components/dashboard/AddToDashboardButton";
 import { useMyDashboardStore } from "@/stores/myDashboardStore";
 import {
@@ -106,6 +104,14 @@ import { inventoryAnalyticsAPI } from "@/services/inventoryAnalyticsAPI";
 import { scheduleAnalyticsAPI } from "@/services/scheduleAnalyticsAPI";
 import { assetAnalyticsAPI } from "@/services/assetAnalyticsAPI";
 import { toast } from "sonner";
+import {
+  AnalyticsCard,
+  AnalyticsKpiCard,
+  AnalyticsKpiGrid,
+  AnalyticsTable,
+  AnalyticsDateFilterDialog,
+} from "@/components/analytics-ui";
+import "@/components/analytics-ui/analytics-ui.css";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { meetingRoomAnalyticsAPI } from "@/services/meetingRoomAnalyticsAPI";
 import assetManagementAnalyticsAPI from "@/services/assetManagementAnalyticsAPI";
@@ -191,6 +197,8 @@ const ResponsiveGridLayout = WidthProvider(Responsive);
 
 interface SelectedAnalytic {
   id: string;
+  /** Set on the per-tile cards split out of the Asset Statistics card. */
+  metric?: string;
   module:
   | "tickets"
   | "tasks"
@@ -219,6 +227,38 @@ interface SelectedAnalytic {
   endpoint: string;
   title: string;
 }
+
+// Asset Statistics is one catalogue entry but each of its six tiles is its own draggable /
+// resizable grid card. These helpers expand the entry into tiles for the grid and collapse
+// the tiles back to the single entry the selector knows about.
+const ASSET_STATS_ID = "assets_statistics";
+const ASSET_STAT_TILES: Array<{ key: string; label: string }> = [
+  { key: "total_assets", label: "Total Assets" },
+  { key: "assets_in_use", label: "Assets in Use" },
+  { key: "assets_in_breakdown", label: "Assets in Breakdown" },
+  { key: "critical_assets_breakdown", label: "Critical Assets in Breakdown" },
+  { key: "ppm_assets", label: "PPM Conduct Assets" },
+  { key: "amc_assets", label: "AMC Assets" },
+];
+const expandAssetStats = (list: SelectedAnalytic[]): SelectedAnalytic[] =>
+  list.flatMap((a) =>
+    a.id === ASSET_STATS_ID && !a.metric
+      ? ASSET_STAT_TILES.map((t) => ({ ...a, id: `${ASSET_STATS_ID}__${t.key}`, metric: t.key, title: t.label }))
+      : [a]
+  );
+const collapseAssetStats = (list: SelectedAnalytic[]): SelectedAnalytic[] => {
+  const seen = new Set<string>();
+  const out: SelectedAnalytic[] = [];
+  for (const a of list) {
+    if (a.metric && a.id.startsWith(`${ASSET_STATS_ID}__`)) {
+      if (seen.has(ASSET_STATS_ID)) continue;
+      seen.add(ASSET_STATS_ID);
+      const { metric, ...rest } = a;
+      out.push({ ...rest, id: ASSET_STATS_ID, title: "Asset Statistics" });
+    } else out.push(a);
+  }
+  return out;
+};
 
 interface DashboardData {
   tickets: any;
@@ -441,6 +481,82 @@ const buildAssetGroupChartData = (data: any) => {
   return { data: groups, info };
 };
 
+// Executive date-range trigger + dialog (analytics-ui styling). Same behaviour as UnifiedDateRangeFilter.
+const ExecutiveDateRangeFilter = ({
+  dateRange,
+  onDateRangeChange,
+}: {
+  dateRange: DateRange | undefined;
+  onDateRangeChange: (range: DateRange | undefined) => void;
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+
+  const toHtml = (d: Date) => formatDate(d, "yyyy-MM-dd");
+  const toDisplay = (d: Date) => formatDate(d, "dd/MM/yyyy");
+  const parseHtml = (v: string): Date | null => {
+    if (!v) return null;
+    const [y, m, d] = v.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  };
+
+  useEffect(() => {
+    setStartDate(dateRange?.from ? toHtml(dateRange.from) : "");
+    setEndDate(dateRange?.to ? toHtml(dateRange.to) : "");
+  }, [dateRange]);
+
+  const handleApply = () => {
+    const from = parseHtml(startDate);
+    const to = parseHtml(endDate);
+    if (from && to) {
+      onDateRangeChange({ from, to });
+      setIsOpen(false);
+      toast.success("Date range applied successfully");
+    } else {
+      toast.error("Please select both start and end dates");
+    }
+  };
+
+  const handleClear = () => {
+    setStartDate("");
+    setEndDate("");
+    onDateRangeChange(undefined);
+    setIsOpen(false);
+    toast.success("Date range cleared successfully");
+  };
+
+  const label = !dateRange?.from
+    ? "Pick a date range"
+    : dateRange.to
+    ? `${toDisplay(dateRange.from)} - ${toDisplay(dateRange.to)}`
+    : toDisplay(dateRange.from);
+
+  return (
+    <>
+      <Button
+        variant="ghost"
+        onClick={() => setIsOpen(true)}
+        className="flex h-10 items-center gap-2 rounded-xl border border-[rgba(26,26,24,0.09)] bg-white px-4 text-[13px] font-medium text-[#1A1A18] hover:bg-[#F7F6F2]"
+      >
+        <Calendar className="h-4 w-4 text-[rgba(26,26,24,0.68)]" />
+        <span className="truncate">{label}</span>
+      </Button>
+      <AnalyticsDateFilterDialog
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        startDate={startDate}
+        endDate={endDate}
+        onStartDateChange={setStartDate}
+        onEndDateChange={setEndDate}
+        onApply={handleApply}
+        onReset={handleClear}
+        title="Filter Date Range"
+      />
+    </>
+  );
+};
+
 // Sortable Chart Item Component for Drag and Drop
 /**
  * Puts `id`'s card at the very top of the grid. Cards that sat above it shift down by its height so
@@ -526,7 +642,7 @@ const SortableChartItem = ({
       style={style}
       {...attributes}
       onPointerDown={handlePointerDown}
-      className={`relative cursor-grab active:cursor-grabbing transition-all duration-200 hover:shadow-md group ${className ?? ""
+      className={`relative cursor-grab active:cursor-grabbing transition-all duration-200 group ${className ?? ""
         }`}
     >
       {children}
@@ -546,8 +662,8 @@ const SectionLoader: React.FC<{
         {children}
       </div>
       {loading && (
-        <div className="absolute inset-0 z-20 rounded-lg bg-white flex items-center justify-center pointer-events-none">
-          <div className="h-8 w-8 rounded-full border-2 border-gray-200 border-t-[#da7756] animate-spin" />
+        <div className="absolute inset-0 z-20 rounded-2xl bg-white flex items-center justify-center pointer-events-none">
+          <div className="h-7 w-7 rounded-full border-2 border-gray-300 border-t-gray-600 animate-spin" />
         </div>
       )}
     </div>
@@ -1018,6 +1134,12 @@ export const Dashboard = () => {
         };
 
         const migratedLayout = parsedLayout.map((item: GridLayout.Layout) => {
+          // Asset Statistics tiles are compact cards of their own. An earlier pass applied the
+          // old combined card's 8-row minimum to them — reset those to the compact size.
+          if (item.i?.startsWith(`${ASSET_STATS_ID}__`)) {
+            // Tiles are content-sized (~2 rows); shrink the old 3-row default so no blank band shows below.
+            return (item.minH && item.minH > 2) || item.h === 3 ? { ...item, h: 2, minH: 2 } : item;
+          }
           // Prefer endpoint from saved analytics; fall back to stripping first module prefix
           const endpoint = idToEndpoint[item.i] ?? item.i?.replace(/^[^_]+_/, '') ?? '';
           const cfg = cardConfig[endpoint];
@@ -1059,7 +1181,7 @@ export const Dashboard = () => {
           ? syncTicketTypeWiseCard(rehydratedAnalytics)
           : rehydratedAnalytics;
         console.log("✅ Parsed saved analytics:", parsedAnalytics);
-        setSelectedAnalytics(parsedAnalytics);
+        setSelectedAnalytics(expandAssetStats(parsedAnalytics));
         // Pre-mark every saved analytic as loading so the spinner shows
         // from the very first render instead of flashing empty card content.
         const initLoadingMap: Record<string, Record<string, boolean>> = {};
@@ -1092,7 +1214,7 @@ export const Dashboard = () => {
           endpoint: analyticsCatalogById[id].endpoint,
           title: analyticsCatalogById[id].title,
         })) as SelectedAnalytic[];
-      setSelectedAnalytics(defaultAnalytics);
+      setSelectedAnalytics(expandAssetStats(defaultAnalytics));
       const initLoadingMap: Record<string, Record<string, boolean>> = {};
       defaultAnalytics.forEach((a) => {
         initLoadingMap[a.module] = initLoadingMap[a.module] || {};
@@ -1276,6 +1398,12 @@ export const Dashboard = () => {
       // Recent Updates sidebar is outside the grid system
       const row = index;
 
+      if (analytic.metric) {
+        const tiles = selectedAnalytics.filter((a) => a.metric);
+        const n = tiles.findIndex((a) => a.id === analytic.id);
+        return { i: analytic.id, x: (n % 3) * 4, y: maxY + Math.floor(n / 3) * 2, w: 4, h: 2, minW: 2, minH: 2 };
+      }
+
       return {
         i: analytic.id,
         x: 0, // Start at column 0 for full width
@@ -1307,10 +1435,16 @@ export const Dashboard = () => {
     // Union of the Build Dashboard selection and whatever's pinned to My Dashboard (deduped by
     // module+endpoint) — so a card pinned from another session still gets its data fetched even
     // when it isn't part of the current Build Dashboard selection.
-    const analyticsToFetch: SelectedAnalytic[] = [...selectedAnalytics];
-    const seenModuleEndpoint = new Set(
-      selectedAnalytics.map((a) => `${a.module}:${a.endpoint}`)
-    );
+    // Tiles split from one card share an endpoint — fetch each endpoint once.
+    const analyticsToFetch: SelectedAnalytic[] = [];
+    const seenModuleEndpoint = new Set<string>();
+    selectedAnalytics.forEach((a) => {
+      const k = `${a.module}:${a.endpoint}`;
+      if (!seenModuleEndpoint.has(k)) {
+        seenModuleEndpoint.add(k);
+        analyticsToFetch.push(a);
+      }
+    });
     pinnedAnalytics.forEach((a) => {
       const key = `${a.module}:${a.endpoint}`;
       if (!seenModuleEndpoint.has(key)) {
@@ -3003,7 +3137,7 @@ export const Dashboard = () => {
     if (!analytics.some((a) => a.endpoint === TICKET_TYPE_WISE_ANALYTIC.endpoint)) {
       setTicketTypeFilter("all");
     }
-    setSelectedAnalytics(analytics);
+    setSelectedAnalytics(expandAssetStats(analytics));
     // Pre-mark every selected analytic as loading so newly added cards show
     // a spinner immediately rather than flashing empty content.
     setLoadingMap((prev) => {
@@ -3143,19 +3277,12 @@ export const Dashboard = () => {
     const errorMessage = errorFor(analytic);
     if (errorMessage) {
       return (
-        <Card className="border border-red-200 bg-red-50">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium flex items-center gap-2 text-red-700">
-              <AlertCircle className="w-4 h-4" />
-              {analytic.title}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-sm text-red-700">
-              Failed to load this analytic. {errorMessage}
-            </div>
-          </CardContent>
-        </Card>
+        <AnalyticsCard title={analytic.title} subtitle="Failed to load this analytic">
+          <div className="an-empty flex-col gap-2 text-center">
+            <AlertCircle className="h-5 w-5" />
+            <span>{errorMessage}</span>
+          </div>
+        </AnalyticsCard>
       );
     }
 
@@ -3169,21 +3296,13 @@ export const Dashboard = () => {
     if (
       rawData == null &&
       !isLoadingAnalytic &&
+      !analytic.metric && // stat tiles keep their design and show 0 when there is no data
       !SELF_FETCH_ENDPOINTS.has(analytic.endpoint)
     ) {
       return (
-        <Card className="w-full border border-gray-200 shadow-sm bg-white h-full flex flex-col">
-          <CardHeader className="pb-4 px-6 pt-6">
-            <CardTitle className="text-xl font-bold text-[#C72030]">
-              {analytic.title}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="px-6 pb-6 flex-1">
-            <div className="bg-gray-50 rounded-lg p-4 min-h-[280px] flex items-center justify-center">
-              <p className="text-gray-500">No data available for the selected period</p>
-            </div>
-          </CardContent>
-        </Card>
+        <AnalyticsCard title={analytic.title} className="h-full">
+          <div className="an-empty flex-1">No data available for the selected period</div>
+        </AnalyticsCard>
       );
     }
 
@@ -3774,6 +3893,7 @@ export const Dashboard = () => {
                 data={data}
                 onDownload={onDownloadAll}
                 metricDownloads={metricDownloads}
+                metric={analytic.metric as any}
               />
             );
           }
@@ -4717,7 +4837,7 @@ export const Dashboard = () => {
               }
 
               // Transform API response to chart format
-              const surveyColors = ["#C72030", "#c6b692", "#d8dcdd"];
+              const surveyColors = ["#5A4BE0", "#2F6FE0", "#12A150"];
 
               // Handle getRealSurveyAnalytics response structure: { analytics: { top_surveys: [] } }
               if (
@@ -4953,12 +5073,12 @@ export const Dashboard = () => {
               consumptionPerSqFt: values.consumption_per_sq_feet || 0,
             }));
             const bars = [
-              { dataKey: "mains", name: "Mains", fill: "#C4A882" },
-              { dataKey: "dg", name: "DG", fill: "#A89078" },
-              { dataKey: "solar", name: "Solar", fill: "#D8DCDD" },
+              { dataKey: "mains", name: "Mains", fill: "#5A4BE0" },
+              { dataKey: "dg", name: "DG", fill: "#2F6FE0" },
+              { dataKey: "solar", name: "Solar", fill: "#12A150" },
             ];
             const lines = [
-              { dataKey: "consumptionPerSqFt", name: "Consumption / Sq. Ft.", stroke: "#C72030", yAxisId: "right" as const },
+              { dataKey: "consumptionPerSqFt", name: "Consumption / Sq. Ft.", stroke: "#1A1A18", yAxisId: "right" as const },
             ];
             const handleSiteWiseDownload = async () => {
               if (!dateRange?.from || !dateRange?.to) return;
@@ -5026,9 +5146,9 @@ export const Dashboard = () => {
               costPerSqFt: values.cost_per_sq_feet ?? null,
             }));
             const wbBars = [
-              { dataKey: "mains", name: "Domestic", fill: "#C72030" },
-              { dataKey: "dg", name: "Flushing", fill: "#C6B692" },
-              { dataKey: "renewable", name: "Irrigation", fill: "#8B6914" },
+              { dataKey: "mains", name: "Domestic", fill: "#5A4BE0" },
+              { dataKey: "dg", name: "Flushing", fill: "#2F6FE0" },
+              { dataKey: "renewable", name: "Irrigation", fill: "#12A150" },
             ];
             const handleSourceDownload = async () => {
               if (!dateRange?.from || !dateRange?.to) return;
@@ -5083,9 +5203,9 @@ export const Dashboard = () => {
               costPerSqFt: values.cost_per_sq_feet ?? null,
             }));
             const siteWBars = [
-              { dataKey: "mains", name: "Domestic", fill: "#C72030" },
-              { dataKey: "dg", name: "Flushing", fill: "#C6B692" },
-              { dataKey: "renewable", name: "Irrigation", fill: "#8B6914" },
+              { dataKey: "mains", name: "Domestic", fill: "#5A4BE0" },
+              { dataKey: "dg", name: "Flushing", fill: "#2F6FE0" },
+              { dataKey: "renewable", name: "Irrigation", fill: "#12A150" },
             ];
             const handleSiteWiseWaterDownload = async () => {
               if (!dateRange?.from || !dateRange?.to) return;
@@ -5428,80 +5548,45 @@ export const Dashboard = () => {
               if (s.includes("observation") || s.includes("investigation")) return "bg-yellow-100 text-yellow-700";
               return "bg-gray-100 text-gray-600";
             };
+            const rcaTableRows = rcaRows.slice(0, 20).map((row, idx) => ({ ...row, sr_no: idx + 1 }));
+            const rcaCell = (row: any, key: string) => {
+              const val = row[key] ?? null;
+              if (key === "sr_no") return <span className="text-[rgba(26,26,24,0.48)]">{val}</span>;
+              if (!val) return <span className="text-[rgba(26,26,24,0.48)]">-</span>;
+              if (key === "incident_level_name") {
+                return <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${getLevelBadgeClass(val)}`}>{val}</span>;
+              }
+              if (key === "incident_status_raw") {
+                return (
+                  <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${getStatusBadgeClass(val)}`}>
+                    {val.replace(/_/g, " ").replace(/\b\w/g, (ch: string) => ch.toUpperCase())}
+                  </span>
+                );
+              }
+              if (["incident_description", "incident_rca_text"].includes(key)) {
+                return <span title={val} className="block max-w-[180px] truncate">{val}</span>;
+              }
+              return val;
+            };
             return (
-              <div className="bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
-                <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-                  <h3 className="text-base font-semibold text-[#1A1A1A]">RCA Data</h3>
-                  {/* <button
-                    type="button"
-                    onClick={async () => {
-                      if (!dateRange?.from || !dateRange?.to) return;
-                      try {
-                        await incidentAnalyticsAPI.downloadRcaData(dateRange.from, dateRange.to, activeSiteIds);
-                        toast.success("Downloaded successfully");
-                      } catch {
-                        toast.error("Failed to download");
-                      }
-                    }}
-                    className="flex items-center gap-1.5 text-xs font-medium text-[#C72030] border border-[#C72030] rounded px-3 py-1.5 hover:bg-[#C72030] hover:text-white transition-colors"
-                  >
-                    Export
-                  </button> */}
-                </div>
-                {rcaRows.length === 0 ? (
-                  <div className="py-12 text-center text-sm text-gray-400">No RCA data found.</div>
-                ) : (
-                  <div className="rounded-xl overflow-hidden border border-gray-200 mx-4 mb-4 mt-2">
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-sm">
-                        <thead>
-                          <tr>
-                            <th className="px-4 py-3 text-white font-semibold text-xs whitespace-nowrap analytics-header text-center" style={{ backgroundColor: "#D97655" }}>Sr.</th>
-                            {RCA_COLS.map(c => (
-                              <th key={c.key} className="px-4 py-3 text-white font-semibold text-xs whitespace-nowrap analytics-header text-center" style={{ backgroundColor: "#D97655" }}>{c.label}</th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {rcaRows.slice(0, 20).map((row, idx) => (
-                            <tr key={idx} style={{ backgroundColor: idx % 2 === 0 ? "#ffffff" : "#F6F4EE" }}>
-                              <td className="px-4 py-3 text-left text-gray-500 font-medium text-xs border-b border-gray-100 whitespace-nowrap">{idx + 1}</td>
-                              {RCA_COLS.map(c => {
-                                const val = row[c.key] ?? null;
-                                if (c.key === "incident_level_name") {
-                                  return (
-                                    <td key={c.key} className="px-4 py-3 text-left whitespace-nowrap border-b border-gray-100">
-                                      {val ? <span className={`inline-block text-xs font-medium px-2 py-0.5 rounded-full ${getLevelBadgeClass(val)}`}>{val}</span> : <span className="text-gray-400">-</span>}
-                                    </td>
-                                  );
-                                }
-                                if (c.key === "incident_status_raw") {
-                                  return (
-                                    <td key={c.key} className="px-4 py-3 text-left whitespace-nowrap border-b border-gray-100">
-                                      {val ? <span className={`inline-block text-xs font-medium px-2 py-0.5 rounded-full ${getStatusBadgeClass(val)}`}>{val.replace(/_/g, " ").replace(/\b\w/g, (ch: string) => ch.toUpperCase())}</span> : <span className="text-gray-400">-</span>}
-                                    </td>
-                                  );
-                                }
-                                const isLong = ["incident_description", "incident_rca_text"].includes(c.key);
-                                return (
-                                  <td key={c.key} className={`px-4 py-3 text-left text-gray-700 text-xs border-b border-gray-100 ${isLong ? "max-w-[180px]" : "whitespace-nowrap"}`}>
-                                    {val ? (isLong ? <span title={val} className="block truncate">{val}</span> : val) : <span className="text-gray-400">-</span>}
-                                  </td>
-                                );
-                              })}
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                )}
-                {rcaRows.length > 20 && (
-                  <div className="px-4 py-3 border-t border-gray-100 text-xs text-gray-400 text-center">
-                    Showing first 20 of {rcaRows.length} records — export for full data
-                  </div>
-                )}
-              </div>
+              <AnalyticsCard
+                title="RCA Data"
+                subtitle={
+                  rcaRows.length > 20
+                    ? `Showing first 20 of ${rcaRows.length} records`
+                    : `${rcaRows.length} record${rcaRows.length === 1 ? "" : "s"}`
+                }
+                className="h-full"
+              >
+                <AnalyticsTable
+                  data={rcaTableRows}
+                  columns={[{ key: "sr_no", label: "Sr." }, ...RCA_COLS]}
+                  storageKey="executive-rca-data-table"
+                  renderCell={rcaCell}
+                  emptyMessage="No RCA data found."
+                  pagination={false}
+                />
+              </AnalyticsCard>
             );
           }
           case "body_injury_chart": {
@@ -5563,7 +5648,7 @@ export const Dashboard = () => {
       }
 
       case "escalation_management": {
-        const ESC_COLORS = ["#DA7756", "#6B9BCC", "#798C5E", "#EDC488", "#CECBF6", "#9EC8BA", "#E7848E"];
+        const ESC_COLORS = ["#5A4BE0", "#2F6FE0", "#12A150", "rgba(90,75,224,.5)", "rgba(47,111,224,.5)", "rgba(18,161,80,.5)", "rgba(26,26,24,.28)"];
 
         const defaultRange = assetDateRange || {
           startDate: new Date(new Date().setFullYear(new Date().getFullYear() - 1)),
@@ -5675,8 +5760,10 @@ export const Dashboard = () => {
         ...leading.map((a) => ({ i: a.id, x: 0, y: 0, w: 12, h: 8, minW: 4, minH: 6 })),
         ...saved.map((l) => (leadH ? { ...l, y: l.y + leadH } : l)),
         ...trailing.map((a) => {
-          const item = { i: a.id, x: 0, y: nextY, w: 12, h: 8, minW: 4, minH: 6 };
-          nextY += item.h;
+          const item = a.metric
+            ? { i: a.id, x: (ASSET_STAT_TILES.findIndex((t) => t.key === a.metric) % 3) * 4, y: nextY, w: 4, h: 2, minW: 2, minH: 2 }
+            : { i: a.id, x: 0, y: nextY, w: 12, h: 8, minW: 4, minH: 6 };
+          nextY += a.metric ? 0 : item.h;
           return item;
         }),
       ];
@@ -5708,45 +5795,62 @@ export const Dashboard = () => {
             transition: box-shadow 0.3s ease;
           }
           
+          /* Resize grip: a small hairline corner tick sitting on the card's own bottom-right corner
+             (same as the revamp dashboard). The card fills its grid cell, see below. */
           .react-grid-item > .react-resizable-handle {
             position: absolute;
-            width: 20px;
-            height: 20px;
-            bottom: 0;
-            right: 0;
+            width: 12px;
+            height: 12px;
+            right: 1px;
+            bottom: 1px;
+            padding: 0;
             cursor: se-resize;
-            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><polygon points="10 0 10 10 0 10" fill="%23999" opacity="0.5"/></svg>') no-repeat bottom right;
-            background-origin: content-box;
-            box-sizing: border-box;
-            padding: 0 8px 8px 0;
+            z-index: 15;
+            background: none;
+            background-image: none;
           }
-          
+
           .react-grid-item > .react-resizable-handle::after {
             content: "";
             position: absolute;
-            right: 3px;
-            bottom: 3px;
-            width: 5px;
-            height: 5px;
-            border-right: 2px solid #999;
-            border-bottom: 2px solid #999;
-            opacity: 0.5;
+            right: 2px;
+            bottom: 2px;
+            width: 6px;
+            height: 6px;
+            border-right: 1px solid rgba(26, 26, 24, 0.45);
+            border-bottom: 1px solid rgba(26, 26, 24, 0.45);
+            opacity: 1;
+          }
+
+          .react-grid-item:hover > .react-resizable-handle::after {
+            border-right-color: rgba(26, 26, 24, 0.85);
+            border-bottom-color: rgba(26, 26, 24, 0.85);
           }
 
           /* Card wrapper - allows resize to work properly */
           .analytics-card-wrapper {
             height: 100%;
             overflow: hidden;
-            border-radius: 8px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-            background: white;
+            border-radius: 16px;
+            box-shadow: none;
+            background: transparent;
             display: flex;
             flex-direction: column;
           }
           
-          .analytics-card-wrapper:hover {
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+          /* Make the card fill the whole grid cell so the resize grip sits on the card itself,
+             not in empty space below it: wrapper > loader > scroll box > content > card. */
+          .analytics-card-wrapper > div > .flex-1 { display: flex; flex-direction: column; min-height: 0; }
+          .analytics-card-wrapper .analytics-card-content { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+          .analytics-card-wrapper .analytics-card-content > * { flex: 1 1 auto; }
+          .analytics-card-wrapper .analytics-card-content > .an-card { min-height: 100%; }
+          /* Cards sit inside a varying number of wrapper divs (the drag-and-drop wrapper etc.). Every
+             element on the path from the content box down to a card becomes a stretching column, so the
+             card always fills the cell whatever its nesting. */
+          .analytics-card-wrapper .analytics-card-content :is(div):has(.an-card):not(.an-card) {
+            display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0;
           }
+          .analytics-card-wrapper .analytics-card-content .an-card { flex: 1 1 auto; min-height: 100%; }
 
           /* Card content - scales with resize */
           .analytics-card-content {
@@ -5765,7 +5869,7 @@ export const Dashboard = () => {
           .react-grid-placeholder {
             background: #e5e7eb !important;
             opacity: 0.5 !important;
-            border-radius: 8px;
+            border-radius: 16px;
             border: 2px dashed #999 !important;
             z-index: 2;
             -webkit-user-select: none;
@@ -5780,7 +5884,7 @@ export const Dashboard = () => {
           .bg-card {
             height: 100% !important;
             box-shadow: none !important;
-            border-radius: 0;
+            border-radius: 16px;
           }
           
           .bg-card.coverage-card {
@@ -5796,7 +5900,7 @@ export const Dashboard = () => {
           }
           
           .tracking-tight {
-            color: #000000;
+            color: #1A1A18;
             font-weight: 600;
           }
           
@@ -5818,7 +5922,7 @@ export const Dashboard = () => {
           }
         `}
       </style>
-      <div className="flex min-h-screen bg-analytics-background">
+      <div className="flex min-h-screen bg-[#FDFDFB]">
         {/* Sidebar */}
 
         {/* Main Content */}
@@ -5831,79 +5935,62 @@ export const Dashboard = () => {
           {/* Page Title Section */}
 
           {/* Filter Controls Section */}
-          <div className="bg-white ">
-            <div className="px-6 py-4">
-              <div className="flex items-center justify-between">
-                <div className="bg-white border-b border-analytics-border">
-                  <div className="px-6 py-4">
-                    <h1 className="text-lg font-bold text-gray-900">
-                      {location.pathname === "/dashboard-executive"
-                        ? "Executive Dashboard View "
-                        : "Dashboard View"}
-                    </h1>
-                  </div>
-                </div>
-                <div className="flex items-center justify-end">
-                  {/* <Button
-                onClick={() => navigate('/dashboard/configuration')}
-                variant="outline"
-                className="flex items-center gap-2"
-              >
-                <Settings className="w-4 h-4" />
-                Configure Dashboard
-              </Button> */}
-
-                  <div className="flex items-center gap-4">
-                    <Select
-                      value={selectedSite}
-                      onValueChange={handleSiteChange}
-                      disabled={sitesLoading}
-                    >
-                      <SelectTrigger className="w-[200px]">
-                        <SelectValue placeholder="Select Site" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Sites</SelectItem>
-                        {allowedSites.map((site) => (
-                          <SelectItem key={site.id} value={String(site.id)}>
-                            {site.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <UnifiedDateRangeFilter
-                      dateRange={dateRange}
-                      onDateRangeChange={handleDateRangeChange}
-                    />
-                    <UnifiedAnalyticsSelector
-                      selectedAnalytics={selectedAnalytics}
-                      onSelectionChange={handleAnalyticsSelectionChange}
-                    />
-                  </div>
-                </div>
+          <div className="px-6 pb-2 pt-5">
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+              <h1 className="text-[20px] font-semibold leading-tight text-[#1A1A18]">
+                {location.pathname === "/dashboard-executive"
+                  ? "Executive Dashboard View"
+                  : "Dashboard View"}
+              </h1>
+              <div className="flex flex-wrap items-center gap-3 md:justify-end">
+                <Select
+                  value={selectedSite}
+                  onValueChange={handleSiteChange}
+                  disabled={sitesLoading}
+                >
+                  <SelectTrigger className="h-10 w-[200px] rounded-xl border border-[rgba(26,26,24,0.09)] bg-white px-4 text-[13px] font-medium text-[#1A1A18] hover:bg-[#F7F6F2]">
+                    <SelectValue placeholder="Select Site" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Sites</SelectItem>
+                    {allowedSites.map((site) => (
+                      <SelectItem key={site.id} value={String(site.id)}>
+                        {site.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <ExecutiveDateRangeFilter
+                  dateRange={dateRange}
+                  onDateRangeChange={handleDateRangeChange}
+                />
+                <UnifiedAnalyticsSelector
+                  selectedAnalytics={collapseAssetStats(selectedAnalytics)}
+                  onSelectionChange={handleAnalyticsSelectionChange}
+                />
               </div>
             </div>
           </div>
 
           {/* Build Dashboard / My Dashboard */}
           <Tabs value={dashboardTab} onValueChange={(v) => setDashboardTab(v as "build" | "my-dashboard")}>
-            <div className="px-6 pt-4 bg-white border-b border-analytics-border">
-              <TabsList className="bg-transparent p-0 gap-4">
+            <div className="px-6 pt-3">
+              <TabsList className="inline-flex h-auto w-fit gap-0.5 rounded-xl border-0 bg-[rgba(26,26,24,0.055)] p-[3px]">
                 <TabsTrigger
                   value="my-dashboard"
-                  className="flex items-center gap-2 rounded-none border-b-2 border-transparent pb-2 data-[state=active]:border-brand data-[state=active]:text-brand data-[state=active]:font-semibold data-[state=inactive]:text-gray-500"
+                  className="flex items-center gap-2 rounded-[10px] border-none px-4 py-2 text-[13px] font-medium data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#1A1A18] data-[state=active]:shadow-[0_1px_2px_rgba(26,26,24,0.12)] data-[state=inactive]:bg-transparent data-[state=inactive]:text-[rgba(26,26,24,0.55)]"
                 >
-                  <LayoutDashboard className="w-4 h-4" />
+                  <LayoutDashboard className="h-4 w-4" />
                   My Dashboard
                   {myDashboardCards.length > 0 && (
-                    <span className="ml-1 rounded-full bg-brand-light px-1.5 py-0.5 text-xs text-brand">
+                    <span className="ml-1 rounded-full bg-[rgba(26,26,24,0.08)] px-1.5 py-0.5 text-xs text-[#1A1A18]">
                       {myDashboardCards.length}
                     </span>
                   )}
                 </TabsTrigger>
                 <TabsTrigger
                   value="build"
-                  className="rounded-none border-b-2 border-transparent pb-2 data-[state=active]:border-brand data-[state=active]:text-brand data-[state=active]:font-semibold data-[state=inactive]:text-gray-500"
+                  className="flex items-center gap-2 rounded-[10px] border-none px-4 py-2 text-[13px] font-medium data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#1A1A18] data-[state=active]:shadow-[0_1px_2px_rgba(26,26,24,0.12)] data-[state=inactive]:bg-transparent data-[state=inactive]:text-[rgba(26,26,24,0.55)]"
                 >
                   Dashboard
                 </TabsTrigger>
@@ -5915,27 +6002,27 @@ export const Dashboard = () => {
               <div className="p-6">
                 {/* Asset Summary Stats Row */}
                 {summaryStats.totalAssets > 0 && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                    <StatsCard
-                      title="Total Assets"
+                  <AnalyticsKpiGrid>
+                    <AnalyticsKpiCard
+                      label="Total Assets"
                       value={summaryStats.totalAssets}
-                      icon={<Package className="w-6 h-6" />}
+                      icon={<Package className="h-[18px] w-[18px]" />}
                     />
-                  </div>
+                  </AnalyticsKpiGrid>
                 )}
 
-                <div className="flex gap-6">
+                <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_auto]">
                   {/* Main Content Area */}
-                  <div className="flex-1">
+                  <div className="min-w-0">
                     {selectedAnalytics.length === 0 ? (
-                      <Card className="p-8 text-center">
+                      <div className="an-card items-center p-8 text-center">
                         <div className="flex flex-col items-center gap-4">
-                          <BarChart3 className="w-16 h-16 text-analytics-muted" />
+                          <BarChart3 className="h-12 w-12 text-[rgba(26,26,24,0.28)]" />
                           <div>
-                            <h3 className="text-lg font-medium text-analytics-text mb-2">
+                            <h3 className="mb-2 text-[14px] font-semibold text-[#1A1A18]">
                               No Analytics Selected
                             </h3>
-                            <p className="text-analytics-muted mb-4">
+                            <p className="mb-4 text-[12px] text-[rgba(26,26,24,0.48)]">
                               Select analytics from different modules to start viewing
                               your dashboard
                             </p>
@@ -5946,13 +6033,14 @@ export const Dashboard = () => {
                                 ) as HTMLButtonElement;
                                 selector?.click();
                               }}
-                              variant="outline"
+                              variant="ghost"
+                              className="h-10 rounded-xl bg-[#1A1A18] px-4 text-[13px] font-medium text-white hover:bg-[#1A1A18]/90 hover:text-white"
                             >
                               Select Analytics
                             </Button>
                           </div>
                         </div>
-                      </Card>
+                      </div>
                     ) : (
                       <div className="relative w-full">
                         <ResponsiveGridLayout
@@ -5995,6 +6083,7 @@ export const Dashboard = () => {
                                   height={String(layoutItem?.h ?? 8)}
                                   width={String(layoutItem?.w ?? 12)}
                                   position={`${layoutItem?.x ?? 0},${layoutItem?.y ?? 0}`}
+                                  className="top-3 right-3 h-8 w-8 rounded-lg border-transparent bg-transparent text-[rgba(26,26,24,0.48)] shadow-none hover:border-transparent hover:bg-[#F5F4F0] hover:text-[#1A1A18]"
                                 />
                                 <SectionLoader loading={perCardLoading} className="flex-1">
                                   <div className="analytics-card-content">
@@ -6027,7 +6116,7 @@ export const Dashboard = () => {
                   </div>
 
                   {/* Recent Updates Sidebar - Always Visible */}
-                  <div className="flex-shrink-0 self-stretch">
+                  <div className="flex-shrink-0 self-stretch xl:justify-self-end">
                     <RecentUpdatedSidebar />
                   </div>
                 </div>
@@ -6037,13 +6126,13 @@ export const Dashboard = () => {
             <TabsContent value="my-dashboard" className="mt-0">
               <div className="p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <p className="text-sm text-analytics-muted">
+                  <p className="text-[12px] text-[rgba(26,26,24,0.48)]">
                     Cards you've added from Build Dashboard, in one place.
                   </p>
                   <Button
                     onClick={handleSaveMyDashboard}
                     disabled={isSavingMyDashboard || myDashboardCards.length === 0}
-                    className="bg-brand hover:bg-brand-hover text-white flex items-center gap-2"
+                    className="flex h-10 items-center gap-2 rounded-xl bg-[#1A1A18] px-4 text-[13px] font-medium text-white hover:bg-[#1A1A18]/90"
                   >
                     {isSavingMyDashboard ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -6054,28 +6143,29 @@ export const Dashboard = () => {
                   </Button>
                 </div>
 
-                <div className="flex gap-6">
-                  <div className="flex-1">
+                <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_auto]">
+                  <div className="min-w-0">
                     {myDashboardCards.length === 0 ? (
-                      <Card className="p-8 text-center">
+                      <div className="an-card items-center p-8 text-center">
                         <div className="flex flex-col items-center gap-4">
-                          <LayoutDashboard className="w-16 h-16 text-analytics-muted" />
+                          <LayoutDashboard className="h-12 w-12 text-[rgba(26,26,24,0.28)]" />
                           <div>
-                            <h3 className="text-lg font-medium text-analytics-text mb-2">
+                            <h3 className="mb-2 text-[14px] font-semibold text-[#1A1A18]">
                               No cards on My Dashboard yet
                             </h3>
-                            <p className="text-analytics-muted mb-4">
+                            <p className="mb-4 text-[12px] text-[rgba(26,26,24,0.48)]">
                               Click the + on any card in Build Dashboard to pin it here.
                             </p>
                             <Button
                               onClick={() => setDashboardTab("build")}
-                              variant="outline"
+                              variant="ghost"
+                              className="h-10 rounded-xl bg-[#1A1A18] px-4 text-[13px] font-medium text-white hover:bg-[#1A1A18]/90 hover:text-white"
                             >
                               Go to Build Dashboard
                             </Button>
                           </div>
                         </div>
-                      </Card>
+                      </div>
                     ) : (
                       <div className="relative w-full">
                         <ResponsiveGridLayout
@@ -6113,6 +6203,7 @@ export const Dashboard = () => {
                                   height={card.height}
                                   width={card.width}
                                   position={card.position}
+                                  className="top-3 right-3 h-8 w-8 rounded-lg border-transparent bg-transparent text-[rgba(26,26,24,0.48)] shadow-none hover:border-transparent hover:bg-[#F5F4F0] hover:text-[#1A1A18]"
                                 />
                                 <SectionLoader loading={perCardLoading} className="flex-1">
                                   <div className="analytics-card-content">
@@ -6143,7 +6234,7 @@ export const Dashboard = () => {
                     )}
                   </div>
 
-                  <div className="flex-shrink-0 self-stretch">
+                  <div className="flex-shrink-0 self-stretch xl:justify-self-end">
                     <RecentUpdatedSidebar />
                   </div>
                 </div>

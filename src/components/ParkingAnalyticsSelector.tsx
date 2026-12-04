@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CheckSquare, Square, ChevronDown, Car, TrendingUp, BarChart3, Clock, Building2, Layers } from 'lucide-react';
+import { CheckSquare, Square, ChevronDown, SlidersHorizontal, Car, TrendingUp, BarChart3, Clock, Building2, Layers } from 'lucide-react';
 
 const parkingAnalyticsOptions = [
   { 
@@ -81,17 +81,19 @@ export function ParkingAnalyticsSelector({ onSelectionChange, dateRange }: Parki
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
         <Button 
-          variant="outline" 
-          className="flex items-center gap-2 bg-white border-[#da7756] hover:bg-[#F6F4EE] text-[#da7756]"
+          variant="ghost"
+          className="flex h-10 min-w-[220px] items-center justify-between gap-2 rounded-xl border border-[rgba(26,26,24,0.09)] bg-white px-4 text-[13px] font-medium text-[#1A1A18] hover:bg-[#F7F6F2]"
         >
-          <Car className="w-4 h-4 text-[#da7756]" />
-          Select Reports (<span className="text-[#da7756]">{selectedCount}</span>)
-          <ChevronDown className="w-4 h-4 text-[#da7756]" />
+          <span className="flex items-center gap-2">
+            <SlidersHorizontal className="h-4 w-4 text-[rgba(26,26,24,0.68)]" />
+            Select Reports ({selectedCount})
+          </span>
+          <ChevronDown className="h-4 w-4 text-[rgba(26,26,24,0.68)]" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-80 p-0 bg-white border border-[#C4B99D] shadow-lg z-50" align="end">
+      <PopoverContent className="w-72 rounded-xl border border-[rgba(26,26,24,0.08)] bg-white p-0 shadow-[0_8px_28px_rgba(26,26,24,0.12)] z-50" align="end">
         <div className="p-4 border-b border-[#E8E5DD]">
-          <h4 className="font-semibold text-[#1A1A1A]">Parking Analytics Reports</h4>
+          <h4 className="text-[10.5px] font-bold uppercase tracking-[0.09em] text-[rgba(26,26,24,0.48)]">Parking Analytics Reports</h4>
           <p className="text-sm text-[#6B7280] mt-1">Choose reports to display</p>
         </div>
         <div className="max-h-72 overflow-y-auto">
@@ -105,10 +107,10 @@ export function ParkingAnalyticsSelector({ onSelectionChange, dateRange }: Parki
               >
                 <div className="flex items-center gap-3">
                   <IconComponent className="w-4 h-4 text-[#C4B99D]" />
-                  <span className="text-sm font-medium text-[#1A1A1A]">{option.label}</span>
+                  <span className="text-[12.5px] font-medium text-[rgba(26,26,24,0.68)]">{option.label}</span>
                 </div>
                 {option.checked ? (
-                  <CheckSquare className="w-4 h-4 text-[#C72030]" />
+                  <CheckSquare className="w-4 h-4 text-[#1A1A18]" />
                 ) : (
                   <Square className="w-4 h-4 text-[#C4B99D]" />
                 )}

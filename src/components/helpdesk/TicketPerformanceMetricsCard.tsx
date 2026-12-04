@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useEffect, useState } from 'react';
-import { Download } from 'lucide-react';
+import { AnalyticsCard } from '@/components/analytics-ui';
 
 interface Props { 
   data: any;
@@ -38,13 +38,13 @@ const percentToAgeBand = (p: number | string | null | undefined): string => {
   return '40+';
 };
 
-// Guideline colors: #FFFFFF - #EFEFFB, #FFFFFF - #B7DCD4, #FFFFFF - #85BDF6, #FFFFFF - #E39090
+// Ageing bands: single-hue (violet) ramp, darker = older.
 const agingColors: Record<string,string> = {
-  '0-10':  'bg-[#EFEFFB]',
-  '11-20': 'bg-[#B7DCD4]',
-  '21-30': 'bg-[#85BDF6]',
-  '31-40': 'bg-[#E39090]',
-  '40+':   'bg-[#E39090]',
+  '0-10':  'rgba(90,75,224,.14)',
+  '11-20': 'rgba(90,75,224,.3)',
+  '21-30': 'rgba(90,75,224,.5)',
+  '31-40': 'rgba(90,75,224,.75)',
+  '40+':   '#5A4BE0',
 };
 
 const displayPercent = (p: any): string => {
@@ -55,7 +55,7 @@ const displayPercent = (p: any): string => {
 
 const getTextColor = (band: string) => {
   if (['31-40', '40+'].includes(band)) return 'text-white';
-  return 'text-black';
+  return 'text-[#1A1A18]';
 };
 
 export const TicketPerformanceMetricsCard: React.FC<Props> = ({ data, onDownload }) => {
@@ -123,40 +123,13 @@ export const TicketPerformanceMetricsCard: React.FC<Props> = ({ data, onDownload
   }, [sites.length, categories.length, grid.length]);
 
   return (
-    <div className="bg-white border border-gray-200 rounded-md p-4 overflow-x-auto">
-      <div className="flex items-center justify-between gap-4 mb-6 pb-3 border-b border-gray-200 -mx-4 px-4 pt-3">
-        <h3
-          className="flex-1"
-          style={{
-            fontFamily: 'Work Sans, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial',
-            fontWeight: 600,
-            fontSize: '16px',
-            lineHeight: '100%',
-            letterSpacing: '0%'
-          }}
-        >
-          Ticket Performance Metrics by Category – Volume, Closure Rate & Ageing
-        </h3>
-        {onDownload && (
-          <Download
-            data-no-drag="true"
-            className="w-5 h-5 flex-shrink-0 cursor-pointer text-[#C72030] hover:text-[#A01829] transition-colors z-50"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onDownload();
-            }}
-            onPointerDown={(e) => {
-              e.stopPropagation();
-            }}
-            onMouseDown={(e) => {
-              e.stopPropagation();
-            }}
-            style={{ pointerEvents: 'auto' }}
-          />
-        )}
-      </div>
-      <div className="flex items-center justify-between gap-4 flex-wrap text-sm mb-3">
+    <AnalyticsCard
+      title="Ticket Performance Metrics by Category"
+      subtitle={categories.length ? `Volume, closure rate and ageing across ${categories.length} categories and ${sites.length} sites` : undefined}
+      onDownload={onDownload}
+    >
+    <div className="overflow-x-auto" style={{ fontSize: 12, color: 'rgba(26,26,24,.68)' }}>
+      <div className="flex items-center justify-between gap-4 flex-wrap mb-3">
         <div className="flex items-center gap-1">
           <span>% of tickets raised by category</span>
           <span>↔</span>
@@ -166,11 +139,10 @@ export const TicketPerformanceMetricsCard: React.FC<Props> = ({ data, onDownload
           <span>Ageing:</span>
           {/* show legend in reverse order: 40+ first, then down to 0-10 */}
           {Object.entries(agingColors).slice().reverse().map(([range, color]) => (
-            <span key={range} className="flex items-center gap-1"><span className={`w-3 h-3 rounded-full ${color}`} />{range}</span>
+            <span key={range} className="flex items-center gap-1"><span className="w-3 h-3 rounded-full" style={{ background: color }} />{range}</span>
           ))}
         </div>
       </div>
-
       <div className="flex">
         {/* Left Categories */}
         <div className="flex flex-col justify-around gap-[2px]">
@@ -184,11 +156,11 @@ export const TicketPerformanceMetricsCard: React.FC<Props> = ({ data, onDownload
           {/* Grid */}
           <div ref={gridRef} className="grid min-w-0 ml-3 mr-3" style={{gridTemplateColumns:`repeat(${sites.length},minmax(80px,1fr))`, gap: '8px'}}>
             {grid.map((item, index) => (
-              <div key={index} className="relative h-14 border border-[#C4AE9D] bg-white min-w-0 overflow-hidden px-3">
-                <div className={`absolute inset-0 [clip-path:polygon(0_0,100%_0,100%_100%)] ${agingColors[item.agingBand] || 'bg-white'}`}></div>
+              <div key={index} className="relative h-14 border border-[rgba(26,26,24,.09)] rounded-md bg-white min-w-0 overflow-hidden px-3">
+                <div className="absolute inset-0 [clip-path:polygon(0_0,100%_0,100%_100%)]" style={{ background: agingColors[item.agingBand] || '#fff' }}></div>
                 <div className="absolute inset-0 [clip-path:polygon(0_100%,0_0,100%_100%)] bg-white"></div>
                 <div className={`absolute top-1 right-1 text-[11px] ${getTextColor(item.agingBand)}`}><span className="font-bold">{displayPercent(item.volume)}</span></div>
-                <div className={`absolute bottom-1 left-2 text-[11px] text-black`}>{displayPercent(item.closure)}</div>
+                <div className={`absolute bottom-1 left-2 text-[11px] text-[#1A1A18]`}>{displayPercent(item.closure)}</div>
               </div>
             ))}
           </div>
@@ -204,14 +176,15 @@ export const TicketPerformanceMetricsCard: React.FC<Props> = ({ data, onDownload
           {axisTop !== null && gridTop !== null && (
             <>
               {/* vertical Y-axis: start at top of grid and end at X-axis (axisTop) - thicker */}
-              <div className="absolute bg-gray-700 mr-2" style={{left: 0, top: gridTop, width: 1, height: Math.max(0, axisTop - gridTop), zIndex: 40}} />
+              <div className="absolute bg-[rgba(26,26,24,.3)] mr-2" style={{left: 0, top: gridTop, width: 1, height: Math.max(0, axisTop - gridTop), zIndex: 40}} />
               {/* horizontal X-axis: draw across columns, positioned at axisTop - thicker */}
-              <div className="absolute bg-gray-700" style={{left: 0, top: axisTop - 1, right: 0, height: 1, zIndex: 40}} />
+              <div className="absolute bg-[rgba(26,26,24,.3)]" style={{left: 0, top: axisTop - 1, right: 0, height: 1, zIndex: 40}} />
             </>
           )}
         </div>
       </div>
     </div>
+    </AnalyticsCard>
   );
 };
 

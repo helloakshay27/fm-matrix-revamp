@@ -1,5 +1,7 @@
 import React from 'react';
 import { AlertCircle, CheckCircle, Clock, ListTodo, AlertTriangle, FileText, RotateCcw, CircleDot } from 'lucide-react';
+import { AnalyticsCard, AnalyticsKpiCard, AnalyticsKpiGrid } from '@/components/analytics-ui';
+import './ticket-analytics.css';
 
 interface DetailedSummary {
   total_issues: number;
@@ -14,31 +16,23 @@ interface TicketStatusOverviewCardProps {
   className?: string;
 }
 
+const ICON_CLS = 'w-[18px] h-[18px]';
+
 const STATUS_ICONS: Record<string, React.ReactNode> = {
-  total_issues: <ListTodo className="ticket-analytics-kpi-icon-svg" />,
-  total_open: <AlertCircle className="ticket-analytics-kpi-icon-svg" />,
-  Pending: <Clock className="ticket-analytics-kpi-icon-svg" />,
-  Closed: <CheckCircle className="ticket-analytics-kpi-icon-svg" />,
-  Open: <AlertCircle className="ticket-analytics-kpi-icon-svg" />,
-  'On Hold': <CircleDot className="ticket-analytics-kpi-icon-svg" />,
-  'Reopen 1': <RotateCcw className="ticket-analytics-kpi-icon-svg" />,
-  Received: <FileText className="ticket-analytics-kpi-icon-svg" />,
-  Reopen: <RotateCcw className="ticket-analytics-kpi-icon-svg" />,
-  Completed: <CheckCircle className="ticket-analytics-kpi-icon-svg" />,
-  critical_issues_p1: <AlertTriangle className="ticket-analytics-kpi-icon-svg" />,
+  total_issues: <ListTodo className={ICON_CLS} />,
+  total_open: <AlertCircle className={ICON_CLS} />,
+  Pending: <Clock className={ICON_CLS} />,
+  Closed: <CheckCircle className={ICON_CLS} />,
+  Open: <AlertCircle className={ICON_CLS} />,
+  'On Hold': <CircleDot className={ICON_CLS} />,
+  'Reopen 1': <RotateCcw className={ICON_CLS} />,
+  Received: <FileText className={ICON_CLS} />,
+  Reopen: <RotateCcw className={ICON_CLS} />,
+  Completed: <CheckCircle className={ICON_CLS} />,
+  critical_issues_p1: <AlertTriangle className={ICON_CLS} />,
 };
 
-const StatusCard: React.FC<{ label: string; value: number; cardKey: string }> = ({ label, value, cardKey }) => {
-  return (
-    <div className="ticket-analytics-kpi">
-      <div className="ticket-analytics-kpi-icon">
-        {STATUS_ICONS[cardKey] ?? <CircleDot className="ticket-analytics-kpi-icon-svg" />}
-      </div>
-      <div className="ticket-analytics-kpi-value">{value.toLocaleString()}</div>
-      <div className="ticket-analytics-kpi-label">{label}</div>
-    </div>
-  );
-};
+const pct = (v: number, total: number) => (total > 0 ? `${Math.round((v / total) * 100)}% of total` : undefined);
 
 export const TicketStatusOverviewCard: React.FC<TicketStatusOverviewCardProps> = ({
   openTickets,
@@ -48,14 +42,20 @@ export const TicketStatusOverviewCard: React.FC<TicketStatusOverviewCardProps> =
 }) => {
   if (!detailedSummary) {
     if (openTickets !== undefined && closedTickets !== undefined) {
+      const total = openTickets + closedTickets;
       return (
-        <div className={`bg-white rounded-xl shadow-sm p-5 ${className}`}>
-          <h3 className="text-base font-semibold text-gray-900 mb-4" style={{ fontFamily: 'Work Sans, sans-serif' }}>Ticket Status</h3>
-          <div className="ticket-analytics-kpi-grid">
-            <StatusCard cardKey="Open" label="Open" value={openTickets} />
-            <StatusCard cardKey="Closed" label="Closed" value={closedTickets} />
+        <AnalyticsCard
+          title="Ticket Status"
+          subtitle={`${openTickets.toLocaleString()} of ${total.toLocaleString()} tickets are open`}
+          className={className}
+        >
+          <div className="tk-kpi-wrap">
+            <AnalyticsKpiGrid columns={2}>
+              <AnalyticsKpiCard label="Open" value={openTickets.toLocaleString()} detail={pct(openTickets, total)} icon={STATUS_ICONS.Open} />
+              <AnalyticsKpiCard label="Closed" value={closedTickets.toLocaleString()} detail={pct(closedTickets, total)} icon={STATUS_ICONS.Closed} delay={1} />
+            </AnalyticsKpiGrid>
           </div>
-        </div>
+        </AnalyticsCard>
       );
     }
     return null;
@@ -63,18 +63,33 @@ export const TicketStatusOverviewCard: React.FC<TicketStatusOverviewCardProps> =
 
   const { total_issues, statuses, critical_issues_p1 } = detailedSummary;
   const cards = [
-    { key: 'total_issues', label: 'Total Issues', value: total_issues },
-    ...(openTickets != null ? [{ key: 'total_open', label: 'Total Open', value: openTickets }] : []),
-    ...Object.entries(statuses ?? {}).filter(([, v]) => v > 0).map(([k, v]) => ({ key: k, label: k, value: v })),
-    ...(critical_issues_p1 > 0 ? [{ key: 'critical_issues_p1', label: 'Critical P1', value: critical_issues_p1 }] : []),
+    { key: 'total_issues', label: 'Total Issues', value: total_issues, detail: undefined as string | undefined },
+    ...(openTickets != null ? [{ key: 'total_open', label: 'Total Open', value: openTickets, detail: pct(openTickets, total_issues) }] : []),
+    ...Object.entries(statuses ?? {}).filter(([, v]) => v > 0).map(([k, v]) => ({ key: k, label: k, value: v, detail: pct(v, total_issues) })),
+    ...(critical_issues_p1 > 0 ? [{ key: 'critical_issues_p1', label: 'Critical P1', value: critical_issues_p1, detail: pct(critical_issues_p1, total_issues) }] : []),
   ];
 
+  const subtitle =
+    openTickets != null
+      ? `${openTickets.toLocaleString()} of ${total_issues.toLocaleString()} tickets are open`
+      : `${total_issues.toLocaleString()} tickets in the selected period`;
+
   return (
-    <div className={`bg-white rounded-xl shadow-sm p-5 ${className}`}>
-      <h3 className="text-base font-semibold text-gray-900 mb-4" style={{ fontFamily: 'Work Sans, sans-serif' }}>Ticket Status Overview</h3>
-      <div className="ticket-analytics-kpi-grid">
-        {cards.map(c => <StatusCard key={c.key} cardKey={c.key} label={c.label} value={c.value} />)}
+    <AnalyticsCard title="Ticket Status Overview" subtitle={subtitle} className={className}>
+      <div className="tk-kpi-wrap">
+        <AnalyticsKpiGrid columns={5}>
+          {cards.map((c, i) => (
+            <AnalyticsKpiCard
+              key={c.key}
+              label={c.label}
+              value={c.value.toLocaleString()}
+              detail={c.detail}
+              icon={STATUS_ICONS[c.key] ?? <CircleDot className={ICON_CLS} />}
+              delay={i}
+            />
+          ))}
+        </AnalyticsKpiGrid>
       </div>
-    </div>
+    </AnalyticsCard>
   );
 };

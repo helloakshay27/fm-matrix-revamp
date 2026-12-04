@@ -606,14 +606,14 @@ export function UtilityPanel({ activeSection, visibleKeys }: UtilityPanelProps) 
 
   return (
     <div className="space-y-6">
-      <ModuleSection id="Energy" storageKey="utilityEnergyGrid" moduleKey="utility" subTab="Energy" items={energyItems} visibleKeys={visibleKeys} registerRef={registerRef} />
-      <ModuleSection id="Water" storageKey="utilityWaterGrid" moduleKey="utility" subTab="Water" items={waterItems} visibleKeys={visibleKeys} registerRef={registerRef} />
-      <ModuleSection id="STP" storageKey="utilityStpGrid" moduleKey="utility" subTab="STP" items={stpItems} visibleKeys={visibleKeys} registerRef={registerRef} />
-      <ModuleSection id="Daily Readings" storageKey="utilityReadingsGrid" moduleKey="utility" subTab="Daily Readings" items={readingsItems} visibleKeys={visibleKeys} registerRef={registerRef} />
-      <ModuleSection id="Utility Request" storageKey="utilityRequestGrid" moduleKey="utility" subTab="Utility Request" items={requestItems} visibleKeys={visibleKeys} registerRef={registerRef} />
-      <ModuleSection id="Utility Consumption" storageKey="utilityCalcGrid" moduleKey="utility" subTab="Utility Consumption" items={calcItems} visibleKeys={visibleKeys} registerRef={registerRef} />
-      <ModuleSection id="EV Consumption" storageKey="utilityEvGrid" moduleKey="utility" subTab="EV Consumption" items={evItems} visibleKeys={visibleKeys} registerRef={registerRef} />
-      <ModuleSection id="Solar Generator" storageKey="utilitySolarGrid" moduleKey="utility" subTab="Solar Generator" items={solarItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="Energy" storageKey="utilityEnergyGrid" moduleKey="utility" subTab="Energy" items={energyItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="Water" storageKey="utilityWaterGrid" moduleKey="utility" subTab="Water" items={waterItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="STP" storageKey="utilityStpGrid" moduleKey="utility" subTab="STP" items={stpItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="Daily Readings" storageKey="utilityReadingsGrid" moduleKey="utility" subTab="Daily Readings" items={readingsItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="Utility Request" storageKey="utilityRequestGrid" moduleKey="utility" subTab="Utility Request" items={requestItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="Utility Consumption" storageKey="utilityCalcGrid" moduleKey="utility" subTab="Utility Consumption" items={calcItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="EV Consumption" storageKey="utilityEvGrid" moduleKey="utility" subTab="EV Consumption" items={evItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="Solar Generator" storageKey="utilitySolarGrid" moduleKey="utility" subTab="Solar Generator" items={solarItems} visibleKeys={visibleKeys} registerRef={registerRef} />
     </div>
   );
 }

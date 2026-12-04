@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { Download } from "lucide-react";
 import {
   BarChart,
   Bar,
@@ -12,6 +11,8 @@ import {
   Cell,
 } from "recharts";
 import { taskAnalyticsDownloadAPI } from "@/services/taskAnalyticsDownloadAPI";
+import { AnalyticsCard, AnalyticsBarList, AnalyticsTable, WrappedAxisTick } from "@/components/analytics-ui";
+import "@/components/ticket-analytics/ticket-analytics.css";
 
 type TaskCategoryValue = {
   open?: number;
@@ -34,12 +35,18 @@ interface TaskAnalyticsCardProps {
   };
 }
 
+// Bar series follow the design's fixed order: violet, blue, green (overdue = lighter violet). No red in bars.
 const CHART_COLORS = {
-  primary: "var(--ticket-analytics-series-1)",
-  secondary: "var(--ticket-analytics-series-2)",
-  tertiary: "var(--ticket-analytics-series-3)",
-  overdue: "var(--ticket-analytics-series-4)",
+  primary: "#5A4BE0",
+  secondary: "#2F6FE0",
+  tertiary: "#12A150",
+  // rgb() on purpose: theme.css force-recolours [fill="#798C5E"] hex values.
+  overdue: "rgb(121, 140, 94)",
 };
+
+const TICK = { fill: "rgba(26,26,24,.48)", fontSize: 11 };
+const TOOLTIP_STYLE = { borderRadius: 10, border: "1px solid rgba(26,26,24,.09)", boxShadow: "none", fontSize: 12 };
+const GRID = "rgba(26,26,24,.08)";
 
 export const TaskAnalyticsCard: React.FC<TaskAnalyticsCardProps> = ({
   title,
@@ -90,15 +97,10 @@ export const TaskAnalyticsCard: React.FC<TaskAnalyticsCardProps> = ({
     }
   };
 
-  const thCls = 'task-analytics-table-header';
-  const tdCls = 'task-analytics-table-cell';
-
-  const renderContent = () => {
+    const renderContent = () => {
     if (!data) {
       return (
-        <div className="flex items-center justify-center h-48">
-          <p className="text-muted-foreground">No data available</p>
-        </div>
+        <div className="an-empty">No data available</div>
       );
     }
 
@@ -108,9 +110,7 @@ export const TaskAnalyticsCard: React.FC<TaskAnalyticsCardProps> = ({
         const responseData = data?.response || data;
         if (!responseData || typeof responseData !== "object") {
           return (
-            <div className="flex items-center justify-center h-48">
-              <p className="text-muted-foreground">No data available</p>
-            </div>
+            <div className="an-empty">No data available</div>
           );
         }
 
@@ -140,16 +140,18 @@ export const TaskAnalyticsCard: React.FC<TaskAnalyticsCardProps> = ({
                 >
                   <CartesianGrid
                     strokeDasharray="3 3"
-                    stroke="#f0f0f0"
+                    stroke={GRID}
                     vertical={false}
                   />
                   <XAxis
                     dataKey="name"
-                    fontSize={10}
+                    tick={TICK}
+                    axisLine={false}
+                    tickLine={false}
                     padding={{ left: 30, right: 20 }}
                   />
-                  <YAxis width={40} />
-                  <Tooltip cursor={{ fill: "rgba(180,180,180,0.15)" }} />
+                  <YAxis width={40} tick={TICK} axisLine={false} tickLine={false} />
+                  <Tooltip cursor={{ fill: "rgba(26,26,24,.04)" }} contentStyle={TOOLTIP_STYLE} />
                   <Bar
                     dataKey="open"
                     stackId="a"
@@ -157,6 +159,7 @@ export const TaskAnalyticsCard: React.FC<TaskAnalyticsCardProps> = ({
                     name="Open"
                     radius={[0, 0, 0, 0]}
                     minPointSize={3}
+                    maxBarSize={72}
                   />
                   <Bar
                     dataKey="closed"
@@ -165,6 +168,7 @@ export const TaskAnalyticsCard: React.FC<TaskAnalyticsCardProps> = ({
                     name="Closed"
                     radius={[0, 0, 0, 0]}
                     minPointSize={3}
+                    maxBarSize={72}
                   />
                   <Bar
                     dataKey="work_in_progress"
@@ -173,6 +177,7 @@ export const TaskAnalyticsCard: React.FC<TaskAnalyticsCardProps> = ({
                     name="Work in Progress"
                     radius={[0, 0, 0, 0]}
                     minPointSize={3}
+                    maxBarSize={72}
                   />
                   <Bar
                     dataKey="overdue"
@@ -181,45 +186,31 @@ export const TaskAnalyticsCard: React.FC<TaskAnalyticsCardProps> = ({
                     name="Overdue"
                     radius={[4, 4, 0, 0]}
                     minPointSize={3}
+                    maxBarSize={72}
                   />
                 </BarChart>
               </ResponsiveContainer>
             </div>
 
             {/* Scrollable table */}
-            <div className="flex-1 overflow-auto mt-3">
-              <div className="task-analytics-table-clip">
-                <table className="task-analytics-table min-w-[340px]">
-                  <thead className="sticky top-0 z-10">
-                    <tr>
-                      <th className={thCls}>Category</th>
-                      <th className={thCls}>Open</th>
-                      <th className={thCls}>Closed</th>
-                      <th className={thCls}>WIP</th>
-                      <th className={thCls}>Overdue</th>
-                      <th className={thCls}>Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {chartData.length === 0 ? (
-                      <tr>
-                        <td colSpan={6} className="text-center p-4 text-muted-foreground text-sm">No data available</td>
-                      </tr>
-                    ) : (
-                      chartData.map((item, index) => (
-                        <tr key={index} className={isTotalRow(item.name) ? 'task-analytics-total-row' : undefined}>
-                          <td className={`${tdCls} text-left font-medium text-gray-800`}>{item.name}</td>
-                          <td className={`${tdCls} text-left`}>{item.open ?? 0}</td>
-                          <td className={`${tdCls} text-left`}>{item.closed ?? 0}</td>
-                          <td className={`${tdCls} text-left`}>{item.work_in_progress ?? 0}</td>
-                          <td className={`${tdCls} text-left`}>{item.overdue ?? 0}</td>
-                          <td className={`${tdCls} text-left font-semibold`}>{item.total ?? 0}</td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
+            <div style={{ marginTop: 12 }}>
+              <AnalyticsTable
+                storageKey="task-analytics-category"
+                data={chartData.map((item, index) => ({ ...item, id: `${index}-${item.name}` }))}
+                columns={[
+                  { key: 'name', label: 'Category' },
+                  { key: 'open', label: 'Open' },
+                  { key: 'closed', label: 'Closed' },
+                  { key: 'work_in_progress', label: 'WIP' },
+                  { key: 'overdue', label: 'Overdue' },
+                  { key: 'total', label: 'Total' },
+                ]}
+                renderCell={(item, key) => {
+                  const v = (item as any)[key] ?? 0;
+                  const bold = key === 'name' || key === 'total' || isTotalRow(item.name);
+                  return bold ? <span className="font-semibold">{key === 'name' ? item.name : v}</span> : v;
+                }}
+              />
             </div>
           </div>
         );
@@ -229,82 +220,17 @@ export const TaskAnalyticsCard: React.FC<TaskAnalyticsCardProps> = ({
         const responseData = data?.response || data;
         if (!Array.isArray(responseData)) {
           return (
-            <div className="flex items-center justify-center h-48">
-              <p className="text-muted-foreground">
-                No data available or invalid data format
-              </p>
-            </div>
+            <div className="an-empty">No data available or invalid data format</div>
           );
         }
 
-        const topTenColors = Array.from(
-          { length: 8 },
-          (_, index) => `var(--ticket-analytics-series-${index + 1})`
-        );
-        const chartData = (responseData as TopTenItem[])
-          .slice(0, 10)
-          .map((item, index) => ({
-            ...item,
-            fill: topTenColors[index % topTenColors.length],
-          }));
+        const items = (responseData as TopTenItem[]).slice(0, 10);
 
         return (
-          <div className="flex flex-col h-full">
-            {/* Bar Chart — fixed height */}
-            <div className="h-52 flex-shrink-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={chartData}
-                  margin={{ top: 5, right: 10, left: 10, bottom: 5 }}
-                >
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    stroke="#f0f0f0"
-                    vertical={false}
-                  />
-                  <XAxis
-                    dataKey="type"
-                    angle={-35}
-                    textAnchor="end"
-                    height={80}
-                    fontSize={9}
-                    padding={{ left: 30, right: 20 }}
-                  />
-                  <YAxis width={40} />
-                  <Tooltip cursor={{ fill: "rgba(180,180,180,0.15)" }} />
-                  <Bar dataKey="count">
-                    {chartData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.fill as string} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-
-            {/* Scrollable table */}
-            <div className="flex-1 overflow-auto mt-3">
-              <div className="task-analytics-table-clip">
-                <table className="task-analytics-table min-w-[280px]">
-                  <thead className="sticky top-0 z-10">
-                    <tr>
-                      <th className={thCls}>Rank</th>
-                      <th className={thCls}>Checklist Type</th>
-                      <th className={thCls}>Count</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(responseData as TopTenItem[]).slice(0, 10).map((item, index) => (
-                      <tr key={index}>
-                        <td className={`${tdCls} text-left font-medium text-gray-800`}>#{index + 1}</td>
-                        <td className={`${tdCls} text-left`}>{item.type || 'N/A'}</td>
-                        <td className={`${tdCls} text-left font-semibold`}>{item.count || 0}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
+          <AnalyticsBarList
+            data={items.map((item) => ({ name: item.type || "N/A", value: item.count || 0 }))}
+            unit="tasks"
+          />
         );
       }
 
@@ -312,9 +238,7 @@ export const TaskAnalyticsCard: React.FC<TaskAnalyticsCardProps> = ({
         const responseData = data?.response || data;
         if (!responseData || typeof responseData !== "object") {
           return (
-            <div className="flex items-center justify-center h-48">
-              <p className="text-muted-foreground">No data available</p>
-            </div>
+            <div className="an-empty">No data available</div>
           );
         }
 
@@ -344,21 +268,23 @@ export const TaskAnalyticsCard: React.FC<TaskAnalyticsCardProps> = ({
                 >
                   <CartesianGrid
                     strokeDasharray="3 3"
-                    stroke="#f0f0f0"
+                    stroke={GRID}
                     vertical={false}
                   />
-                  <XAxis
+                  <XAxis tick={<WrappedAxisTick />} interval={0} height={60}
                     dataKey="site"
-                    fontSize={10}
-                    angle={-45}
-                    textAnchor="end"
-                    height={70}
-                    interval={0}
+                   
+                    axisLine={false}
+                    tickLine={false}
+                   
+                   
+                   
+                   
                     padding={{ left: 30, right: 20 }}
                   />
-                  <YAxis width={40} />
-                  <Tooltip cursor={{ fill: "rgba(180,180,180,0.15)" }} />
-                  <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8 }} />
+                  <YAxis width={40} tick={TICK} axisLine={false} tickLine={false} />
+                  <Tooltip cursor={{ fill: "rgba(26,26,24,.04)" }} contentStyle={TOOLTIP_STYLE} />
+                  <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8, color: "rgba(26,26,24,.68)" }} />
                   <Bar
                     dataKey="open"
                     stackId="a"
@@ -366,6 +292,7 @@ export const TaskAnalyticsCard: React.FC<TaskAnalyticsCardProps> = ({
                     name="Open"
                     radius={[0, 0, 0, 0]}
                     minPointSize={3}
+                    maxBarSize={72}
                   />
                   <Bar
                     dataKey="closed"
@@ -374,6 +301,7 @@ export const TaskAnalyticsCard: React.FC<TaskAnalyticsCardProps> = ({
                     name="Closed"
                     radius={[0, 0, 0, 0]}
                     minPointSize={3}
+                    maxBarSize={72}
                   />
                   <Bar
                     dataKey="work_in_progress"
@@ -382,6 +310,7 @@ export const TaskAnalyticsCard: React.FC<TaskAnalyticsCardProps> = ({
                     name="Work in Progress"
                     radius={[0, 0, 0, 0]}
                     minPointSize={3}
+                    maxBarSize={72}
                   />
                   <Bar
                     dataKey="overdue"
@@ -390,45 +319,31 @@ export const TaskAnalyticsCard: React.FC<TaskAnalyticsCardProps> = ({
                     name="Overdue"
                     radius={[4, 4, 0, 0]}
                     minPointSize={3}
+                    maxBarSize={72}
                   />
                 </BarChart>
               </ResponsiveContainer>
             </div>
 
             {/* Scrollable table */}
-            <div className="flex-1 overflow-auto mt-3">
-              <div className="task-analytics-table-clip">
-                <table className="task-analytics-table min-w-[360px]">
-                  <thead className="sticky top-0 z-10">
-                    <tr>
-                      <th className={thCls}>Site</th>
-                      <th className={thCls}>Open</th>
-                      <th className={thCls}>Closed</th>
-                      <th className={thCls}>WIP</th>
-                      <th className={thCls}>Overdue</th>
-                      <th className={thCls}>Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {chartData.length === 0 ? (
-                      <tr>
-                        <td colSpan={6} className="text-center p-4 text-muted-foreground text-sm">No data available</td>
-                      </tr>
-                    ) : (
-                      chartData.map((item, index) => (
-                        <tr key={index} className={isTotalRow(item.site) ? 'task-analytics-total-row' : undefined}>
-                          <td className={`${tdCls} text-left font-medium text-gray-800`}>{item.site}</td>
-                          <td className={`${tdCls} text-left`}>{item.open ?? 0}</td>
-                          <td className={`${tdCls} text-left`}>{item.closed ?? 0}</td>
-                          <td className={`${tdCls} text-left`}>{item.work_in_progress ?? 0}</td>
-                          <td className={`${tdCls} text-left`}>{item.overdue ?? 0}</td>
-                          <td className={`${tdCls} text-left font-semibold`}>{item.total ?? 0}</td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
+            <div style={{ marginTop: 12 }}>
+              <AnalyticsTable
+                storageKey="task-analytics-site-wise"
+                data={chartData.map((item, index) => ({ ...item, id: `${index}-${item.site}` }))}
+                columns={[
+                  { key: 'site', label: 'Site' },
+                  { key: 'open', label: 'Open' },
+                  { key: 'closed', label: 'Closed' },
+                  { key: 'work_in_progress', label: 'WIP' },
+                  { key: 'overdue', label: 'Overdue' },
+                  { key: 'total', label: 'Total' },
+                ]}
+                renderCell={(item, key) => {
+                  const v = (item as any)[key] ?? 0;
+                  const bold = key === 'site' || key === 'total' || isTotalRow(item.site);
+                  return bold ? <span className="font-semibold">{key === 'site' ? item.site : v}</span> : v;
+                }}
+              />
             </div>
           </div>
         );
@@ -439,28 +354,32 @@ export const TaskAnalyticsCard: React.FC<TaskAnalyticsCardProps> = ({
     }
   };
 
+  const subtitle = (() => {
+    const responseData: any = (data as any)?.response || data;
+    if (!responseData || typeof responseData !== "object") return undefined;
+    if (type === "topTen") {
+      if (!Array.isArray(responseData) || !responseData.length) return undefined;
+      return `Top ${Math.min(responseData.length, 10)} checklist types by task count`;
+    }
+    if (type === "technical" || type === "nonTechnical" || type === "siteWise") {
+      const rows = Object.entries(responseData as Record<string, TaskCategoryValue>).filter(([k]) => !isTotalRow(k));
+      if (!rows.length) return undefined;
+      const sum = (k: keyof TaskCategoryValue) => rows.reduce((t, [, v]) => t + (v?.[k] || 0), 0);
+      const total = sum("open") + sum("closed") + sum("work_in_progress") + sum("overdue");
+      if (!total) return undefined;
+      return `${sum("closed").toLocaleString()} of ${total.toLocaleString()} tasks closed, ${sum("overdue").toLocaleString()} overdue`;
+    }
+    return undefined;
+  })();
+
   return (
-    <div className={`task-analytics-card bg-white rounded-xl shadow-sm flex flex-col ${className}`}>
-      <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 flex-shrink-0">
-        <h3
-          className="text-base font-semibold text-gray-900 truncate flex-1"
-          style={{ fontFamily: "Work Sans, sans-serif" }}
-        >
-          {title}
-        </h3>
-        {dateRange && (
-          <button
-            onClick={handleDownload}
-            disabled={isDownloading}
-            className="flex items-center gap-1 flex-shrink-0 p-1.5 rounded hover:bg-gray-100 text-gray-400 hover:text-gray-600"
-          >
-            <Download className="w-4 h-4" />
-          </button>
-        )}
-      </div>
-      <div className="flex-1 min-h-0 p-5 flex flex-col overflow-auto">
-        {renderContent()}
-      </div>
-    </div>
+    <AnalyticsCard
+      title={title}
+      subtitle={subtitle}
+      onDownload={dateRange && !isDownloading ? handleDownload : undefined}
+      className={`flex h-full flex-col ${className ?? ""}`}
+    >
+      {renderContent()}
+    </AnalyticsCard>
   );
 };

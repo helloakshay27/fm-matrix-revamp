@@ -5,6 +5,8 @@ import { useNavigate } from 'react-router-dom';
 import { AddCommentModal } from '@/components/AddCommentModal';
 import { recentAssetsService, RecentAsset } from '@/services/recentAssetsAPI';
 import { useQuery } from '@tanstack/react-query';
+import '@/components/analytics-ui/analytics-ui.css';
+import { stickyRailRef } from '@/components/analytics-ui/stickyRail';
 
 interface Asset {
   id: string;
@@ -152,109 +154,85 @@ export const RecentAssetsSidebar = () => {
   };
 
 
+  const pillStyle = (status: string): React.CSSProperties => {
+    switch (status.toLowerCase()) {
+      case 'in_use':
+      case 'in use':
+        return { background: '#E0F7EA', color: '#0B6B36' };
+      case 'breakdown':
+        return { background: '#FDE3E4', color: '#A32126' };
+      case 'in_storage':
+      case 'in storage':
+      case 'in store':
+        return { background: '#E8EFFE', color: '#2447A8' };
+      default:
+        return { background: '#F5F4F0', color: 'rgba(26,26,24,.68)' };
+    }
+  };
+  const statusLabel = (status: string) =>
+    status.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
   return (
     <div
-      className="bg-white border flex flex-col transition-all duration-300"
+      ref={stickyRailRef} className="an-card an-rail"
       style={{
-        boxShadow: "0px 4px 14.2px 0px #0000001A",
-        width: isCollapsed ? 48 : 350,
-        minWidth: isCollapsed ? 48 : 350,
-        maxWidth: isCollapsed ? 48 : 350,
-        height: "100%",
-        overflow: "hidden",
+        width: isCollapsed ? 48 : 300,
+        minWidth: isCollapsed ? 48 : 300,
+        padding: isCollapsed ? '12px 8px' : '18px 18px 8px',
+        alignSelf: 'flex-start',
+        position: 'sticky',
+        top: 0,
+        transition: 'width .2s',
       }}
     >
-      {/* Header */}
-      <div className={`flex items-center justify-between px-3 py-3 border-b border-gray-100 flex-shrink-0 ${isCollapsed ? "flex-col gap-2" : ""}`}>
-        {!isCollapsed && (
-          <h3 className="text-base font-semibold" style={{ color: "#c72030" }}>Recent Assets</h3>
-        )}
+      <div className="flex items-center justify-between" style={{ marginBottom: 4, flexDirection: isCollapsed ? 'column' : 'row', gap: 8 }}>
+        {!isCollapsed && <div className="an-title">Recent Assets</div>}
         <button
+          className="an-gbtn"
           onClick={() => setIsCollapsed((v) => {
             const next = !v;
             try { localStorage.setItem("assetSidebarCollapsed", String(next)); } catch (_) { /* ignore */ }
             return next;
           })}
-          title={isCollapsed ? "Expand" : "Collapse"}
-          className="w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100 text-gray-500"
+          title={isCollapsed ? "Show recent assets" : "Hide"}
+          aria-label={isCollapsed ? "Show recent assets" : "Hide recent assets"}
         >
-          {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+          {isCollapsed ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
         </button>
       </div>
 
-      {/* Collapsed vertical label */}
-      {isCollapsed && (
-        <div className="flex-1 flex items-center justify-center">
-          <span
-            className="text-xs font-semibold tracking-widest"
-            style={{ writingMode: "vertical-rl", color: "#c72030", transform: "rotate(180deg)" }}
-          >
-            Recent Assets
-          </span>
-        </div>
-      )}
-
       {!isCollapsed && (
-      <div className="flex-1 space-y-4 overflow-y-auto p-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-        {isLoading && (
-          <div className="flex items-center justify-center py-8">
-            <div className="text-sm text-gray-600">Loading recent assets...</div>
-          </div>
-        )}
+        <div>
+          {isLoading && <div className="an-empty">Loading recent assets...</div>}
+          {isError && <div className="an-empty" style={{ color: '#A32126' }}>Failed to load recent assets</div>}
+          {!isLoading && !isError && recentAssets.length === 0 && <div className="an-empty">No recent assets found</div>}
 
-        {isError && (
-          <div className="flex items-center justify-center py-8">
-            <div className="text-sm text-red-600">Failed to load recent assets</div>
-          </div>
-        )}
-
-        {!isLoading && !isError && recentAssets.length === 0 && (
-          <div className="flex items-center justify-center py-8">
-            <div className="text-sm text-gray-600">No recent assets found</div>
-          </div>
-        )}
-
-        {!isLoading && !isError && recentAssets.map((asset) => (
-          <div key={asset.id} className="bg-white border border-[#C4B89D]/40 rounded-lg p-4">
-            {/* Headline: Asset No and Name */}
-            <div className="flex items-center justify-between mb-4">
-              <span className="font-semibold text-gray-500 text-sm leading-[12px] tracking-[0px]">{asset.assetNo}</span>
+          {!isLoading && !isError && recentAssets.map((asset, i) => (
+            <div
+              key={asset.id}
+              onClick={() => handleViewDetails(asset.id)}
+              className="cursor-pointer"
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr auto',
+                gap: '4px 12px',
+                padding: '14px 4px',
+                borderBottom: i === recentAssets.length - 1 ? 'none' : '1px solid rgba(26,26,24,.08)',
+              }}
+            >
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 11, color: 'rgba(26,26,24,.48)', fontVariantNumeric: 'tabular-nums' }}>{asset.assetNo}</div>
+                <div style={{ fontSize: 13, fontWeight: 500, margin: '2px 0 6px' }}>{asset.name}</div>
+                <div style={{ fontSize: 11.5, color: 'rgba(26,26,24,.68)' }}>TAT {asset.tat}</div>
+              </div>
+              <div>
+                <span style={{ ...pillStyle(asset.status), fontSize: 11.5, fontWeight: 500, padding: '4px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>
+                  {statusLabel(asset.status)}
+                </span>
+              </div>
             </div>
-            <div className="mb-3">
-              <h3 className="font-semibold text-gray-900 text-sm leading-[14px] tracking-[0px]">{asset.name}</h3>
-            </div>
-
-
-            {/* TAT row with icon and spacing */}
-            <div className="flex items-center gap-3 mb-3">
-              <Building2Icon className="h-4 w-4 text-red-500" />
-              <span className="text-sm font-medium text-gray-700 min-w-[100px]">TAT :</span>
-              <span className="text-sm text-gray-700">:</span>
-              <span className="text-sm text-gray-900">{asset.tat}</span>
-            </div>
-
-            {/* Asset Status row with icon and spacing */}
-            <div className="flex items-center gap-3 mb-4">
-              <Activity className="h-4 w-4 text-red-500" />
-              <span className="text-sm font-medium text-gray-700 min-w-[100px]">Status :</span>
-              <span className="text-sm text-gray-700">:</span>
-              <span className={`px-2 py-1 rounded text-xs font-medium ${getStatusColor(asset.status)}`}>{asset.status}</span>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="flex items-center justify-end gap-4">
-              <button
-                className="flex items-center gap-1 text-sm font-medium underline text-[#C72030] hover:opacity-80"
-                onClick={() => handleViewDetails(asset.id)}
-              >
-                {/* <EyeIcon size={25} color="#C72030" /> */}
-                <EyeIcon className="h-[24px] w-[24px]" color="#C72030" />
-
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
       )}
 
       <AddCommentModal

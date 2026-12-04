@@ -403,12 +403,12 @@ export function VasPanel({ activeSection, visibleKeys }: VasPanelProps) {
 
   return (
     <div className="space-y-6">
-      <ModuleSection id="F&B" storageKey="vasFnbGrid" moduleKey="vas" subTab="F&B" items={fnbItems} visibleKeys={visibleKeys} registerRef={registerRef} />
-      <ModuleSection id="OSR" storageKey="vasOsrGrid" moduleKey="vas" subTab="OSR" items={osrItems} visibleKeys={visibleKeys} registerRef={registerRef} />
-      <ModuleSection id="Parking" storageKey="vasParkingGrid" moduleKey="vas" subTab="Parking" items={parkingItems} visibleKeys={visibleKeys} registerRef={registerRef} />
-      <ModuleSection id="Booking" storageKey="vasBookingGrid" moduleKey="vas" subTab="Booking" items={bookingItems} visibleKeys={visibleKeys} registerRef={registerRef} />
-      <ModuleSection id="Space Management" storageKey="vasSpaceGrid" moduleKey="vas" subTab="Space Management" items={spaceItems} visibleKeys={visibleKeys} registerRef={registerRef} />
-      <ModuleSection id="Mailroom" storageKey="vasMailGrid" moduleKey="vas" subTab="Mailroom" items={mailItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="F&B" storageKey="vasFnbGrid" moduleKey="vas" subTab="F&B" items={fnbItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="OSR" storageKey="vasOsrGrid" moduleKey="vas" subTab="OSR" items={osrItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="Parking" storageKey="vasParkingGrid" moduleKey="vas" subTab="Parking" items={parkingItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="Booking" storageKey="vasBookingGrid" moduleKey="vas" subTab="Booking" items={bookingItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="Space Management" storageKey="vasSpaceGrid" moduleKey="vas" subTab="Space Management" items={spaceItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="Mailroom" storageKey="vasMailGrid" moduleKey="vas" subTab="Mailroom" items={mailItems} visibleKeys={visibleKeys} registerRef={registerRef} />
     </div>
   );
 }

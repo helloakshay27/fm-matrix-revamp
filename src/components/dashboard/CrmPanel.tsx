@@ -125,6 +125,7 @@ export function CrmPanel({ activeSection, data, loading = false, visibleKeys }: 
     el?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [activeSection]);
 
+  const show = (id: string) => !activeSection || !!visibleKeys || activeSection === id;
   const registerRef = (key: string) => (el: HTMLDivElement | null) => {
     sectionRefs.current[key] = el;
   };
@@ -689,6 +690,7 @@ export function CrmPanel({ activeSection, data, loading = false, visibleKeys }: 
 
   return (
     <div className="space-y-4">
+      {show("Overview") && (
       <div ref={registerRef("Overview")} className="scroll-mt-24">
         <SafetyGridSection
           storageKey="crmOverviewGridLayout"
@@ -699,7 +701,9 @@ export function CrmPanel({ activeSection, data, loading = false, visibleKeys }: 
           visibleKeys={visibleKeys}
         />
       </div>
+      )}
 
+      {show("My Pipeline") && (
       <div ref={registerRef("My Pipeline")} className="scroll-mt-24">
         <SafetyGridSection
           storageKey="crmPipelineGridLayout_v2"
@@ -710,7 +714,9 @@ export function CrmPanel({ activeSection, data, loading = false, visibleKeys }: 
           visibleKeys={visibleKeys}
         />
       </div>
+      )}
 
+      {show("Calendar") && (
       <div ref={registerRef("Calendar")} className="scroll-mt-24">
         <SafetyGridSection
           storageKey="crmCalendarGridLayout"
@@ -721,7 +727,9 @@ export function CrmPanel({ activeSection, data, loading = false, visibleKeys }: 
           visibleKeys={visibleKeys}
         />
       </div>
+      )}
 
+      {show("My Tasks") && (
       <div ref={registerRef("My Tasks")} className="scroll-mt-24">
         <SafetyGridSection
           storageKey="crmTasksGridLayout"
@@ -732,6 +740,7 @@ export function CrmPanel({ activeSection, data, loading = false, visibleKeys }: 
           visibleKeys={visibleKeys}
         />
       </div>
+      )}
     </div>
   );
 }

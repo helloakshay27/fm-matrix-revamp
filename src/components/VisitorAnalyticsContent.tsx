@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { Filter } from 'lucide-react';
+import { Calendar as CalendarIcon } from 'lucide-react';
 import { VisitorAnalyticsCard } from './VisitorAnalyticsCard';
 import { VisitorAnalyticsFilterDialog } from './VisitorAnalyticsFilterDialog';
 import { RecentVisitorsSidebar } from './RecentVisitorsSidebar';
@@ -208,8 +208,8 @@ export const VisitorAnalyticsContent = () => {
   const getStatusWiseData = () => {
     if (!visitorComparisonData?.comparison) {
       return [
-        { name: 'Support Staff', value: 0, color: '#22C55E' },
-        { name: 'Guest Visitors', value: 0, color: '#00B4D8' }
+        { name: 'Support Staff', value: 0, color: '#12A150' },
+        { name: 'Guest Visitors', value: 0, color: '#2F6FE0' }
       ];
     }
 
@@ -217,12 +217,12 @@ export const VisitorAnalyticsContent = () => {
       {
         name: 'Support Staff',
         value: visitorComparisonData.comparison.supportStaffVisitors,
-        color: '#22C55E'
+        color: '#12A150'
       },
       {
         name: 'Guest Visitors',
         value: visitorComparisonData.comparison.guestVisitors,
-        color: '#00B4D8'
+        color: '#2F6FE0'
       }
     ];
   };
@@ -249,7 +249,7 @@ export const VisitorAnalyticsContent = () => {
         return (
           <VisitorStatusOverviewCard
             dateRange={commonDateRange}
-            className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-lg transition-all duration-200"
+            className=""
           />
         );
       case 'purposeWise':
@@ -258,7 +258,7 @@ export const VisitorAnalyticsContent = () => {
             title="Host Wise Visitors"
             data={purposeWiseData}
             type="purposeWise"
-            className="bg-white border border-gray-200 rounded-lg shadow-sm"
+            className=""
             dateRange={commonDateRange}
           />
         );
@@ -268,7 +268,7 @@ export const VisitorAnalyticsContent = () => {
             title="Visitor Type Distribution"
             data={getStatusWiseData()}
             type="statusWise"
-            className="bg-white border border-gray-200 rounded-lg shadow-sm"
+            className=""
             dateRange={commonDateRange}
           />
         );
@@ -306,23 +306,27 @@ export const VisitorAnalyticsContent = () => {
       <div className="flex justify-end items-center gap-2">
         <Button
           onClick={() => setIsFilterOpen(true)}
-          variant="outline"
-          className="flex items-center gap-2 bg-white border-gray-300 hover:bg-gray-50"
+          variant="ghost"
+          className="flex h-10 items-center gap-2 rounded-xl border border-[rgba(26,26,24,0.09)] bg-white px-4 text-[13px] font-medium text-[#1A1A18] hover:bg-[#F7F6F2]"
           disabled={isLoading}
         >
-          <Filter className="w-4 h-4" />
-          {isLoading && (
-            <span className="text-sm text-gray-500 animate-pulse">Loading...</span>
-          )}
+          <CalendarIcon className="w-4 h-4 text-[rgba(26,26,24,0.68)]" />
+          <span className="text-[13px] font-medium text-[#1A1A18]">
+            {dateRange.startDate && dateRange.endDate ? `${dateRange.startDate} - ${dateRange.endDate}` : 'Select date range'}
+          </span>
         </Button>
         <VisitorSelector onSelectionChange={handleVisitorSelectionChange} />
       </div>
 
 
       {/* Main Analytics Layout with Drag and Drop */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-6 min-h-[calc(100vh-200px)]">
+      <div
+        className={`grid grid-cols-1 gap-4 sm:gap-6 min-h-[calc(100vh-200px)] ${
+          visibleSections.includes('recentVisitors') ? 'xl:grid-cols-[minmax(0,1fr)_auto]' : ''
+        }`}
+      >
         {/* Left Section - Sortable Charts */}
-        <div className={`${visibleSections.includes('recentVisitors') ? 'xl:col-span-8' : 'xl:col-span-12'}`}>
+        <div className="min-w-0">
           <DndContext
             sensors={sensors}
             collisionDetection={closestCenter}
@@ -354,7 +358,7 @@ export const VisitorAnalyticsContent = () => {
 
         {/* Right Sidebar - Recent Visitors - Only show if selected */}
         {visibleSections.includes('recentVisitors') && (
-          <div className="xl:col-span-4 order-first xl:order-last">
+          <div className="order-first xl:order-last xl:justify-self-end">
             <RecentVisitorsSidebar />
           </div>
         )}

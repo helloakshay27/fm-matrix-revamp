@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { AnalyticsCard } from "@/components/analytics-ui";
 
 type DateRange = { startDate: Date; endDate: Date };
 
@@ -8,9 +9,9 @@ interface MeetingRoomUtilizationCardProps {
 }
 
 const getCellColor = (range: string): string => {
-  if (range === "Less 30%" || range === "30%-39%") return "#E3909026";
-  if (range === "40%-50%" || range === "50%-60%" || range === "60%-69%") return "#EFEFFB";
-  return "#F6F4EE";
+  if (range === "Less 30%" || range === "30%-39%") return "rgba(90,75,224,.16)";
+  if (range === "40%-50%" || range === "50%-60%" || range === "60%-69%") return "rgba(90,75,224,.08)";
+  return "#F5F4F0";
 };
 
 const parseRange = (label: string) => {
@@ -65,95 +66,75 @@ export const MeetingRoomUtilizationCard: React.FC<
     return matched.join(", ");
   };
 
-  return (
-    <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-      <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-        <h3
-          className="text-base font-semibold text-gray-900"
-          style={{ fontFamily: "Work Sans, sans-serif" }}
-        >
-          Center Wise - Meeting Room Utilization
-        </h3>
-        <div className="hidden sm:flex items-center gap-4 text-xs text-gray-500">
-          <div className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-sm border border-gray-200" style={{ backgroundColor: '#E3909026' }} />
-            0–39%
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-sm border border-gray-200" style={{ backgroundColor: '#EFEFFB' }} />
-            40–69%
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-sm border border-gray-200" style={{ backgroundColor: '#F6F4EE' }} />
-            70–100%
-          </div>
+  const legend = (
+    <div className="hidden sm:flex items-center gap-4 mr-2" style={{ fontSize: 11, color: "rgba(26,26,24,.68)" }}>
+      {[["0–39%", "rgba(90,75,224,.16)"], ["40–69%", "rgba(90,75,224,.08)"], ["70–100%", "#F5F4F0"]].map(([l, c]) => (
+        <div key={l} className="flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 rounded-[3px]" style={{ backgroundColor: c, border: "1px solid rgba(26,26,24,.09)" }} />
+          {l}
         </div>
-      </div>
-      <div className="p-5">
-        {centerList.length === 0 || rangeList.length === 0 ? (
-          <div className="text-sm text-gray-600">
-            No utilization data available.
-          </div>
-        ) : (
-          <div className="border border-gray-300">
+      ))}
+    </div>
+  );
+
+  const line = "1px solid rgba(26,26,24,.09)";
+
+  return (
+    <AnalyticsCard
+      title="Center Wise - Meeting Room Utilization"
+      subtitle={`${centerList.length} center${centerList.length === 1 ? "" : "s"} by utilization band`}
+      info="Meeting room-wise utilization along with corresponding utilization percentages, providing a center-wise comparison."
+      actions={legend}
+    >
+      {centerList.length === 0 || rangeList.length === 0 ? (
+        <div className="an-empty">No data available for the selected period</div>
+      ) : (
+        <div className="overflow-x-auto">
+          <div style={{ border: line, borderRadius: 12, overflow: "hidden", minWidth: 720 }}>
             {centerList.map((center: any, siteIndex: number) => (
-              <div
-                key={siteIndex}
-                className="grid grid-cols-9 border-b border-gray-300"
-              >
-                <div className="p-3 font-medium text-sm text-right border-b border-gray-300 bg-[#F6F4EE]">
+              <div key={siteIndex} className="grid grid-cols-9" style={{ borderTop: siteIndex ? line : undefined }}>
+                <div className="p-3 font-medium text-sm text-right" style={{ background: "#F5F4F0" }}>
                   {center.center_name ||
                     center.site_name ||
                     center.name ||
                     `Center ${siteIndex + 1}`}
                 </div>
-                {rangeList
-                  .slice(0, 8)
-                  .map((range: string, rangeIndex: number) => {
-                    const roomName = getRoomsForRange(center, range);
-                    const cellColor = getCellColor(range);
-                    return (
-                      <div
-                        key={rangeIndex}
-                        className="border-l border-t border-gray-300 p-2 text-xs font-semibold text-center min-h-[80px] flex items-center justify-center"
-                        style={{ backgroundColor: cellColor }}
-                      >
-                        {roomName ? (
-                          <div className="leading-tight">
-                            {roomName.includes(",")
-                              ? roomName
-                                  .split(",")
-                                  .map((name: string, i: number) => (
-                                    <div key={i}>{name.trim()}</div>
-                                  ))
-                              : roomName}
-                          </div>
-                        ) : null}
-                      </div>
-                    );
-                  })}
+                {rangeList.slice(0, 8).map((range: string, rangeIndex: number) => {
+                  const roomName = getRoomsForRange(center, range);
+                  return (
+                    <div
+                      key={rangeIndex}
+                      className="p-2 text-xs font-semibold text-center min-h-[80px] flex items-center justify-center"
+                      style={{ backgroundColor: getCellColor(range), borderLeft: line }}
+                    >
+                      {roomName ? (
+                        <div className="leading-tight">
+                          {roomName.includes(",")
+                            ? roomName.split(",").map((name: string, i: number) => <div key={i}>{name.trim()}</div>)
+                            : roomName}
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
               </div>
             ))}
-            <div className="grid grid-cols-9">
-              <div className="p-3 font-semibold text-center"></div>
+            <div className="grid grid-cols-9" style={{ borderTop: line }}>
+              <div className="p-3" />
               {rangeList.slice(0, 8).map((range, index) => (
                 <div
                   key={index}
-                  className="border-t border-l border-gray-300 p-2 text-xs font-semibold text-center min-h-[40px] flex items-center justify-center"
+                  className="p-2 text-xs font-semibold text-center min-h-[40px] flex items-center justify-center"
+                  style={{ borderLeft: line, color: "rgba(26,26,24,.68)" }}
                 >
                   {range}
                 </div>
               ))}
             </div>
           </div>
-        )}
-      </div>
-      <div className="px-4 py-3 text-xs text-gray-600 border-t">
-        Note: This table presents meeting room-wise utilization along with
-        corresponding utilization percentages, providing a center-wise
-        comparison.
-      </div>
-    </div>
+        </div>
+      )}
+    </AnalyticsCard>
   );
 };
 

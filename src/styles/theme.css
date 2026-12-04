@@ -102,7 +102,7 @@
 
   /* Ticket analytics chart colors and fixed series order */
   --ticket-analytics-purple: #8e7be0;
-  --ticket-analytics-blue: #6b9bcc;
+  --ticket-analytics-blue: #2f6fe0;
   --ticket-analytics-growth: #108c72;
   --ticket-analytics-olive: #798c5e;
   --ticket-analytics-sage-mint: #9ec8ba;
@@ -3540,7 +3540,7 @@ circle[fill="#e5e9e9"] {
 
 :root {
   /* 6 Unified Chart Colors — updated per design guide April 2026 */
-  --analytics-color-1: #6b9bcc; /* Info Blue          */
+  --analytics-color-1: #2f6fe0; /* Info Blue (matches Ticket analytics bars) */
   --analytics-color-2: #9ec8ba; /* Teal (Current Period) */
   --analytics-color-3: #f4c37e; /* Amber/Yellow       */
   --analytics-color-4: #e9704d; /* Orange-Red         */
@@ -3548,7 +3548,7 @@ circle[fill="#e5e9e9"] {
   --analytics-color-6: #e39090; /* Cool Grey          */
 
   /* Light variants for backgrounds */
-  --analytics-color-1-light: rgba(107, 155, 204, 0.15);
+  --analytics-color-1-light: rgba(47, 111, 224, 0.15);
   --analytics-color-2-light: rgba(211, 209, 198, 0.25);
   --analytics-color-3-light: rgba(244, 195, 126, 0.15);
   --analytics-color-4-light: rgba(233, 112, 77, 0.12);

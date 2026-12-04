@@ -12,7 +12,7 @@ import {
   type TooltipProps,
   type LegendProps,
 } from "recharts";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { BarChart3, Info } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -65,6 +65,22 @@ function BarTooltip({ active, payload, label, unit }: TooltipProps<number, strin
   );
 }
 
+const MAX_LABEL_CHARS = 24;
+
+/** Single-line category label: long names are cut with "…" (full name stays in the hover tooltip). */
+function TruncatedTick({ x = 0, y = 0, payload }: { x?: number; y?: number; payload?: { value: string } }) {
+  const full = String(payload?.value ?? "");
+  const text = full.length > MAX_LABEL_CHARS ? `${full.slice(0, MAX_LABEL_CHARS - 1).trimEnd()}…` : full;
+  return (
+    <text x={x - 4} y={y} dy={4} textAnchor="end" fontSize={11} fill="var(--color-text-light)">
+      <title>{full}</title>
+      {text}
+    </text>
+  );
+}
+
+const ROW_HEIGHT = 32;
+
 function BarLegend({ payload }: LegendProps) {
   if (!payload?.length) return null;
   return (
@@ -97,6 +113,8 @@ export interface BarChartCardProps {
   orientation?: "vertical" | "horizontal";
   /** Render every category label instead of allowing Recharts to hide overlapping ticks. */
   showAllCategoryLabels?: boolean;
+  /** Horizontal charts only: rows shown before "Show all". Default 10. Stacked charts roll the rest into one "Others" row. */
+  maxItems?: number;
   /** Stack all series into one bar per category instead of grouping them side by side. */
   stacked?: boolean;
   /** Accepted for callers. Single-series vertical bars take VEDA_BAR_PALETTE by category index; horizontal ones are VEDA_BAR_COLOR. */
@@ -132,6 +150,7 @@ export function BarChartCard({
   orientation = "vertical",
   showAllCategoryLabels = false,
   stacked = false,
+  maxItems = 10,
   valueDomain,
   valueTicks,
   labelFormatter,
@@ -139,8 +158,27 @@ export function BarChartCard({
   className,
 }: BarChartCardProps) {
   const showLegend = series.length > 1;
-  const showDirectLabels = data.length <= 6 && !stacked;
   const isHorizontal = orientation === "horizontal";
+  const [expanded, setExpanded] = useState(false);
+  const canCollapse = isHorizontal && data.length > maxItems + 1;
+  let shownData = data;
+  if (canCollapse && !expanded) {
+    const top = data.slice(0, maxItems);
+    const rest = data.slice(maxItems);
+    if (stacked) {
+      const others: Record<string, string | number> = { [categoryKey]: `Others (${rest.length} more)` };
+      series.forEach((sr) => {
+        others[sr.dataKey] = rest.reduce((sum, row) => sum + Number(row[sr.dataKey] ?? 0), 0);
+      });
+      shownData = [...top, others];
+    } else {
+      shownData = top;
+    }
+  }
+  const showDirectLabels = data.length <= 6 && !stacked;
+  // Horizontal charts get a fixed, readable row height instead of squeezing every row into the card.
+  const chartHeight = isHorizontal && data.length > 6 ? Math.max(180, shownData.length * ROW_HEIGHT + 30) : height;
+  const lastSeriesKey = series[series.length - 1]?.dataKey;
   const isSingleSeries = series.length === 1 && !stacked;
   const resolvedSeriesColors = SERIES_COLORS;
 
@@ -163,11 +201,11 @@ export function BarChartCard({
       dataKey={isHorizontal ? categoryKey : undefined}
       axisLine={false}
       tickLine={false}
-      width={isHorizontal ? 140 : 32}
+      width={isHorizontal ? 170 : 32}
       domain={isHorizontal ? undefined : valueDomain}
       ticks={isHorizontal ? undefined : valueTicks}
-      tick={{ fontSize: 11, fill: "var(--color-text-light)" }}
-      interval={isHorizontal && showAllCategoryLabels ? 0 : undefined}
+      interval={isHorizontal && (showAllCategoryLabels || canCollapse) ? 0 : undefined}
+      tick={isHorizontal ? <TruncatedTick /> : { fontSize: 11, fill: "var(--color-text-light)" }}
       tickFormatter={isHorizontal ? undefined : (value: number) => `${value}${unit ?? ""}`}
     />
   );
@@ -206,9 +244,9 @@ export function BarChartCard({
             <span className="text-brand-body-5">No data available</span>
           </div>
         ) : (
-          <ResponsiveContainer width="100%" height={height}>
+          <ResponsiveContainer width="100%" height={chartHeight}>
             <BarChart
-              data={data}
+              data={shownData}
               layout={isHorizontal ? "vertical" : "horizontal"}
               margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
               barGap={4}
@@ -240,6 +278,23 @@ export function BarChartCard({
                         fill={isHorizontal ? VEDA_BAR_COLOR : getVedaBarColor(index)}
                       />
                     ))}
+                  {isHorizontal && stacked && s.dataKey === lastSeriesKey && (
+                    <LabelList
+                      dataKey={s.dataKey}
+                      position="right"
+                      content={(props: { x?: number; y?: number; width?: number; height?: number; index?: number }) => {
+                        const { x = 0, y = 0, width = 0, height: barHeight = 0, index = 0 } = props;
+                        const row = shownData[index];
+                        if (!row) return null;
+                        const total = series.reduce((sum, sr) => sum + Number(row[sr.dataKey] ?? 0), 0);
+                        return (
+                          <text x={x + width + 6} y={y + barHeight / 2 + 4} fontSize={11} fontWeight={600} fill="var(--color-text)">
+                            {total.toLocaleString()}
+                          </text>
+                        );
+                      }}
+                    />
+                  )}
                   {showDirectLabels && labelFormatter && (
                     <LabelList
                       dataKey={s.dataKey}
@@ -268,6 +323,16 @@ export function BarChartCard({
               ))}
             </BarChart>
           </ResponsiveContainer>
+        )}
+
+        {canCollapse && (
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            className="no-drag mt-2 w-full rounded-md border border-brand-border bg-white py-1.5 text-brand-body-5 font-medium text-brand-text hover:bg-brand-light"
+          >
+            {expanded ? `Show top ${maxItems} only` : `Show all ${data.length} (hover bars for details)`}
+          </button>
         )}
 
         {insight && insightVariant === "plain" && (

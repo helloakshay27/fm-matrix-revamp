@@ -1,11 +1,7 @@
-import React, { useState } from 'react';
-import { ChevronDown, Check } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const attendanceOptions = [
   { id: 'status', label: 'Attendance Status', checked: true, chartSection: 'statusChart' },
@@ -25,59 +21,86 @@ interface AttendanceSelectorProps {
 export function AttendanceSelector({ onSelectionChange }: AttendanceSelectorProps) {
   const [options, setOptions] = useState(attendanceOptions);
   const [isOpen, setIsOpen] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) setIsOpen(false);
+    };
+    if (isOpen) document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isOpen]);
 
   const toggleOption = (id: string) => {
     setOptions(prev => {
-      const newOptions = prev.map(option => 
+      const newOptions = prev.map(option =>
         option.id === id ? { ...option, checked: !option.checked } : option
       );
-      
+
       // Get visible chart sections
       const visibleSections = newOptions
         .filter(opt => opt.checked)
         .map(opt => opt.chartSection);
-      
+
       // Notify parent component
       onSelectionChange?.(visibleSections);
-      
+
       return newOptions;
     });
   };
 
   const selectedCount = options.filter(opt => opt.checked).length;
+  const label =
+    selectedCount === 0
+      ? 'Select Charts'
+      : selectedCount === options.length
+        ? 'All Charts Selected'
+        : `${selectedCount} Charts Selected`;
 
   return (
-    <Popover open={isOpen} onOpenChange={setIsOpen}>
-      <PopoverTrigger asChild>
-        <Button 
-          variant="outline" 
-          className="bg-white border-gray-200 text-gray-700 hover:bg-gray-50"
+    <div ref={wrapperRef} className="relative w-full sm:w-auto">
+      <Button
+        variant="outline"
+        onClick={() => setIsOpen(prev => !prev)}
+        className="flex h-10 items-center gap-2 min-w-[220px] justify-between rounded-xl border border-[rgba(26,26,24,0.09)] bg-white px-4 text-[13px] font-medium text-[#1A1A18] hover:bg-[#F7F6F2] [&_svg]:text-[rgba(26,26,24,0.68)]"
+      >
+        <div className="flex items-center gap-2">
+          <SlidersHorizontal className="h-4 w-4" />
+          <span>{label}</span>
+        </div>
+        <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+      </Button>
+
+      {isOpen && (
+        <div
+          className="absolute right-0 mt-1.5 w-72 rounded-xl border border-[rgba(26,26,24,0.08)] bg-white shadow-[0_8px_28px_rgba(26,26,24,0.12)]"
+          style={{ zIndex: 10 }}
         >
-          Attendance Selector ({selectedCount})
-          <ChevronDown className="ml-2 h-4 w-4" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-64 p-0" align="end">
-        <div className="bg-white border border-gray-200">
-          <div className="p-3 border-b border-gray-200">
-            <h3 className="font-medium text-gray-700">Select Attendance Charts</h3>
-          </div>
-          <div className="max-h-64 overflow-y-auto">
-            {options.map((option) => (
-              <div 
-                key={option.id}
-                className="flex items-center p-3 hover:bg-gray-50 cursor-pointer"
-                onClick={() => toggleOption(option.id)}
-              >
-                <div className="flex items-center justify-center w-4 h-4 mr-3 border border-gray-300 bg-white">
-                  {option.checked && <Check className="h-3 w-3 text-gray-700" />}
+          <div className="p-4 space-y-3">
+            <h3 className="text-[10.5px] font-bold uppercase tracking-[0.09em] text-[rgba(26,26,24,0.48)]">
+              Select Attendance Charts
+            </h3>
+            <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
+              {options.map((option) => (
+                <div key={option.id} className="flex items-center space-x-2">
+                  <Checkbox
+                    id={`attendance-opt-${option.id}`}
+                    checked={option.checked}
+                    onCheckedChange={() => toggleOption(option.id)}
+                    className="data-[state=checked]:bg-[#1A1A18] data-[state=checked]:border-[#1A1A18]"
+                  />
+                  <label
+                    htmlFor={`attendance-opt-${option.id}`}
+                    className="cursor-pointer text-[12.5px] font-medium text-[#1A1A18]"
+                  >
+                    {option.label}
+                  </label>
                 </div>
-                <span className="text-sm text-gray-700">{option.label}</span>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
-      </PopoverContent>
-    </Popover>
+      )}
+    </div>
   );
 }

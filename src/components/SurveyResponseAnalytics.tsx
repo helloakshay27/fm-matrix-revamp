@@ -1,9 +1,8 @@
 // ...existing code...
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Filter, Download } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { Filter, CheckCircle2, XCircle, ClipboardList, Link2 } from 'lucide-react';
+import { AnalyticsCard, AnalyticsBarList, AnalyticsKpiCard, AnalyticsKpiGrid } from '@/components/analytics-ui';
 import { SurveyAnalyticsSelector } from '@/components/SurveyAnalyticsSelector';
 import { SurveyStatisticsSelector } from '@/components/SurveyStatisticsSelector';
 import { SurveyAnalyticsFilterDialog } from '@/components/SurveyAnalyticsFilterDialog';
@@ -607,17 +606,17 @@ export const SurveyResponseAnalytics: React.FC<SurveyAnalyticsProps> = ({
             {
                 name: 'Active',
                 value: surveyStatus?.info?.total_active_surveys || surveyStatistics.active_surveys || 0,
-                color: '#c6b692',
+                color: '#12A150',
             },
             {
                 name: 'Expired',
                 value: surveyStatus?.info?.total_expired_surveys || surveyStatistics.expired_surveys || 0,
-                color: '#d8dcdd',
+                color: 'rgba(26,26,24,.28)',
             },
             {
                 name: 'Pending',
                 value: surveyStatus?.info?.total_pending_surveys || surveyStatistics.pending_surveys || 0,
-                color: '#C72030',
+                color: '#F2A312',
             },
         ];
 
@@ -627,12 +626,12 @@ export const SurveyResponseAnalytics: React.FC<SurveyAnalyticsProps> = ({
                 {
                     name: 'Feedback Surveys',
                     value: surveyDistributions.info.total_feedback_surveys || 0,
-                    color: '#d8dcdd',
+                    color: '#2F6FE0',
                 },
                 {
                     name: 'Assessment Surveys',
                     value: surveyDistributions.info.total_assessment_surveys || 0,
-                    color: '#c6b692',
+                    color: '#5A4BE0',
                 },
             ]
             : [
@@ -785,13 +784,13 @@ export const SurveyResponseAnalytics: React.FC<SurveyAnalyticsProps> = ({
         const trendingSurveyCard = (
             <SortableChartItem key="trendingSurvey" id="trendingSurvey">
                 {trendingSurveyLoading ? (
-                    <div className="bg-white rounded-lg border border-blue-200 shadow-sm h-full flex flex-col mb-6 justify-center items-center min-h-[300px]">
-                        <div className="text-center text-gray-500">Loading trending survey data...</div>
-                    </div>
+                    <AnalyticsCard title="Trending Survey" className="mb-6">
+                        <div className="an-empty">Loading trending survey data...</div>
+                    </AnalyticsCard>
                 ) : trendingSurveyError ? (
-                    <div className="bg-white rounded-lg border border-blue-200 shadow-sm h-full flex flex-col mb-6 justify-center items-center min-h-[300px]">
-                        <div className="text-center text-red-500">{trendingSurveyError}</div>
-                    </div>
+                    <AnalyticsCard title="Trending Survey" className="mb-6">
+                        <div className="an-empty" style={{ color: '#A32126' }}>{trendingSurveyError}</div>
+                    </AnalyticsCard>
                 ) : (
                     <TrendingSurveyAnalysisCard 
                         trendingSurvey={trendingSurvey}
@@ -804,38 +803,18 @@ export const SurveyResponseAnalytics: React.FC<SurveyAnalyticsProps> = ({
             // AMC Status Overview Card
             currentSelectedTypes.includes('amcStatus') && (
                 <SortableChartItem key="amcStatus" id="amcStatus">
-                    <div className="bg-white rounded-lg border border-gray-200 shadow-sm hover:shadow-lg transition-all duration-200 h-full flex flex-col mb-6">
-                        <div className="flex items-center justify-between mb-4 sm:mb-6 p-3 sm:p-6 pb-0">
-                            <h3 className="text-base sm:text-lg font-bold text-black-500">Survey Response Status Overview</h3>
-                        </div>
-                        
-                        <div className="flex-1 overflow-auto p-3 sm:p-6 pt-0">
-                            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-                                {/* ...existing code... */}
-                                <div className="text-center p-4 bg-green-50 rounded-lg border border-green-200">
-                                    <div className="text-2xl font-bold text-green-600">{statisticsLoading ? '...' : surveyStatistics.active_surveys}</div>
-                                    <div className="text-sm text-green-700 font-medium">Active</div>
-                                </div>
-                                <div className="text-center p-4 bg-gray-50 rounded-lg border border-gray-200">
-                                    <div className="text-2xl font-bold text-gray-600">{statisticsLoading ? '...' : surveyStatistics.expired_surveys}</div>
-                                    <div className="text-sm text-gray-700 font-medium">Inactive</div>
-                                </div>
-                                {/* ...existing code... */}
-                                {/* <div className="text-center p-4 bg-red-50 rounded-lg border border-red-200">
-                                    <div className="text-2xl font-bold text-red-600">{companyLevelLoading ? '...' : companyLevelValue}</div>
-                                    <div className="text-sm text-red-700 font-medium">Company Level</div>
-                                </div> */}
-                                <div className="text-center p-4 bg-purple-50 rounded-lg border border-purple-200">
-                                    <div className="text-2xl font-bold text-purple-600">{siteLevelLoading ? '...' : siteLevelValue}</div>
-                                    <div className="text-sm text-purple-700 font-medium">Total Survey</div>
-                                </div>
-                                <div className="text-center p-4 bg-yellow-50 rounded-lg border border-yellow-200">
-                                    <div className="text-2xl font-bold text-yellow-600">{associationCountLoading ? '...' : associationCount}</div>
-                                    <div className="text-sm text-yellow-700 font-medium">Association Count</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <AnalyticsCard
+                        title="Survey Response Status Overview"
+                        subtitle={statisticsLoading ? undefined : `${surveyStatistics.active_surveys ?? 0} active, ${surveyStatistics.expired_surveys ?? 0} inactive surveys`}
+                        className="mb-6"
+                    >
+                        <AnalyticsKpiGrid columns={4}>
+                            <AnalyticsKpiCard label="Active" value={statisticsLoading ? '...' : surveyStatistics.active_surveys} icon={<CheckCircle2 className="w-[18px] h-[18px]" style={{ color: '#12A150' }} />} delay={0} />
+                            <AnalyticsKpiCard label="Inactive" value={statisticsLoading ? '...' : surveyStatistics.expired_surveys} icon={<XCircle className="w-[18px] h-[18px]" />} delay={1} />
+                            <AnalyticsKpiCard label="Total Survey" value={siteLevelLoading ? '...' : siteLevelValue} icon={<ClipboardList className="w-[18px] h-[18px]" />} delay={2} />
+                            <AnalyticsKpiCard label="Association Count" value={associationCountLoading ? '...' : associationCount} icon={<Link2 className="w-[18px] h-[18px]" />} delay={3} />
+                        </AnalyticsKpiGrid>
+                    </AnalyticsCard>
                 </SortableChartItem>
             ),
             // Only show statusDistribution card if there is chart data and we have critical questions
@@ -885,88 +864,27 @@ export const SurveyResponseAnalytics: React.FC<SurveyAnalyticsProps> = ({
             // ),
             // Top Survey Bar Chart
             <SortableChartItem key="topSurvey" id="topSurvey">
-                <Card className="shadow-sm hover:shadow-lg transition-all duration-200 bg-white border border-gray-200 rounded-lg">
-                    <CardHeader className="pb-4">
-                        <div className="flex items-center justify-between">
-                            <CardTitle className="text-base sm:text-lg font-bold text-[#C72030]">Top 3 Survey</CardTitle>
-                            <Download
-                                className="w-4 h-4 sm:w-4 sm:h-4 cursor-pointer text-[#C72030] hover:text-[#A01829] transition-colors"
-                                onClick={() => {}}
-                            />
-                        </div>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="w-full overflow-x-auto">
-                            {topSurveysLoading ? (
-                                <div className="flex items-center justify-center h-[300px]">
-                                    <div className="text-center py-8 text-gray-500">
-                                        Loading...
-                                    </div>
-                                </div>
-                            ) : (
-                                <ResponsiveContainer width="100%" height={300} className="min-w-[400px]">
-                                    {topSurveysError ? (
-                                        <div className="flex items-center justify-center h-full">
-                                            <div className="text-center py-8 text-gray-500">
-                                                {topSurveysError}
-                                            </div>
-                                        </div>
-                                    ) : topSurveys.length === 0 ? (
-                                        <div className="flex items-center justify-center h-full">
-                                            <div className="text-center py-8 text-gray-500">
-                                                No data available
-                                            </div>
-                                        </div>
-                                    ) : (
-                                        <BarChart
-                                            data={topSurveys.map((survey, idx) => ({
-                                                name: survey.name,
-                                                value: topSurveys.length - idx, // Higher rank = bigger bar
-                                            }))}
-                                            margin={{ top: 20, right: 30, left: 20, bottom: 5 }} // Reduced bottom margin
-                                        >
-                                            <CartesianGrid strokeDasharray="3 3" stroke="#e0e4e7" />
-                                            <XAxis
-                                                dataKey="name"
-                                                angle={-45}
-                                                textAnchor="end"
-                                                height={80}
-                                                tick={{
-                                                    fill: '#374151',
-                                                    fontSize: 10
-                                                }}
-                                                className="text-xs"
-                                            />
-                                            <YAxis tick={{
-                                                fill: '#374151',
-                                                fontSize: 10
-                                            }} />
-                                            <Tooltip
-                                                content={({ active, payload, label }) => {
-                                                    if (active && payload && payload.length) {
-                                                        return (
-                                                            <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
-                                                                <p className="font-semibold text-gray-800 ">{label}</p>
-                                                                <div className="space-y-1">
-                                                                    <div className="flex justify-between items-center">
-                                                                        <span className="text-[#C72030] font-medium">Rank:</span>
-                                                                        <span className="text-gray-700">{payload[0]?.value || 0}</span>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        );
-                                                    }
-                                                    return null;
-                                                }}
-                                            />
-                                            <Bar dataKey="value" fill="#C72030" name="Rank" maxBarSize={70} /> // Added maxBarSize
-                                        </BarChart>
-                                    )}
-                                </ResponsiveContainer>
-                            )}
-                        </div>
-                    </CardContent>
-                </Card>
+                <AnalyticsCard
+                    title="Top 3 Survey"
+                    subtitle={!topSurveysLoading && !topSurveysError && topSurveys.length ? `${topSurveys[0].name} ranks first` : undefined}
+                    onDownload={() => {}}
+                >
+                    {topSurveysLoading ? (
+                        <div className="an-empty">Loading...</div>
+                    ) : topSurveysError ? (
+                        <div className="an-empty">{topSurveysError}</div>
+                    ) : topSurveys.length === 0 ? (
+                        <div className="an-empty">No data available</div>
+                    ) : (
+                        <AnalyticsBarList
+                            data={topSurveys.map((survey, idx) => ({
+                                name: survey.name,
+                                value: topSurveys.length - idx, // Higher rank = bigger bar
+                            }))}
+                            unit="rank score"
+                        />
+                    )}
+                </AnalyticsCard>
             </SortableChartItem>,
             trendingSurveyCard,
             // Critical Survey Analysis Card
@@ -1004,10 +922,10 @@ export const SurveyResponseAnalytics: React.FC<SurveyAnalyticsProps> = ({
                         {showFilter && (
                             <Button
                                 onClick={() => setIsAnalyticsFilterOpen(true)}
-                                variant="outline"
-                                className="flex items-center gap-2"
+                                variant="ghost"
+                                className="flex h-10 items-center gap-2 rounded-xl border border-[rgba(26,26,24,0.09)] bg-white px-4 text-[13px] font-medium text-[#1A1A18] hover:bg-[#F7F6F2]"
                             >
-                                <Filter className="w-4 h-4" />
+                                <Filter className="w-4 h-4 text-[rgba(26,26,24,0.68)]" />
                             </Button>
                         )}
 

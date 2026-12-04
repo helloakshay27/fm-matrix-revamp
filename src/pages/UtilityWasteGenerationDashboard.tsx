@@ -29,6 +29,7 @@ import { TicketAnalyticsFilterDialog } from "@/components/TicketAnalyticsFilterD
 
 import { AssetAnalyticsFilterDialog } from '@/components/AssetAnalyticsFilterDialog';
 
+import { WrappedAxisTick } from '@/components/analytics-ui';
 // ─── helpers ────────────────────────────────────────────────────────────────
 const toApiDate = (ddmmyyyy: string) => {
   // "DD/MM/YYYY" → "YYYY-MM-DD"
@@ -105,14 +106,14 @@ const WasteCategoryChart: React.FC<WasteChartProps> = ({ data, isLoading, onDown
           <ResponsiveContainer width="100%" height={340}>
             <BarChart data={data} margin={{ top: 4, right: 16, left: 0, bottom: 70 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
-              <XAxis
+              <XAxis tick={<WrappedAxisTick />} interval={0} height={60}
                 dataKey="site"
-                tick={{ fontSize: 11, fill: '#6B7280' }}
+               
                 axisLine={{ stroke: '#D1D5DB' }}
                 tickLine={false}
-                angle={-35}
-                textAnchor="end"
-                interval={0}
+               
+               
+               
               />
               <YAxis
                 tick={{ fontSize: 11, fill: '#6B7280' }}
@@ -592,7 +593,7 @@ useEffect(() => {
             </div>
 
             {/* KPI Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
               {[
                 { label: 'Total Waste Generated', value: kpiData?.total_waste ?? null, icon: <Trash2 className="w-6 h-6 text-[#C72030]" /> },
                 { label: 'Total Recycled',         value: kpiData?.total_recycled ?? null, icon: <RefreshCw className="w-6 h-6 text-[#C72030]" /> },
@@ -619,7 +620,7 @@ useEffect(() => {
 
             {/* Per-category KPI cards (moved here from the "More KPIs" toggle on the Waste List tab) */}
             {extraKpiCards.length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 mb-6">
                 {extraKpiCards.map((card, index) => (
                   <div
                     key={`${card.label}-${index}`}

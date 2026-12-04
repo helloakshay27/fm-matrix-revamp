@@ -442,8 +442,11 @@ export function OverviewPanel({ activeSection, visibleKeys, onNavigate }: Overvi
     ),
   );
 
+  const show = (id: string) => !activeSection || !!visibleKeys || activeSection === id;
+
   return (
     <div className="space-y-6">
+      {show("Overview") && (
       <ModuleSection
         id="Overview"
         storageKey="overviewHeroGrid"
@@ -453,6 +456,8 @@ export function OverviewPanel({ activeSection, visibleKeys, onNavigate }: Overvi
         visibleKeys={visibleKeys}
         registerRef={registerRef}
       />
+      )}
+      {show("Modules") && (
       <div ref={registerRef("Modules")} className="scroll-mt-24">
         <div className="mb-3 text-[10.5px] font-bold uppercase tracking-[0.09em] text-[rgba(26,26,24,0.48)]">
           Module snapshot — click a pill to deep-link · click a card to open the tab
@@ -476,6 +481,8 @@ export function OverviewPanel({ activeSection, visibleKeys, onNavigate }: Overvi
           registerRef={() => () => undefined}
         />
       </div>
+      )}
+      {show("Health") && (
       <div>
         <div className="mb-3 text-[10.5px] font-bold uppercase tracking-[0.09em] text-[rgba(26,26,24,0.48)]">
           Site health breakdown
@@ -490,6 +497,7 @@ export function OverviewPanel({ activeSection, visibleKeys, onNavigate }: Overvi
           registerRef={registerRef}
         />
       </div>
+      )}
     </div>
   );
 }

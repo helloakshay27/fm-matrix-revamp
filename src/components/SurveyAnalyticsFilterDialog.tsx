@@ -1,18 +1,5 @@
 import React, { useState } from 'react';
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogFooter,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Calendar } from '@/components/ui/calendar';
-import { Label } from '@/components/ui/label';
-import { CalendarIcon } from 'lucide-react';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { AnalyticsDateFilterDialog } from '@/components/analytics-ui';
 
 interface SurveyAnalyticsFilterDialogProps {
     isOpen: boolean;
@@ -27,6 +14,16 @@ export const SurveyAnalyticsFilterDialog: React.FC<SurveyAnalyticsFilterDialogPr
 }) => {
     const [startDate, setStartDate] = useState<Date>();
     const [endDate, setEndDate] = useState<Date>();
+
+    // The shared dialog uses YYYY-MM-DD strings; local state stays Date.
+    const toInputDate = (d?: Date) =>
+        d
+            ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+            : '';
+    const fromInputDate = (v: string) => {
+        const [y, m, d] = v.split('-').map(Number);
+        return y && m && d ? new Date(y, m - 1, d) : undefined;
+    };
 
     const handleApply = () => {
         if (startDate && endDate) {
@@ -53,85 +50,15 @@ export const SurveyAnalyticsFilterDialog: React.FC<SurveyAnalyticsFilterDialogPr
     };
 
     return (
-        <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="sm:max-w-[500px]">
-                <DialogHeader>
-                    <DialogTitle>Filter Survey Analytics</DialogTitle>
-                </DialogHeader>
-
-                <div className="grid gap-6 py-4">
-                    <div className="grid gap-2">
-                        <Label htmlFor="start-date">Start Date</Label>
-                        <Popover>
-                            <PopoverTrigger asChild>
-                                <Button
-                                    variant="outline"
-                                    className={cn(
-                                        "w-full justify-start text-left font-normal",
-                                        !startDate && "text-muted-foreground"
-                                    )}
-                                >
-                                    <CalendarIcon className="mr-2 h-4 w-4" />
-                                    {startDate ? format(startDate, "PPP") : "Pick a date"}
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0">
-                                <Calendar
-                                    mode="single"
-                                    selected={startDate}
-                                    onSelect={setStartDate}
-                                    initialFocus
-                                />
-                            </PopoverContent>
-                        </Popover>
-                    </div>
-
-                    <div className="grid gap-2">
-                        <Label htmlFor="end-date">End Date</Label>
-                        <Popover>
-                            <PopoverTrigger asChild>
-                                <Button
-                                    variant="outline"
-                                    className={cn(
-                                        "w-full justify-start text-left font-normal",
-                                        !endDate && "text-muted-foreground"
-                                    )}
-                                >
-                                    <CalendarIcon className="mr-2 h-4 w-4" />
-                                    {endDate ? format(endDate, "PPP") : "Pick a date"}
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0">
-                                <Calendar
-                                    mode="single"
-                                    selected={endDate}
-                                    onSelect={setEndDate}
-                                    initialFocus
-                                    disabled={(date) =>
-                                        startDate ? date < startDate : false
-                                    }
-                                />
-                            </PopoverContent>
-                        </Popover>
-                    </div>
-                </div>
-
-                <DialogFooter className="flex gap-2">
-                    <Button variant="outline" onClick={handleReset}>
-                        Reset
-                    </Button>
-                    <Button onClick={onClose} variant="outline">
-                        Cancel
-                    </Button>
-                    <Button 
-                        onClick={handleApply}
-                        disabled={!startDate || !endDate}
-                        className="bg-[#C72030] hover:bg-[#A01B28]"
-                    >
-                        Apply Filters
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+        <AnalyticsDateFilterDialog
+            isOpen={isOpen}
+            onClose={onClose}
+            startDate={toInputDate(startDate)}
+            endDate={toInputDate(endDate)}
+            onStartDateChange={(v) => setStartDate(fromInputDate(v))}
+            onEndDateChange={(v) => setEndDate(fromInputDate(v))}
+            onApply={handleApply}
+            onReset={handleReset}
+        />
     );
 };

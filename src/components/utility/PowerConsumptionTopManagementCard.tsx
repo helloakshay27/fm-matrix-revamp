@@ -1,11 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { RefreshCw, Info, Download } from "lucide-react";
-import {
-  Tooltip as UITooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { RefreshCw, Download } from "lucide-react";
+import { AnalyticsCard, AnalyticsKpiCard, AnalyticsKpiGrid } from "@/components/analytics-ui";
 import { getFullUrl, getAuthenticatedFetchOptions } from "@/config/apiConfig";
 
 interface PowerConsumptionTopManagementCardProps {
@@ -22,8 +17,6 @@ interface TileConfig {
   label: string;
   unit: string;
   endpoint: string;
-  bg: string;
-  color: string;
   defaultInfo: string;
 }
 
@@ -33,8 +26,6 @@ const TILES: TileConfig[] = [
     label: "Total Consumption (Mains)",
     unit: "EBKWH",
     endpoint: "/utility_dashboard/card_ht_main_meter_total_consumption",
-    bg: "#EFEFFB",
-    color: "#6B5EA8",
     defaultInfo: "Total power consumption drawn from the HT main meter (mains).",
   },
   {
@@ -42,8 +33,6 @@ const TILES: TileConfig[] = [
     label: "Total Renewable",
     unit: "KWH",
     endpoint: "/utility_dashboard/card_transformer_total",
-    bg: "rgba(183,220,212,0.30)",
-    color: "#2E7D6B",
     defaultInfo: "Total renewable energy consumption.",
   },
   {
@@ -51,8 +40,6 @@ const TILES: TileConfig[] = [
     label: "DG Total",
     unit: "DGKWH",
     endpoint: "/utility_dashboard/card_dg_total",
-    bg: "rgba(227,144,144,0.15)",
-    color: "#D97655",
     defaultInfo: "Total power consumption from DG sets.",
   },
   {
@@ -60,8 +47,6 @@ const TILES: TileConfig[] = [
     label: "EV Consumption",
     unit: "KWH",
     endpoint: "/utility_dashboard/card_ev_consumption",
-    bg: "rgba(237,196,136,0.25)",
-    color: "#B8860B",
     defaultInfo: "Total EV charging power consumption.",
   },
 ];
@@ -157,80 +142,58 @@ const PowerConsumptionTopManagementCard: React.FC<PowerConsumptionTopManagementC
   }, [fetchData]);
 
   return (
-    <div className="bg-white border border-gray-200 rounded-md p-4">
-      <div className="mb-6 pb-3 border-b border-gray-200 -mx-4 px-4 pt-3">
-        <h3
-          style={{
-            fontFamily: 'Work Sans, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial',
-            fontWeight: 600,
-            fontSize: "16px",
-            lineHeight: "100%",
-            letterSpacing: "0%",
-          }}
+    <AnalyticsCard
+      title="Power Consumption Top Management"
+      info="Consumption totals for the selected sites and period."
+      actions={
+        <button
+          type="button"
+          className="an-gbtn"
+          title="Refresh"
+          aria-label="Refresh"
+          data-no-drag="true"
+          onClick={fetchData}
         >
-          Power Consumption Top Management
-        </h3>
-      </div>
-
-      {error && (
-        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-          {error}
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {TILES.map((tile) => {
-          const raw = rawByKey[tile.key];
-          const value = pickNumber(raw);
-          const info = pickInfo(raw) ?? tile.defaultInfo;
-          return (
-            <div
-              key={tile.key}
-              className="rounded-2xl p-6 text-center overflow-hidden"
-              style={{ backgroundColor: tile.bg }}
-            >
-              {loading ? (
-                <div
-                  className="h-9 rounded animate-pulse mx-auto w-2/3"
-                  style={{ backgroundColor: `${tile.color}33` }}
-                />
-              ) : (
-                <div className="text-3xl font-extrabold" style={{ color: tile.color }}>
-                  {value.toLocaleString()} {tile.unit}
-                </div>
-              )}
-              <div className="text-sm text-gray-600 font-medium mt-2 mb-4 leading-tight break-words">
-                {tile.label}
-              </div>
-              <div className="flex items-center justify-end gap-3">
-                <RefreshCw
-                  className={`w-4 h-4 cursor-pointer transition-colors ${loading ? "animate-spin" : ""}`}
-                  style={{ color: tile.color }}
-                  onClick={fetchData}
-                />
-                <TooltipProvider>
-                  <UITooltip>
-                    <TooltipTrigger asChild>
-                      <div className="cursor-pointer opacity-70 hover:opacity-100 transition-opacity">
-                        <Info className="w-4 h-4" style={{ color: tile.color }} />
-                      </div>
-                    </TooltipTrigger>
-                    <TooltipContent className="bg-gray-900 text-white border-gray-700 max-w-xs">
-                      <p className="text-sm leading-snug">{info}</p>
-                    </TooltipContent>
-                  </UITooltip>
-                </TooltipProvider>
-                <Download
-                  className="tile-download w-4 h-4 cursor-pointer opacity-80 hover:opacity-100 transition-opacity"
-                  style={{ color: tile.color }}
-                  onClick={() => downloadTileCsv(tile.label, tile.unit, value)}
-                />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
+          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+        </button>
+      }
+      loading={loading}
+    >
+      {error ? <div className="an-empty">{error}</div> : null}
+      {!error ? (
+        <AnalyticsKpiGrid columns={2} flush>
+          {TILES.map((tile, idx) => {
+            const raw = rawByKey[tile.key];
+            const value = pickNumber(raw);
+            const info = pickInfo(raw) ?? tile.defaultInfo;
+            return (
+              <AnalyticsKpiCard
+                key={tile.key}
+                label={tile.label}
+                value={`${value.toLocaleString()} ${tile.unit}`}
+                delay={idx}
+                detail={
+                  <span className="flex items-center justify-between gap-2" title={info}>
+                    <span className="truncate">{info}</span>
+                    <button
+                      type="button"
+                      className="an-gbtn tile-download"
+                      style={{ width: 24, height: 24, flexShrink: 0 }}
+                      title="Download"
+                      aria-label="Download"
+                      data-no-drag="true"
+                      onClick={() => downloadTileCsv(tile.label, tile.unit, value)}
+                    >
+                      <Download size={14} />
+                    </button>
+                  </span>
+                }
+              />
+            );
+          })}
+        </AnalyticsKpiGrid>
+      ) : null}
+    </AnalyticsCard>
   );
 };
 

@@ -736,7 +736,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
               : isActionSidebarVisible
                 ? ""
                 : "pt-28"
-        } transition-all duration-300 max-w-full overflow-x-hidden`}
+        } transition-all duration-300 max-w-full overflow-x-cli`}
       >
         <Outlet />
       </main>

@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AnalyticsCard, WrappedAxisTick } from "@/components/analytics-ui";
 import {
   BarChart,
   Bar,
@@ -10,8 +10,8 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-const COLOR_LAST = "#DA7756";
-const COLOR_CURRENT = "#9EC8BA";
+const COLOR_LAST = "#5A4BE0";
+const COLOR_CURRENT = "#2F6FE0";
 
 interface ResolutionTATQuarterlyCardProps {
   data: any;
@@ -126,113 +126,51 @@ export const ResolutionTATQuarterlyCard: React.FC<
     return [];
   }, [data]);
 
+  const TICK = { fill: "rgba(26,26,24,.48)", fontSize: 11 };
+  const hasData = chartData.some((d: any) => d.last > 0 || d.current > 0);
+
   return (
-    <div
-      className={`bg-white rounded-xl shadow-sm h-full flex flex-col ${className || ""}`}
+    <AnalyticsCard
+      title="Resolution TAT Performance"
+      subtitle={`${chartData.length} site${chartData.length === 1 ? "" : "s"}, achieved % ${lastLabel} vs ${currentLabel}`}
+      info="The bar graph represents the resolution TAT achieved in the current and previous quarter."
+      className={`h-full ${className || ""}`}
     >
-      <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 flex-shrink-0">
-        <h3
-          className="text-base font-semibold text-gray-900"
-          style={{ fontFamily: "Work Sans, sans-serif" }}
-        >
-          Resolution TAT Performance
-        </h3>
-      </div>
-
-      <div className="flex-1 p-5 overflow-auto">
-        {!data || chartData.length === 0 ? (
-          <div className="h-full flex items-center justify-center text-gray-500">
-            No data available
+      {!data || !hasData ? (
+        <div className="an-empty">No data available for the selected period</div>
+      ) : (
+        <>
+          <div className="flex items-center justify-end gap-4 mb-3 flex-wrap">
+            <div className="flex items-center gap-2">
+              <div className="w-2.5 h-2.5 rounded-[3px]" style={{ backgroundColor: COLOR_LAST }} />
+              <span style={{ fontSize: 11, color: "rgba(26,26,24,.68)" }} title={lastLabel}>
+                {lastLabel.length > 50 ? "Previous Period" : lastLabel}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-2.5 h-2.5 rounded-[3px]" style={{ backgroundColor: COLOR_CURRENT }} />
+              <span style={{ fontSize: 11, color: "rgba(26,26,24,.68)" }} title={currentLabel}>
+                {currentLabel.length > 50 ? "Current Period" : currentLabel}
+              </span>
+            </div>
           </div>
-        ) : (
-          <>
-            {/* Legend */}
-            <div className="flex items-center justify-end gap-4 mb-4 text-sm flex-wrap">
-              <div className="flex items-center gap-2">
-                <div
-                  className="w-4 h-4 rounded"
-                  style={{ backgroundImage: `linear-gradient(${COLOR_LAST}, ${COLOR_LAST})` }}
-                />
-                <span className="text-xs" title={lastLabel}>
-                  {lastLabel.length > 50 ? "Previous Period" : lastLabel}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div
-                  className="w-4 h-4 rounded"
-                  style={{ backgroundColor: COLOR_CURRENT }}
-                />
-                <span className="text-xs" title={currentLabel}>
-                  {currentLabel.length > 50 ? "Current Period" : currentLabel}
-                </span>
-              </div>
-            </div>
-
-            {/* Chart */}
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart
-                data={chartData}
-                margin={{ top: 10, right: 10, left: 0, bottom: 60 }}
-                barSize={28}
-              >
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  stroke="#f0f0f0"
-                  vertical={false}
-                />
-                <XAxis
-                  dataKey="site"
-                  angle={-45}
-                  textAnchor="end"
-                  height={65}
-                  tick={{ fill: "#9CA3AF", fontSize: 10 }}
-                  axisLine={false}
-                  tickLine={false}
-                  interval={0}
-                />
-                <YAxis
-                  domain={[0, 100]}
-                  ticks={[0, 20, 40, 60, 80, 100]}
-                  tickFormatter={(tick) => `${tick}%`}
-                  tick={{ fill: "#9CA3AF", fontSize: 10 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  contentStyle={{
-                    borderRadius: 8,
-                    border: "1px solid #e5e7eb",
-                    fontSize: 12,
-                  }}
-                  formatter={(v: number, name: string) => [`${v}%`, name]}
-                />
-                <Bar
-                  dataKey="last"
-                  fill={COLOR_LAST}
-                  name={lastLabel}
-                  radius={[4, 4, 0, 0]}
-                />
-                <Bar
-                  dataKey="current"
-                  fill={COLOR_CURRENT}
-                  name={currentLabel}
-                  radius={[4, 4, 0, 0]}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-
-            {/* Note section */}
-            <div className="p-3 rounded-md">
-              <p className="text-xs text-gray-700">
-                <span className="font-semibold">Note:</span> The bar graph
-                represents the resolution TAT achieved in the current and
-                previous quarter.
-              </p>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 60 }} barSize={28}>
+              <CartesianGrid strokeDasharray="0" stroke="rgba(26,26,24,.08)" vertical={false} />
+              <XAxis tick={<WrappedAxisTick />} interval={0} height={60} dataKey="site" axisLine={false} tickLine={false} />
+              <YAxis domain={[0, 100]} ticks={[0, 20, 40, 60, 80, 100]} tickFormatter={(tick) => `${tick}%`} tick={TICK} axisLine={false} tickLine={false} />
+              <Tooltip
+                cursor={{ fill: "rgba(26,26,24,.04)" }}
+                contentStyle={{ borderRadius: 12, border: "1px solid rgba(26,26,24,.09)", fontSize: 12, boxShadow: "0 4px 16px rgba(26,26,24,.08)" }}
+                formatter={(v: number, name: string) => [`${v}%`, name]}
+              />
+              <Bar dataKey="last" fill={COLOR_LAST} name={lastLabel} radius={[6, 6, 0, 0]} />
+              <Bar dataKey="current" fill={COLOR_CURRENT} name={currentLabel} radius={[6, 6, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </>
+      )}
+    </AnalyticsCard>
   );
 };
 

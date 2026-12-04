@@ -126,7 +126,7 @@ export const AssetAnalyticsSelector: React.FC<AssetAnalyticsSelectorProps> = ({
       <Button
         variant="outline"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="flex items-center gap-2 min-w-[250px] justify-between px-4 py-2 bg-white hover:bg-gray-50 border border-gray-300 text-brand [&_svg]:text-brand"
+        className="flex h-10 items-center gap-2 min-w-[220px] justify-between rounded-xl border border-[rgba(26,26,24,0.09)] bg-white px-4 text-[13px] font-medium text-[#1A1A18] hover:bg-[#F7F6F2] [&_svg]:text-[rgba(26,26,24,0.68)]"
       >
         <div className="flex items-center gap-2">
           <Settings className="w-4 h-4" />
@@ -140,7 +140,7 @@ export const AssetAnalyticsSelector: React.FC<AssetAnalyticsSelectorProps> = ({
       {/* Dropdown Panel — rendered INSIDE the wrapper, NOT in body portal */}
       {isOpen && (
         <div
-          className="absolute right-0 mt-2 w-80 bg-white border border-gray-200 rounded-md shadow-lg"
+          className="absolute right-0 mt-1.5 w-72 rounded-xl border border-[rgba(26,26,24,0.08)] bg-white shadow-[0_8px_28px_rgba(26,26,24,0.12)]"
           // z-index intentionally below header/navbar (which should be z-50).
           // Change this value only if your header has a different z-index.
           style={{ zIndex: 10 }}
@@ -179,7 +179,7 @@ export const AssetAnalyticsSelector: React.FC<AssetAnalyticsSelectorProps> = ({
                     onCheckedChange={(checked) =>
                       handleSelectionChange(option.id, checked as boolean)
                     }
-                    className="mt-0.5 data-[state=checked]:bg-[#C72030] data-[state=checked]:border-[#C72030]"
+                    className="mt-0.5 data-[state=checked]:bg-[#1A1A18] data-[state=checked]:border-[#1A1A18]"
                   />
                   <div className="grid gap-1.5 leading-none">
                     <label

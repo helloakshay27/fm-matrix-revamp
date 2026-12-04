@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { AnalyticsCard } from '@/components/analytics-ui';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { Download, RefreshCw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -8,10 +8,10 @@ import { toast as sonnerToast } from 'sonner';
 
 // Color palette matching ResolutionTATCard
 const CHART_COLORS = {
-  lastYearOccupied: '#DAD6CA',    // Secondary color from ResolutionTATCard
-  lastYearVacant: '#E8E5DD',      // Secondary Light shade
-  thisYearOccupied: '#C4B99D',    // Primary color from ResolutionTATCard
-  thisYearVacant: '#DDD4C4',      // Primary Light shade
+  lastYearOccupied: '#C9C4F3',    // Secondary color from ResolutionTATCard
+  lastYearVacant: '#E4E2DC',      // Secondary Light shade
+  thisYearOccupied: '#5A4BE0',    // Primary color from ResolutionTATCard
+  thisYearVacant: '#12A150',      // Primary Light shade
 };
 
 interface OccupancyData {
@@ -340,7 +340,7 @@ export const ParkingOccupancyChart: React.FC<ParkingOccupancyChartProps> = ({
     const displayValue = item?.value ?? hovered?.value;
 
     return (
-      <div className="bg-white p-4 border border-gray-300 rounded-lg shadow-lg">
+      <div className="bg-white p-3 border border-[rgba(26,26,24,.09)] rounded-xl text-[12px]">
         <p className="font-bold text-gray-800 mb-2">{category || label}</p>
         <div className="text-sm flex justify-between gap-6">
           <span style={{ color: displayColor }}>{displayText}</span>
@@ -351,24 +351,24 @@ export const ParkingOccupancyChart: React.FC<ParkingOccupancyChartProps> = ({
   };
 
   return (
-    <Card className={`bg-white ${className}`}>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <CardTitle className="text-lg font-bold text-[#1A1A1A]">2W / 4W / EV Occupancy</CardTitle>
-            {loading && <div className="h-4 w-4 rounded-full border-2 border-gray-300 border-t-gray-600 animate-spin" />}
-          </div>
-          <div className="flex items-center gap-2">
-            <RefreshCw
-              className={`w-5 h-5 text-[#000000] hover:text-[#333333] cursor-pointer transition-colors ${loading ? 'animate-spin opacity-50' : ''}`}
-              onClick={handleRefresh}
-            />
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent>
+    <AnalyticsCard
+      title="2W / 4W / EV Occupancy"
+      subtitle={chartData.length ? `Occupied vs vacant slots across ${chartData.length} vehicle categories` : undefined}
+      loading={loading}
+      className={className}
+    >
+      <button
+        type="button"
+        className="an-gbtn"
+        style={{ position: 'absolute', top: 18, right: 20 }}
+        title="Refresh"
+        aria-label="Refresh"
+        onClick={handleRefresh}
+      >
+        <RefreshCw size={16} className={loading ? 'animate-spin opacity-50' : ''} />
+      </button>
         {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+          <div className="mb-4 p-3 rounded-xl bg-[#E5484D]/10 text-[#E5484D] text-[12.5px]">
             {error}
           </div>
         )}
@@ -378,20 +378,20 @@ export const ParkingOccupancyChart: React.FC<ParkingOccupancyChartProps> = ({
             <div className="flex gap-2 mb-4">
               <button
                   onClick={() => setOccupancyView('current')}
-                  className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                  className={`px-3.5 py-1.5 rounded-lg text-[12.5px] font-medium transition-colors ${
                     occupancyView === 'current'
-                      ? 'bg-[#f2eee9] text-[#bf213e]'
-                      : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+                      ? 'bg-[#F5F4F0] text-[#1A1A18] border border-[rgba(26,26,24,.09)]'
+                      : 'bg-white text-[rgba(26,26,24,.68)] border border-[rgba(26,26,24,.09)] hover:bg-[#F7F6F2]'
                   }`}
                 >
                   {seriesLabels.current}
                 </button>
                 <button
                   onClick={() => setOccupancyView('yoy')}
-                  className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                  className={`px-3.5 py-1.5 rounded-lg text-[12.5px] font-medium transition-colors ${
                     occupancyView === 'yoy'
-                      ? 'bg-[#f2eee9] text-[#bf213e]'
-                      : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+                      ? 'bg-[#F5F4F0] text-[#1A1A18] border border-[rgba(26,26,24,.09)]'
+                      : 'bg-white text-[rgba(26,26,24,.68)] border border-[rgba(26,26,24,.09)] hover:bg-[#F7F6F2]'
                   }`}
                 >
                   {seriesLabels.compare}
@@ -405,13 +405,13 @@ export const ParkingOccupancyChart: React.FC<ParkingOccupancyChartProps> = ({
                 margin={{ top: 20, right: 50, left: 20, bottom: 80 }}
                 barCategoryGap="20%"
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                <CartesianGrid vertical={false} stroke="rgba(26,26,24,.08)" />
                 <XAxis 
                   dataKey="category" 
-                  tick={{ fill: '#6b7280', fontSize: 14, fontWeight: 500 }}
+                  tick={{ fill: 'rgba(26,26,24,.48)', fontSize: 11 }} axisLine={false} tickLine={false}
                 />
                 <YAxis 
-                  tick={{ fill: '#6b7280', fontSize: 12 }}
+                  tick={{ fill: 'rgba(26,26,24,.48)', fontSize: 11 }} axisLine={false} tickLine={false}
                   domain={[0, yTicks[yTicks.length - 1]]}
                   ticks={yTicks}
                   interval={0}
@@ -419,7 +419,7 @@ export const ParkingOccupancyChart: React.FC<ParkingOccupancyChartProps> = ({
                 <Tooltip content={<CustomTooltip />} cursor={false} shared={false} />
                 <Legend 
                   wrapperStyle={{ paddingTop: '20px', paddingBottom: '10px' }}
-                  iconType="square"
+                  iconType="circle"
                   formatter={(value) => {
                     const labels: { [key: string]: string } = {
                       'lastYearOccupied': `${seriesLabels.compare} Occupied`,
@@ -427,7 +427,7 @@ export const ParkingOccupancyChart: React.FC<ParkingOccupancyChartProps> = ({
                       'thisYearOccupied': `${seriesLabels.current} Occupied`,
                       'thisYearVacant': `${seriesLabels.current} Vacant`
                     };
-                    return <span style={{ color: '#6b7280', fontSize: '14px' }}>{labels[value] || value}</span>;
+                    return <span style={{ color: 'rgba(26,26,24,.68)', fontSize: '12px' }}>{labels[value] || value}</span>;
                   }}
                 />
                 {occupancyView === 'current' ? (
@@ -478,11 +478,10 @@ export const ParkingOccupancyChart: React.FC<ParkingOccupancyChartProps> = ({
           </div>
           </>
         ) : (
-          <div className="flex items-center justify-center h-48">
-            <p className="text-gray-500">No occupancy data available</p>
+          <div className="an-empty">
+            <p>No occupancy data available</p>
           </div>
         )}
-      </CardContent>
-    </Card>
+    </AnalyticsCard>
   );
 };

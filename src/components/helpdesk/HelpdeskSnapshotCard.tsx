@@ -1,4 +1,6 @@
 import React from 'react';
+import { Ticket, CheckCircle2, Clock, Users, Wrench } from 'lucide-react';
+import { AnalyticsCard, AnalyticsKpiCard, AnalyticsKpiGrid } from '@/components/analytics-ui';
 
 interface Props { data: any }
 
@@ -37,99 +39,29 @@ export const HelpdeskSnapshotCard: React.FC<Props> = ({ data }) => {
     label: string;
     value: number | string;
     sub: string;
-    bg: string;
-    numColor: string;
+    icon: React.ReactNode;
   };
 
   const cards: CardItem[] = [
-    {
-      label: 'Total Tickets',
-      value: totalTickets,
-      sub: 'This week',
-      bg: '#EFEFFB',
-      numColor: '#1a1a1a',
-    },
-    {
-      label: 'Closed Tickets',
-      value: closedTickets,
-      sub: `${closedPct}% resolved`,
-      bg: 'rgba(183,220,212,0.30)',
-      numColor: '#2E7D6B',
-    },
-    {
-      label: 'Open Tickets',
-      value: openTickets,
-      sub: `${openPct}% pending`,
-      bg: 'rgba(227,144,144,0.15)',
-      numColor: '#D97655',
-    },
-    ...(typeof customerTickets !== 'undefined' ? [{
-      label: 'Customer Tickets',
-      value: customerTickets,
-      sub: 'From clients',
-      bg: 'rgba(133,189,246,0.20)',
-      numColor: '#85BDF6',
-    }] : []),
-    ...(typeof fmTickets !== 'undefined' ? [{
-      label: 'FM Tickets',
-      value: fmTickets,
-      sub: 'Facility mgmt.',
-      bg: '#EFEFFB',
-      numColor: '#6B5EA8',
-    }] : []),
+    { label: 'Total Tickets', value: totalTickets, sub: 'This week', icon: <Ticket size={18} /> },
+    { label: 'Closed Tickets', value: closedTickets, sub: `${closedPct}% resolved`, icon: <CheckCircle2 size={18} /> },
+    { label: 'Open Tickets', value: openTickets, sub: `${openPct}% pending`, icon: <Clock size={18} /> },
+    ...(typeof customerTickets !== 'undefined'
+      ? [{ label: 'Customer Tickets', value: customerTickets, sub: 'From clients', icon: <Users size={18} /> }]
+      : []),
+    ...(typeof fmTickets !== 'undefined'
+      ? [{ label: 'FM Tickets', value: fmTickets, sub: 'Facility mgmt.', icon: <Wrench size={18} /> }]
+      : []),
   ];
 
   return (
-    <div className="bg-white rounded-xl p-5">
-      <h3
-        className="mb-5 text-base font-semibold text-gray-900"
-        style={{ fontFamily: 'Work Sans, system-ui, sans-serif' }}
-      >
-        {title}
-      </h3>
-
-      <div
-        className="grid gap-4"
-        style={{ gridTemplateColumns: `repeat(${cards.length}, minmax(0, 1fr))` }}
-      >
-        {cards.map((card) => (
-          <div
-            key={card.label}
-            className="rounded-2xl px-4 py-5 flex flex-col items-center justify-center gap-1.5 text-center"
-            style={{ backgroundColor: card.bg }}
-          >
-            {/* Label on top */}
-            <span
-              className="text-sm font-medium text-gray-500"
-              style={{ fontFamily: 'Work Sans, sans-serif' }}
-            >
-              {card.label}
-            </span>
-
-            {/* Big number */}
-            <span
-              style={{
-                fontFamily: 'Work Sans, sans-serif',
-                fontWeight: 700,
-                fontSize: '2rem',
-                lineHeight: 1,
-                color: card.numColor,
-              }}
-            >
-              {card.value}
-            </span>
-
-            {/* Sub-text */}
-            <span
-              className="text-xs text-gray-500"
-              style={{ fontFamily: 'Work Sans, sans-serif' }}
-            >
-              {card.sub}
-            </span>
-          </div>
+    <AnalyticsCard title={title} subtitle={`${totalTickets.toLocaleString()} tickets, ${closedPct}% closed`}>
+      <AnalyticsKpiGrid columns={cards.length} flush>
+        {cards.map((card, i) => (
+          <AnalyticsKpiCard key={card.label} label={card.label} value={card.value} detail={card.sub} icon={card.icon} delay={i} />
         ))}
-      </div>
-    </div>
+      </AnalyticsKpiGrid>
+    </AnalyticsCard>
   );
 };
 

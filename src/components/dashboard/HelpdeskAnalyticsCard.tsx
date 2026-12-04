@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { Download } from "lucide-react";
+import { AnalyticsCard, WrappedAxisTick } from "@/components/analytics-ui";
 import {
   BarChart,
   Bar,
@@ -10,8 +10,9 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-const COLOR_LAST = '#DA7756';
-const COLOR_CURRENT = '#9EC8BA';
+const COLOR_LAST = '#5A4BE0';
+const COLOR_CURRENT = '#2F6FE0';
+const TICK = { fill: 'rgba(26,26,24,.48)', fontSize: 11 };
 
 interface HelpdeskAnalyticsCardProps {
   title: string;
@@ -118,10 +119,6 @@ export const HelpdeskAnalyticsCard: React.FC<HelpdeskAnalyticsCardProps> = ({
          ?? data?.resolution_performance_data
          ?? []);
 
-    console.log('🔍 HelpdeskAnalyticsCard - type:', type);
-    console.log('🔍 HelpdeskAnalyticsCard - performanceArray:', performanceArray);
-    console.log('🔍 HelpdeskAnalyticsCard - data keys:', data ? Object.keys(data) : 'null');
-
     // Handle new API structure with performance_data array
     if (Array.isArray(performanceArray) && performanceArray.length > 0) {
       return performanceArray
@@ -186,92 +183,54 @@ export const HelpdeskAnalyticsCard: React.FC<HelpdeskAnalyticsCardProps> = ({
   }, [type]);
 
   return (
-    <div className="h-full flex flex-col bg-white rounded-xl shadow-sm">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 flex-shrink-0">
-        <h3 className="text-base font-semibold text-gray-900" style={{ fontFamily: 'Work Sans, sans-serif' }}>
-          {chartTitle}
-        </h3>
-        {onDownload && (
-          <Download
-            data-no-drag="true"
-            className="w-4 h-4 cursor-pointer text-gray-400 hover:text-gray-600 transition-colors z-50"
-            onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDownload(); }}
-            onPointerDown={(e) => { e.stopPropagation(); }}
-            onMouseDown={(e) => { e.stopPropagation(); }}
-            style={{ pointerEvents: 'auto' }}
-          />
-        )}
-      </div>
-
-      <div className="flex-1 p-5 overflow-auto">
-        {!data || chartData.length === 0 ? (
-          <div className="h-full flex items-center justify-center text-analytics-muted">
-            No data available
+    <AnalyticsCard
+      title={chartTitle}
+      subtitle={chartData.length ? `${chartData.length} sites, ${currentLabel.length > 50 ? "current period" : currentLabel.toLowerCase()} vs ${lastLabel.length > 50 ? "previous period" : lastLabel.toLowerCase()}` : undefined}
+      onDownload={onDownload}
+      className="h-full"
+    >
+      {!data || chartData.length === 0 || !chartData.some((d) => d.last > 0 || d.current > 0) ? (
+        <div className="an-empty">No data available for the selected period</div>
+      ) : (
+        <>
+          <div className="flex items-center justify-end gap-4 mb-3 flex-wrap" style={{ fontSize: 12, color: 'rgba(26,26,24,.68)' }}>
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-sm" style={{ backgroundColor: COLOR_LAST }} />
+              <span title={lastLabel}>{lastLabel.length > 50 ? "Previous Period" : lastLabel}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-sm" style={{ backgroundColor: COLOR_CURRENT }} />
+              <span title={currentLabel}>{currentLabel.length > 50 ? "Current Period" : currentLabel}</span>
+            </div>
           </div>
-        ) : (
-          <>
-            {/* Legend */}
-            <div className="flex items-center justify-end gap-4 mb-4 text-sm flex-wrap">
-              <div className="flex items-center gap-2">
-                <div className="w-4 h-4 rounded" style={{ backgroundImage: `linear-gradient(${COLOR_LAST}, ${COLOR_LAST})` }} />
-                <span className="text-xs" title={lastLabel}>
-                  {lastLabel.length > 50 ? "Previous Period" : lastLabel}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-4 h-4 rounded" style={{ backgroundColor: COLOR_CURRENT }} />
-                <span className="text-xs" title={currentLabel}>
-                  {currentLabel.length > 50 ? "Current Period" : currentLabel}
-                </span>
-              </div>
-            </div>
 
-            {/* Chart */}
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart
-                data={chartData}
-                margin={{ top: 10, right: 10, left: 0, bottom: 60 }}
-                barSize={28}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
-                <XAxis
-                  dataKey="site"
-                  angle={-45}
-                  textAnchor="end"
-                  height={65}
-                  tick={{ fill: '#9CA3AF', fontSize: 10 }}
-                  axisLine={false}
-                  tickLine={false}
-                  interval={0}
-                />
-                <YAxis
-                  domain={[0, 100]}
-                  ticks={[0, 20, 40, 60, 80, 100]}
-                  tickFormatter={(tick) => `${tick}%`}
-                  tick={{ fill: '#9CA3AF', fontSize: 10 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  contentStyle={{ borderRadius: 8, border: '1px solid #e5e7eb', fontSize: 12 }}
-                  formatter={(v: number, name: string) => [`${v}%`, name]}
-                />
-                <Bar dataKey="last" fill={COLOR_LAST} name={lastLabel} radius={[4, 4, 0, 0]} />
-                <Bar dataKey="current" fill={COLOR_CURRENT} name={currentLabel} radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 60 }} barSize={28}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(26,26,24,.08)" vertical={false} />
+              <XAxis tick={<WrappedAxisTick />} interval={0} height={60} dataKey="site" axisLine={false} tickLine={false} />
+              <YAxis
+                domain={[0, 100]}
+                ticks={[0, 20, 40, 60, 80, 100]}
+                tickFormatter={(tick) => `${tick}%`}
+                tick={TICK}
+                axisLine={false}
+                tickLine={false}
+              />
+              <Tooltip
+                cursor={{ fill: 'rgba(26,26,24,.04)' }}
+                contentStyle={{ borderRadius: 10, border: '1px solid rgba(26,26,24,.09)', boxShadow: 'none', fontSize: 12 }}
+                formatter={(v: number, name: string) => [`${v}%`, name]}
+              />
+              <Bar dataKey="last" fill={COLOR_LAST} name={lastLabel} radius={[4, 4, 0, 0]} />
+              <Bar dataKey="current" fill={COLOR_CURRENT} name={currentLabel} radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
 
-            {/* Note section */}
-            <div className="p-3 rounded-md">
-              <p className="text-xs text-gray-700">
-                <span className="font-semibold">Note:</span> The bar graph represents the{" "}
-                {type === "response_tat_quarterly" ? "response" : "resolution"} TAT achieved in the current and previous quarter, 
-                while the line graph indicates the {type === "response_tat_quarterly" ? "response" : "resolution"} TAT achieved over the same period.
-              </p>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+          <p style={{ fontSize: 12, color: 'rgba(26,26,24,.48)', marginTop: 8 }}>
+            Note: The bar graph represents the {type === "response_tat_quarterly" ? "response" : "resolution"} TAT achieved in the current and previous period.
+          </p>
+        </>
+      )}
+    </AnalyticsCard>
   );
 };

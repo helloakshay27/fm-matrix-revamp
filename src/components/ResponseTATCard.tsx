@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { Download } from 'lucide-react';
 import { ticketAnalyticsDownloadAPI } from '@/services/ticketAnalyticsDownloadAPI';
 import { useToast } from '@/hooks/use-toast';
+import { AnalyticsCard, topRoundedShape } from '@/components/analytics-ui';
 
 // Color palette
+const TICK = { fill: 'rgba(26,26,24,.48)', fontSize: 11 };
+
 const CHART_COLORS = {
-  openAchieved: '#9EC8BA',
-  openBreached: '#DA7756',
-  closeAchieved: '#8E7BE0',
-  closeBreached: '#798C5E',
+  openAchieved: '#5A4BE0',
+  openBreached: '#2F6FE0',
+  closeAchieved: '#5A4BE0',
+  closeBreached: '#2F6FE0',
 };
 
 interface ResponseTATData {
@@ -76,32 +78,9 @@ export const ResponseTATCard: React.FC<ResponseTATCardProps> = ({ data, classNam
   };
   if (!data || !data.response) {
     return (
-      <div className={`bg-white rounded-xl shadow-sm ${className}`}>
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-          <h3 className="text-base font-semibold text-gray-900" style={{ fontFamily: 'Work Sans, sans-serif' }}>Response {'&'} Resolution TAT</h3>
-            <Download
-              data-no-drag="true"
-              className="w-5 h-5 text-[#000000] hover:text-[#333333] cursor-pointer transition-colors z-50"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                handleDownload();
-              }}
-              onPointerDown={(e) => {
-                e.stopPropagation();
-              }}
-              onMouseDown={(e) => {
-                e.stopPropagation();
-              }}
-              style={{ pointerEvents: 'auto' }}
-            />
-        </div>
-        <div className="p-5">
-          <div className="flex items-center justify-center h-48">
-            <p className="text-gray-400 text-sm">No data available</p>
-          </div>
-        </div>
-      </div>
+      <AnalyticsCard title="Response & Resolution TAT" onDownload={handleDownload} className={className}>
+        <div className="an-empty">No data available</div>
+      </AnalyticsCard>
     );
   }
 
@@ -146,158 +125,73 @@ export const ResponseTATCard: React.FC<ResponseTATCardProps> = ({ data, classNam
     data.response.resolution_tat.close.achieved +
     data.response.resolution_tat.close.breached;
 
-  return (
-    <div className={`bg-white rounded-xl shadow-sm ${className}`}>
-      <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-        <h3 className="text-base font-semibold text-gray-900" style={{ fontFamily: 'Work Sans, sans-serif' }}>
-          Response {'&'} Resolution TAT
-        </h3>
-        <Download
-          data-no-drag="true"
-          className={`w-4 h-4 text-gray-400 hover:text-gray-600 cursor-pointer transition-colors z-50 ${isDownloading ? 'opacity-50' : ''}`}
-          onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleDownload(); }}
-          onPointerDown={(e) => { e.stopPropagation(); }}
-          onMouseDown={(e) => { e.stopPropagation(); }}
-          style={{ pointerEvents: 'auto' }}
-        />
-      </div>
-      <div className="p-5">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Response TAT Chart */}
-          <div className="text-center">
-            <h3 className="text-md font-semibold text-gray-700 mb-2">Response TAT</h3>
-            <div className="h-80">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={responseTATChartData}
-                  margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e0e4e7" />
-                  <XAxis
-                    dataKey="name"
-                    fontSize={12}
-                    tick={{ fill: '#374151' }}
-                  />
-                  <YAxis
-                    fontSize={12}
-                    tick={{ fill: '#374151' }}
-                    allowDecimals={false}
-                    domain={[0, Math.max(3, Math.ceil(responseTotalValue * 0.6))]}
-                  />
-                  <Tooltip
-                    content={({ active, payload }) => {
-                      if (active && payload && payload.length) {
-                        const data = payload[0].payload;
-                        const total = data.achieved + data.breached;
-                        return (
-                          <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
-                            <p className="font-semibold text-gray-800 mb-2">{data.name}</p>
-                            <div className="space-y-1">
-                              <div className="flex justify-between items-center gap-4">
-                                <span className="font-medium" style={{ color: CHART_COLORS.openAchieved }}>Achieved:</span>
-                                <span className="text-gray-700">{data.achieved}</span>
-                              </div>
-                              <div className="flex justify-between items-center gap-4">
-                                <span className="font-medium" style={{ color: CHART_COLORS.openBreached }}>Breached:</span>
-                                <span className="text-gray-700">{data.breached}</span>
-                              </div>
-                              <div className="pt-1 border-t border-gray-200">
-                                <div className="flex justify-between items-center font-semibold gap-4">
-                                  <span>Total:</span>
-                                  <span>{total}</span>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      }
-                      return null;
-                    }}
-                  />
-                  <Bar dataKey="achieved" stackId="a" fill={CHART_COLORS.openAchieved} name="Achieved" />
-                  <Bar dataKey="breached" stackId="a" fill={CHART_COLORS.openBreached} name="Breached" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
+  const respAchieved = data.response.response_tat.open.achieved + data.response.response_tat.close.achieved;
+  const resAchieved = data.response.resolution_tat.open.achieved + data.response.resolution_tat.close.achieved;
+  const pctOf = (v: number, t: number) => (t > 0 ? Math.round((v / t) * 100) : 0);
 
-          {/* Resolution TAT Chart */}
-          <div className="text-center">
-            <h3 className="text-md font-semibold text-gray-700 mb-2">Resolution TAT</h3>
-            <div className="h-80">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={resolutionTATChartData}
-                  margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e0e4e7" />
-                  <XAxis
-                    dataKey="name"
-                    fontSize={12}
-                    tick={{ fill: '#374151' }}
-                  />
-                  <YAxis
-                    fontSize={12}
-                    tick={{ fill: '#374151' }}
-                    allowDecimals={false}
-                    domain={[0, Math.max(3, Math.ceil(resolutionTotalValue * 0.6))]}
-                  />
-                  <Tooltip
-                    content={({ active, payload }) => {
-                      if (active && payload && payload.length) {
-                        const data = payload[0].payload;
-                        const total = data.achieved + data.breached;
-                        return (
-                          <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
-                            <p className="font-semibold text-gray-800 mb-2">{data.name}</p>
-                            <div className="space-y-1">
-                              <div className="flex justify-between items-center gap-4">
-                                <span className="font-medium" style={{ color: CHART_COLORS.openAchieved }}>Achieved:</span>
-                                <span className="text-gray-700">{data.achieved}</span>
-                              </div>
-                              <div className="flex justify-between items-center gap-4">
-                                <span className="font-medium" style={{ color: CHART_COLORS.openBreached }}>Breached:</span>
-                                <span className="text-gray-700">{data.breached}</span>
-                              </div>
-                              <div className="pt-1 border-t border-gray-200">
-                                <div className="flex justify-between items-center font-semibold gap-4">
-                                  <span>Total:</span>
-                                  <span>{total}</span>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      }
-                      return null;
-                    }}
-                  />
-                  <Bar dataKey="achieved" stackId="a" fill={CHART_COLORS.openAchieved} name="Achieved" />
-                  <Bar dataKey="breached" stackId="a" fill={CHART_COLORS.openBreached} name="Breached" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        </div>
-
-        {/* Legend */}
-        <div className="flex flex-wrap justify-center gap-x-10 gap-y-1 mt-4 px-2">
-          <div className="flex items-center gap-1.5">
-            <div 
-              className="w-3 h-3 rounded-sm flex-shrink-0"
-              style={{ backgroundColor: CHART_COLORS.openAchieved }}
-            />
-            <span className="text-xs font-medium text-gray-700 whitespace-nowrap">Achieved</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <div 
-              className="w-3 h-3 rounded-sm flex-shrink-0"
-              style={{ backgroundImage: `linear-gradient(${CHART_COLORS.openBreached}, ${CHART_COLORS.openBreached})` }}
-            />
-            <span className="text-xs font-medium text-gray-700 whitespace-nowrap">Breached</span>
-          </div>
-        </div>
-      </div>
+  const renderChart = (chartData: typeof responseTATChartData, totalValue: number) => (
+    <div className="h-72">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 10 }} barSize={44}>
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(26,26,24,.08)" vertical={false} />
+          <XAxis dataKey="name" tick={TICK} axisLine={false} tickLine={false} />
+          <YAxis
+            tick={TICK}
+            axisLine={false}
+            tickLine={false}
+            allowDecimals={false}
+            domain={[0, Math.max(3, Math.ceil(totalValue * 0.6))]}
+          />
+          <Tooltip
+            cursor={{ fill: 'rgba(26,26,24,.04)' }}
+            content={({ active, payload }) => {
+              if (active && payload && payload.length) {
+                const d = payload[0].payload;
+                const total = d.achieved + d.breached;
+                return (
+                  <div style={{ background: '#fff', border: '1px solid rgba(26,26,24,.09)', borderRadius: 10, padding: '8px 12px', fontSize: 12 }}>
+                    <p style={{ fontWeight: 600, marginBottom: 4 }}>{d.name}</p>
+                    <div className="flex justify-between gap-4"><span style={{ color: CHART_COLORS.openAchieved, fontWeight: 500 }}>Achieved</span><span>{d.achieved}</span></div>
+                    <div className="flex justify-between gap-4"><span style={{ color: CHART_COLORS.openBreached, fontWeight: 500 }}>Breached</span><span>{d.breached}</span></div>
+                    <div className="flex justify-between gap-4" style={{ fontWeight: 600, borderTop: '1px solid rgba(26,26,24,.08)', marginTop: 4, paddingTop: 4 }}><span>Total</span><span>{total}</span></div>
+                  </div>
+                );
+              }
+              return null;
+            }}
+          />
+          <Bar dataKey="achieved" stackId="a" fill={CHART_COLORS.openAchieved} name="Achieved" shape={topRoundedShape(['breached'])} />
+          <Bar dataKey="breached" stackId="a" fill={CHART_COLORS.openBreached} name="Breached" shape={topRoundedShape([])} />
+        </BarChart>
+      </ResponsiveContainer>
     </div>
+  );
+
+  return (
+    <AnalyticsCard
+      title="Response & Resolution TAT"
+      subtitle={`${respAchieved.toLocaleString()} of ${responseTotalValue.toLocaleString()} responses (${pctOf(respAchieved, responseTotalValue)}%) and ${resAchieved.toLocaleString()} of ${resolutionTotalValue.toLocaleString()} resolutions (${pctOf(resAchieved, resolutionTotalValue)}%) achieved`}
+      onDownload={handleDownload}
+      className={className}
+    >
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div>
+          <div style={{ fontSize: 12.5, fontWeight: 600, marginBottom: 8 }}>Response TAT</div>
+          {renderChart(responseTATChartData, responseTotalValue)}
+        </div>
+        <div>
+          <div style={{ fontSize: 12.5, fontWeight: 600, marginBottom: 8 }}>Resolution TAT</div>
+          {renderChart(resolutionTATChartData, resolutionTotalValue)}
+        </div>
+      </div>
+      <div className="flex flex-wrap justify-center gap-x-8 gap-y-1 mt-4">
+        {[['Achieved', CHART_COLORS.openAchieved], ['Breached', CHART_COLORS.openBreached]].map(([label, color]) => (
+          <div key={label} className="flex items-center gap-1.5" style={{ fontSize: 12, color: 'rgba(26,26,24,.68)' }}>
+            <div className="w-2.5 h-2.5 rounded-[3px] flex-shrink-0" style={{ backgroundColor: color }} />
+            {label}
+          </div>
+        ))}
+      </div>
+    </AnalyticsCard>
   );
 };

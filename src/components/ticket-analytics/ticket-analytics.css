@@ -1,0 +1,15 @@
+/* Ticket / Task analytics: clean table + KPI wrapper that match the analytics-ui kit. */
+.tk-kpi-wrap .an-kpis { margin-bottom: 0; }
+.tk-table-scroll { overflow-x: auto; }
+.tk-table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-family: "Poppins", system-ui, sans-serif; color: #1a1a18; }
+.tk-table th { padding: 10px 12px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: rgba(26, 26, 24, 0.48); text-align: center; white-space: nowrap; background: transparent; border-bottom: 1px solid rgba(26, 26, 24, 0.08); }
+.tk-table td { padding: 10px 12px; text-align: center; border-bottom: 1px solid rgba(26, 26, 24, 0.08); font-variant-numeric: tabular-nums; background: transparent; }
+.tk-table th:first-child, .tk-table td:first-child { text-align: left; }
+.tk-table tbody tr:last-child td { border-bottom: none; }
+.tk-table tbody tr:hover td { background: #f7f6f2; }
+.tk-table tr.tk-total td { font-weight: 600; border-top: 1px solid rgba(26, 26, 24, 0.16); }
+.tk-table td.tk-strong { font-weight: 600; }
+.tk-table td.tk-danger { color: #E5484D; font-weight: 600; }
+.tk-table td.tk-warn { color: #F2A312; font-weight: 600; }
+.tk-table td.tk-ok { color: #12A150; }
+.tk-table td.tk-bad { color: #E5484D; }

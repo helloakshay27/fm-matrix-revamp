@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronDown, Check } from 'lucide-react';
+import { ChevronDown, Check, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Popover,
@@ -54,17 +54,20 @@ export function VisitorSelector({ onSelectionChange }: VisitorSelectorProps) {
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
         <Button 
-          variant="outline" 
-          className="bg-white border-gray-300 text-gray-700 hover:bg-gray-50 justify-between min-w-[180px]"
+          variant="ghost"
+          className="flex h-10 min-w-[220px] items-center justify-between gap-2 rounded-xl border border-[rgba(26,26,24,0.09)] bg-white px-4 text-[13px] font-medium text-[#1A1A18] hover:bg-[#F7F6F2]"
         >
-          Visitor Selector ({selectedCount})
-          <ChevronDown className="ml-2 h-4 w-4" />
+          <span className="flex items-center gap-2">
+            <SlidersHorizontal className="h-4 w-4 text-[rgba(26,26,24,0.68)]" />
+            {selectedCount} Analytics Selected
+          </span>
+          <ChevronDown className="h-4 w-4 text-[rgba(26,26,24,0.68)]" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-64 p-0" align="end">
-        <div className="bg-white border border-gray-200">
+      <PopoverContent className="w-72 rounded-xl border border-[rgba(26,26,24,0.08)] bg-white p-0 shadow-[0_8px_28px_rgba(26,26,24,0.12)] z-50" align="end">
+        <div className="bg-white rounded-xl">
           <div className="p-3 border-b border-gray-200">
-            <h3 className="font-medium text-gray-700">Select Visitors</h3>
+            <h3 className="text-[10.5px] font-bold uppercase tracking-[0.09em] text-[rgba(26,26,24,0.48)]">Select Visitors</h3>
           </div>
           <div className="max-h-64 overflow-y-auto">
             {options.map((option) => (
@@ -73,10 +76,10 @@ export function VisitorSelector({ onSelectionChange }: VisitorSelectorProps) {
                 className="flex items-center p-3 hover:bg-gray-50 cursor-pointer"
                 onClick={() => toggleOption(option.id)}
               >
-                <div className="flex items-center justify-center w-4 h-4 mr-3 border border-gray-300 bg-white">
-                  {option.checked && <Check className="h-3 w-3 text-gray-700" />}
+                <div className={`flex items-center justify-center w-4 h-4 mr-3 rounded-[4px] border ${option.checked ? 'border-[#1A1A18] bg-[#1A1A18]' : 'border-gray-300 bg-white'}`}>
+                  {option.checked && <Check className="h-3 w-3 text-white" />}
                 </div>
-                <span className="text-sm text-gray-700">{option.label}</span>
+                <span className="text-[12.5px] font-medium text-[rgba(26,26,24,0.68)]">{option.label}</span>
               </div>
             ))}
           </div>

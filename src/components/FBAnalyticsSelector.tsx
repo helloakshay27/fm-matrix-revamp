@@ -6,7 +6,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 
 interface FBAnalyticsSelectorProps {
   onSelectionChange: (selectedOptions: string[]) => void;
@@ -58,23 +58,24 @@ export const FBAnalyticsSelector: React.FC<FBAnalyticsSelectorProps> = ({
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
         <Button
-          variant="outline"
-          className="flex items-center gap-2 min-w-[200px] justify-between"
+          variant="ghost"
+          className="flex h-10 min-w-[220px] items-center justify-between gap-2 rounded-xl border border-[rgba(26,26,24,0.09)] bg-white px-4 text-[13px] font-medium text-[#1A1A18] hover:bg-[#F7F6F2]"
         >
-          <span>
+          <span className="flex items-center gap-2">
+            <SlidersHorizontal className="h-4 w-4 text-[rgba(26,26,24,0.68)]" />
             {selectedOptions.length === 0
               ? 'Select Analytics'
               : selectedOptions.length === analyticsOptions.length
               ? 'All Analytics Selected'
               : `${selectedOptions.length} Analytics Selected`}
           </span>
-          <ChevronDown className="w-4 h-4" />
+          <ChevronDown className="h-4 w-4 text-[rgba(26,26,24,0.68)]" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-80" align="start">
+      <PopoverContent className="w-72 rounded-xl border border-[rgba(26,26,24,0.08)] bg-white p-0 shadow-[0_8px_28px_rgba(26,26,24,0.12)] z-50" align="start">
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h4 className="text-sm font-medium">Select Analytics Reports</h4>
+            <h4 className="text-[10.5px] font-bold uppercase tracking-[0.09em] text-[rgba(26,26,24,0.48)]">Select Analytics Reports</h4>
             <div className="flex gap-2">
               <Button
                 variant="ghost"
@@ -104,11 +105,12 @@ export const FBAnalyticsSelector: React.FC<FBAnalyticsSelectorProps> = ({
                   onCheckedChange={(checked) =>
                     handleSelectionChange(option.id, checked as boolean)
                   }
+                  className="data-[state=checked]:border-[#1A1A18] data-[state=checked]:bg-[#1A1A18]"
                 />
                 <div className="grid gap-1.5 leading-none">
                   <label
                     htmlFor={option.id}
-                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                    className="text-[12.5px] font-medium leading-none text-[rgba(26,26,24,0.68)] peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
                   >
                     {option.label}
                   </label>

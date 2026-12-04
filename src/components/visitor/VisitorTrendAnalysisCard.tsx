@@ -1,5 +1,7 @@
 import React from 'react';
 import { getPeriodLabels } from '@/lib/periodLabel';
+import { AnalyticsCard } from '@/components/analytics-ui';
+import { AN_TICK, AN_GRID, AN_TOOLTIP_STYLE } from '@/components/dashboard/anChartStyle';
 import { ResponsiveContainer, BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, Legend, LabelList } from 'recharts';
 
 export type VisitorTrendRow = {
@@ -23,40 +25,39 @@ const VisitorTrendAnalysisCard: React.FC<{ data: any; dateRange?: { startDate: D
     dateRange?.endDate ?? new Date()
   );
 
+  const hasData = rows.some((r) => Number(r.last) > 0 || Number(r.current) > 0);
+  const totalCurrent = rows.reduce((t, r) => t + (Number(r.current) || 0), 0);
+
   return (
-    <div className="bg-white border rounded-lg shadow p-4">
-      <h3 className="text-lg font-semibold mb-3">Visitor Trend Analysis</h3>
-      {rows.length === 0 ? (
-        <div className="text-sm text-gray-500">No visitor trend data available.</div>
+    <AnalyticsCard
+      title="Visitor Trend Analysis"
+      subtitle={rows.length ? `${totalCurrent.toLocaleString()} visitors across ${rows.length} sites, vs previous ${periodUnit.toLowerCase()}` : undefined}
+    >
+      {!hasData ? (
+        <div className="an-empty">No data available for the selected period</div>
       ) : (
         <div style={{ width: '100%', height }}>
           <ResponsiveContainer>
-            <BarChart
-              data={rows}
-              layout="vertical"
-              barCategoryGap="10%"
-              barGap={3}
-              margin={{ top: 10, right: 40, left: 10, bottom: 10 }}
-            >
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis type="number" label={{ value: 'Counts', position: 'insideBottom', offset: -5 }} />
-              <YAxis type="category" dataKey="site" tick={{ fontSize: 12 }} width={200} />
-              <Tooltip />
-              <Legend verticalAlign="top" align="right" />
-              <Bar dataKey="last" fill="#dad8cf" name={lastLabel} barSize={28}>
-                <LabelList dataKey="last" position="right" style={{ fontSize: 10 }} />
+            <BarChart data={rows} layout="vertical" barCategoryGap="10%" barGap={3} margin={{ top: 10, right: 40, left: 10, bottom: 10 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke={AN_GRID} horizontal={false} />
+              <XAxis type="number" tick={AN_TICK} axisLine={false} tickLine={false} allowDecimals={false} />
+              <YAxis type="category" dataKey="site" tick={AN_TICK} width={200} axisLine={false} tickLine={false} />
+              <Tooltip contentStyle={AN_TOOLTIP_STYLE} cursor={{ fill: 'rgba(26,26,24,.04)' }} />
+              <Legend verticalAlign="top" align="right" iconType="circle" wrapperStyle={{ fontSize: 11, color: 'rgba(26,26,24,.48)' }} />
+              <Bar dataKey="last" fill="#2F6FE0" name={lastLabel} barSize={20} radius={[0, 6, 6, 0]}>
+                <LabelList dataKey="last" position="right" style={{ fontSize: 11, fill: 'rgba(26,26,24,.48)' }} />
               </Bar>
-              <Bar dataKey="current" fill="#c5ae94" name={currentLabel} barSize={28}>
-                <LabelList dataKey="current" position="right" style={{ fontSize: 10 }} />
+              <Bar dataKey="current" fill="#5A4BE0" name={currentLabel} barSize={20} radius={[0, 6, 6, 0]}>
+                <LabelList dataKey="current" position="right" style={{ fontSize: 11, fill: 'rgba(26,26,24,.48)' }} />
               </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>
       )}
-      <p className="text-sm text-gray-500 mt-4">
+      <p className="mt-4" style={{ fontSize: 11, color: 'rgba(26,26,24,.48)' }}>
         <strong>Note:</strong> This graph shows the total visitor count compared to the previous {periodUnit.toLowerCase()}.
       </p>
-    </div>
+    </AnalyticsCard>
   );
 };
 

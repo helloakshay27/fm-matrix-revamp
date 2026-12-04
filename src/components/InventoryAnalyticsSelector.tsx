@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CheckSquare, Square, ChevronDown, Package, Leaf, Activity, FileText, AlertTriangle, BarChart, Database } from 'lucide-react';
+import { CheckSquare, Square, ChevronDown, SlidersHorizontal, Package, Leaf, Activity, FileText, AlertTriangle, BarChart, Database } from 'lucide-react';
 const inventoryAnalyticsOptions = [
   // {
   //   id: 'inventory_consumption_over_site',
@@ -103,16 +103,18 @@ export function InventoryAnalyticsSelector({ onSelectionChange, dateRange }: Inv
       <PopoverTrigger asChild>
         <Button 
           variant="ghost" 
-          className="fm-button-fix fm-button-brand flex items-center gap-2"
+          className="flex h-10 min-w-[220px] items-center justify-between gap-2 rounded-xl border border-[rgba(26,26,24,0.09)] bg-white px-4 text-[13px] font-medium text-[#1A1A18] hover:bg-[#F7F6F2]"
         >
-          <Package className="w-4 h-4" />
-          Select Reports ({selectedCount})
-          <ChevronDown className="w-4 h-4" />
+          <span className="flex items-center gap-2">
+            <SlidersHorizontal className="h-4 w-4 text-[rgba(26,26,24,0.68)]" />
+            Select Reports ({selectedCount})
+          </span>
+          <ChevronDown className="h-4 w-4 text-[rgba(26,26,24,0.68)]" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-80 p-0 bg-white border border-gray-200 shadow-lg z-50" align="end">
+      <PopoverContent className="w-72 rounded-xl border border-[rgba(26,26,24,0.08)] bg-white p-0 shadow-[0_8px_28px_rgba(26,26,24,0.12)] z-50" align="end">
         <div className="p-4 border-b border-gray-200">
-          <h4 className="font-semibold text-gray-900">Inventory Analytics Reports</h4>
+          <h4 className="text-[10.5px] font-bold uppercase tracking-[0.09em] text-[rgba(26,26,24,0.48)]">Inventory Analytics Reports</h4>
           <p className="text-sm text-gray-600 mt-1">Choose reports to display</p>
         </div>
         <div className="max-h-72 overflow-y-auto">
@@ -126,10 +128,10 @@ export function InventoryAnalyticsSelector({ onSelectionChange, dateRange }: Inv
               >
                 <div className="flex items-center gap-3">
                   <IconComponent className="w-4 h-4 text-gray-500" />
-                  <span className="text-sm font-medium text-gray-700">{option.label}</span>
+                  <span className="text-[12.5px] font-medium text-[rgba(26,26,24,0.68)]">{option.label}</span>
                 </div>
                 {option.checked ? (
-                  <CheckSquare className="w-4 h-4 text-[#C72030]" />
+                  <CheckSquare className="w-4 h-4 text-[#1A1A18]" />
                 ) : (
                   <Square className="w-4 h-4 text-gray-400" />
                 )}

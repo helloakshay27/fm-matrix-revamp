@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Car, Bike, MapPin, Activity, CheckCircle, RefreshCw } from "lucide-react";
+import { AnalyticsCard, AnalyticsKpiCard, AnalyticsKpiGrid } from "@/components/analytics-ui";
 import { getFullUrl, getAuthenticatedFetchOptions } from "@/config/apiConfig";
 
 interface ExecutiveParkingStatsCardProps {
@@ -148,122 +149,64 @@ const ExecutiveParkingStatsCard: React.FC<ExecutiveParkingStatsCardProps> = ({
     },
   };
 
+  const skeleton = <span className="inline-block w-16 h-6 bg-[#F5F4F0] rounded animate-pulse" />;
+
   return (
-    <div className="bg-white rounded-xl shadow-sm w-full">
-      <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-        <h3
-          className="text-base font-semibold text-gray-900"
-          style={{ fontFamily: "Work Sans, sans-serif" }}
-        >
-          Parking Statistics Overview
-        </h3>
-        <RefreshCw
-          className={`w-4 h-4 text-gray-400 cursor-pointer hover:text-gray-600 transition-colors ${loading ? "animate-spin" : ""}`}
-          onClick={() => fetchData()}
-        />
-      </div>
+    <AnalyticsCard
+      title="Parking Statistics Overview"
+      subtitle={
+        loading
+          ? undefined
+          : `${fmt(stats.booked.total)} allocated and ${fmt(stats.available.total)} available out of ${fmt(stats.total_parking)} spaces`
+      }
+      className="w-full"
+    >
+      <button
+        type="button"
+        className="an-gbtn"
+        style={{ position: "absolute", top: 18, right: 20 }}
+        title="Refresh"
+        aria-label="Refresh"
+        onClick={() => fetchData()}
+      >
+        <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+      </button>
 
-      <div className="p-5 space-y-4">
-        {error && (
-          <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-            {error}
-          </div>
-        )}
-
-        {/* Row 1 — Total Parking · Free Parking · Paid Parking */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {singleMetrics.map((metric) => {
-            const Icon = metric.icon;
-            const value = stats[metric.key] as number;
-
-            return (
-              <div
-                key={metric.key}
-                className={`relative rounded-2xl px-5 py-6 text-center flex flex-col items-center gap-2 ${metric.bgColor}`}
-              >
-                <div
-                  className={`w-10 h-10 rounded-full ${metric.iconBgColor} flex items-center justify-center`}
-                >
-                  <Icon className={`w-5 h-5 ${metric.color}`} />
-                </div>
-                <p className="text-xs text-gray-500 leading-tight">{metric.label}</p>
-                <div
-                  className="text-3xl font-bold leading-none"
-                  style={{ color: metric.numColor, fontFamily: "Work Sans, sans-serif" }}
-                >
-                  {loading ? (
-                    <span className="inline-block w-16 h-8 bg-gray-200 rounded animate-pulse" />
-                  ) : (
-                    fmt(value)
-                  )}
-                </div>
-              </div>
-            );
-          })}
+      {error && (
+        <div className="mb-4 p-3 rounded-xl bg-[#E5484D]/10 text-[#E5484D] text-[12.5px]">
+          {error}
         </div>
+      )}
 
-        {/* Row 2 — Allocated Parking · Available Parking */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {dualMetrics.map((metric) => {
-            const Icon = metric.icon;
-            const group = stats[metric.key];
-
-            return (
-              <div
-                key={metric.key}
-                className={`${metric.bgColor} rounded-lg border border-transparent`}
-              >
-                <div className="p-6 space-y-4">
-                  <div
-                    className={`w-12 h-12 rounded-lg ${metric.iconBgColor} flex items-center justify-center`}
-                  >
-                    <Icon className={`w-6 h-6 ${metric.color}`} />
-                  </div>
-
-                  <p className="text-sm font-medium text-[#6B7280] leading-tight">
-                    {metric.label}
-                  </p>
-
-                  <div
-                    className="text-2xl font-bold"
-                    style={{ color: metric.numColor, fontFamily: "Work Sans, sans-serif" }}
-                  >
-                    {loading ? (
-                      <span className="inline-block w-20 h-7 bg-gray-200 rounded animate-pulse" />
-                    ) : (
-                      fmt(group.total)
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3 border-t border-gray-200 pt-3">
-                    <div className="border-r border-gray-300 pr-3">
-                      <p className="text-xs text-[#6B7280] mb-1">4-Wheelers</p>
-                      <p className="text-xl font-semibold text-[#1F2937]">
-                        {loading ? (
-                          <span className="inline-block w-12 h-6 bg-gray-200 rounded animate-pulse" />
-                        ) : (
-                          fmt(group.four_wheeler)
-                        )}
-                      </p>
-                    </div>
-                    <div className="pl-3">
-                      <p className="text-xs text-[#6B7280] mb-1">2-Wheelers</p>
-                      <p className="text-xl font-semibold text-[#1F2937]">
-                        {loading ? (
-                          <span className="inline-block w-12 h-6 bg-gray-200 rounded animate-pulse" />
-                        ) : (
-                          fmt(group.two_wheeler)
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </div>
+      <AnalyticsKpiGrid columns={3}>
+        {singleMetrics.map((metric, i) => {
+          const Icon = metric.icon;
+          return (
+            <AnalyticsKpiCard
+              key={metric.key}
+              label={metric.label}
+              value={loading ? skeleton : fmt(stats[metric.key] as number)}
+              icon={<Icon size={18} />}
+              delay={i}
+            />
+          );
+        })}
+        {dualMetrics.map((metric, i) => {
+          const Icon = metric.icon;
+          const group = stats[metric.key];
+          return (
+            <AnalyticsKpiCard
+              key={metric.key}
+              label={metric.label}
+              value={loading ? skeleton : fmt(group.total)}
+              detail={loading ? undefined : `4-Wheelers ${fmt(group.four_wheeler)} · 2-Wheelers ${fmt(group.two_wheeler)}`}
+              icon={<Icon size={18} />}
+              delay={i + 3}
+            />
+          );
+        })}
+      </AnalyticsKpiGrid>
+    </AnalyticsCard>
   );
 };
 

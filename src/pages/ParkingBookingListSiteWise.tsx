@@ -2341,10 +2341,10 @@ const ParkingBookingListSiteWise = () => {
 
       {/* Tabs */}
       <Tabs defaultValue="parking" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 bg-white border border-gray-200">
+        <TabsList className="inline-flex h-auto w-fit gap-0.5 rounded-xl border-0 bg-[rgba(26,26,24,0.055)] p-[3px]">
           <TabsTrigger
             value="parking"
-           className="group flex items-center gap-2 data-[state=active]:bg-[#EDEAE3] data-[state=active]:text-brand data-[state=inactive]:bg-white data-[state=inactive]:text-black border-none font-semibold"
+           className="group flex items-center gap-2 rounded-[10px] border-none px-4 py-2 text-[13px] font-medium data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#1A1A18] data-[state=active]:shadow-[0_1px_2px_rgba(26,26,24,0.12)] data-[state=inactive]:bg-transparent data-[state=inactive]:text-[rgba(26,26,24,0.55)]"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -2365,7 +2365,7 @@ const ParkingBookingListSiteWise = () => {
 
           <TabsTrigger
             value="analytics"
-           className="group flex items-center gap-2 data-[state=active]:bg-[#EDEAE3] data-[state=active]:text-brand data-[state=inactive]:bg-white data-[state=inactive]:text-black border-none font-semibold"
+           className="group flex items-center gap-2 rounded-[10px] border-none px-4 py-2 text-[13px] font-medium data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#1A1A18] data-[state=active]:shadow-[0_1px_2px_rgba(26,26,24,0.12)] data-[state=inactive]:bg-transparent data-[state=inactive]:text-[rgba(26,26,24,0.55)]"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -3228,20 +3228,19 @@ const ParkingBookingListSiteWise = () => {
           {/* Header with Filter and Analytics Selector */}
           <div className="flex justify-end items-center gap-2">
             <Button
-              variant="outline"
+              variant="ghost"
               onClick={() => {
                 // Initialize draft from the committed range and open the dialog
                 setAnalyticsDraftRange(analyticsDateRange);
                 setIsAnalyticsFilterOpen(true);
               }}
-              className="flex items-center gap-2 px-4 py-2 bg-white hover:bg-brand-selected border-gray-200 text-gray-900 [&_svg]:text-gray-700"
+              className="flex h-10 items-center gap-2 rounded-xl border border-[rgba(26,26,24,0.09)] bg-white px-4 text-[13px] font-medium text-[#1A1A18] hover:bg-[#F7F6F2]"
             >
-              <Calendar className="w-4 h-4 text-gray-700" />
-              <span className="text-sm font-medium text-gray-900">
+              <Calendar className="w-4 h-4 text-[rgba(26,26,24,0.68)]" />
+              <span className="text-[13px] font-medium text-[#1A1A18]">
                 {analyticsDateRange.rangeA.label} vs{" "}
                 {analyticsDateRange.rangeB.label}
               </span>
-              <Filter className="w-4 h-4 text-gray-700" />
             </Button>
 
             <ParkingAnalyticsSelector

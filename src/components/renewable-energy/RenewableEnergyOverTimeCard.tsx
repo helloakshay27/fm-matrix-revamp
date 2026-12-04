@@ -32,10 +32,10 @@ interface OverTimeResponse {
 }
 
 const SERIES = [
-  { key: "hydro", name: "Percentage of Hydro", color: "#6B9BCC" },
-  { key: "iex_gdam", name: "Percentage of IEX GDAM", color: "#CECBF6" },
-  { key: "solar", name: "Percentage of Solar", color: "#DA7756" },
-  { key: "wind", name: "Percentage of Wind", color: "#9EC8BA" },
+  { key: "hydro", name: "Percentage of Hydro", color: "#2F6FE0" },
+  { key: "iex_gdam", name: "Percentage of IEX GDAM", color: "rgba(90,75,224,.5)" },
+  { key: "solar", name: "Percentage of Solar", color: "#5A4BE0" },
+  { key: "wind", name: "Percentage of Wind", color: "#12A150" },
 ] as const;
 
 const RenewableEnergyOverTimeCard: React.FC<RenewableEnergyCardProps> = ({
@@ -68,17 +68,17 @@ const RenewableEnergyOverTimeCard: React.FC<RenewableEnergyCardProps> = ({
       ) : (
         <ResponsiveContainer width="100%" height={320}>
           <LineChart data={rows} margin={{ top: 20, right: 24, left: 8, bottom: 8 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border-subtle)" />
-            <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 11 }} />
+            <CartesianGrid vertical={false} stroke="rgba(26,26,24,.08)" />
+            <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "rgba(26,26,24,.48)" }} />
             <YAxis
               domain={[0, 100]}
               axisLine={false}
               tickLine={false}
-              tick={{ fontSize: 11 }}
+              tick={{ fontSize: 11, fill: "rgba(26,26,24,.48)" }}
               tickFormatter={(v: number) => `${v}%`}
               label={{ value: "Percentage", angle: -90, position: "insideLeft", fontSize: 11 }}
             />
-            <Tooltip formatter={(value: number) => `${value}%`} />
+            <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid rgba(26,26,24,.09)", fontSize: 12, boxShadow: "0 4px 16px rgba(26,26,24,.08)" }} formatter={(value: number) => `${value}%`} />
             <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
             {SERIES.map((s) => (
               <Line
@@ -91,7 +91,7 @@ const RenewableEnergyOverTimeCard: React.FC<RenewableEnergyCardProps> = ({
                 dot={{ r: 3, fill: s.color }}
               >
                 {s.key !== "wind" && s.key !== "iex_gdam" && (
-                  <LabelList dataKey={s.key} position="top" fontSize={10} formatter={(v: number) => `${v}%`} />
+                  <LabelList dataKey={s.key} position="top" fontSize={10} fill="rgba(26,26,24,.48)" formatter={(v: number) => `${v}%`} />
                 )}
               </Line>
             ))}

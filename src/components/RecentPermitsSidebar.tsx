@@ -1,5 +1,7 @@
 import React, { useState } from "react";
-import { Activity, EyeIcon, MapPin, FileText, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import "@/components/analytics-ui/analytics-ui.css";
+import { stickyRailRef } from '@/components/analytics-ui/stickyRail';
 import { useNavigate } from "react-router-dom";
 
 interface RecentPermit {
@@ -52,150 +54,99 @@ export const RecentPermitsSidebar: React.FC<RecentPermitsSidebarProps> = ({
 
   const recentPermits: RecentPermit[] = permits.slice(0, 10).map(transformPermit);
 
-  const getStatusColor = (status: string) => {
+  const pillStyle = (status: string): React.CSSProperties => {
     switch (status.toLowerCase()) {
-      case "open":
-        return "bg-[#AAB9C5] text-[#1A1A1A]";
       case "approved":
-        return "bg-[#C4D8C4] text-[#1A1A1A]";
-      case "closed":
-        return "bg-[#C4B89D] text-[#1A1A1A]";
-      case "draft":
-        return "bg-[#D5DBDB] text-[#1A1A1A]";
-      case "hold":
-        return "bg-[#DBC2A9] text-[#1A1A1A]";
+        return { background: "#E0F7EA", color: "#0B6B36" };
       case "rejected":
-        return "bg-[#E4626F] text-[#1A1A1A]";
+        return { background: "#FDE3E4", color: "#A32126" };
+      case "open":
       case "extended":
-        return "bg-[#B8CCE4] text-[#1A1A1A]";
-      case "expired":
-        return "bg-[#D9D9D9] text-[#1A1A1A]";
+        return { background: "#E8EFFE", color: "#2447A8" };
+      case "hold":
+        return { background: "#FEF3DC", color: "#8A5B00" };
       default:
-        return "bg-[#D5DBDB] text-[#1A1A1A]";
+        return { background: "#F5F4F0", color: "rgba(26,26,24,.68)" };
     }
-  };
-
-  const handleViewDetails = (id: number) => {
-    navigate(`/safety/permit-to-work/${id}`);
   };
 
   return (
     <div
-      className="bg-white border flex flex-col transition-all duration-300"
+      ref={stickyRailRef} className="an-card an-rail"
       style={{
-        boxShadow: "0px 4px 14.2px 0px #0000001A",
-        width: isCollapsed ? 48 : 350,
-        minWidth: isCollapsed ? 48 : 350,
-        maxWidth: isCollapsed ? 48 : 350,
-        height: "100%",
-        overflow: "hidden",
+        width: isCollapsed ? 48 : 300,
+        minWidth: isCollapsed ? 48 : 300,
+        padding: isCollapsed ? "12px 8px" : "18px 18px 8px",
+        alignSelf: "flex-start",
+        position: "sticky",
+        top: 0,
+        transition: "width .2s",
       }}
     >
-      {/* Header */}
-      <div className={`flex items-center justify-between px-3 py-3 border-b border-gray-100 flex-shrink-0 ${isCollapsed ? "flex-col gap-2" : ""}`}>
-        {!isCollapsed && (
-          <h3 className="text-base font-semibold" style={{ color: "#c72030" }}>Recent Permits</h3>
-        )}
+      <div
+        className="flex items-center justify-between"
+        style={{ marginBottom: 4, flexDirection: isCollapsed ? "column" : "row", gap: 8 }}
+      >
+        {!isCollapsed && <div className="an-title">Recent Permits</div>}
         <button
-          onClick={() => setIsCollapsed((v) => {
-            const next = !v;
-            try { localStorage.setItem("sidebarCollapsed", String(next)); } catch { }
-            return next;
-          })}
-          title={isCollapsed ? "Expand" : "Collapse"}
-          className="w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100 text-gray-500"
+          className="an-gbtn"
+          onClick={() =>
+            setIsCollapsed((v) => {
+              const next = !v;
+              try { localStorage.setItem("sidebarCollapsed", String(next)); } catch { }
+              return next;
+            })
+          }
+          title={isCollapsed ? "Show recent permits" : "Hide"}
+          aria-label={isCollapsed ? "Show recent permits" : "Hide recent permits"}
         >
-          {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+          {isCollapsed ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
         </button>
       </div>
 
-      {/* Collapsed vertical label */}
-      {isCollapsed && (
-        <div className="flex-1 flex items-center justify-center">
-          <span
-            className="text-xs font-semibold tracking-widest"
-            style={{ writingMode: "vertical-rl", color: "#c72030", transform: "rotate(180deg)" }}
-          >
-            Recent Permits
-          </span>
-        </div>
-      )}
-
       {!isCollapsed && (
-        <div className="flex-1 space-y-4 overflow-y-auto p-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-          {loading && (
-            <div className="flex items-center justify-center py-8">
-              <div className="text-sm text-gray-600">Loading recent permits...</div>
-            </div>
-          )}
-
-          {!loading && recentPermits.length === 0 && (
-            <div className="flex items-center justify-center py-8">
-              <div className="text-sm text-gray-600">No recent permits found</div>
-            </div>
-          )}
+        <div>
+          {loading && <div className="an-empty">Loading recent permits...</div>}
+          {!loading && recentPermits.length === 0 && <div className="an-empty">No recent permits found</div>}
 
           {!loading &&
-            recentPermits.map((permit) => (
+            recentPermits.map((permit, i) => (
               <div
                 key={permit.id}
-                className="bg-white border border-[#C4B89D]/40 rounded-lg p-4"
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr auto",
+                  gap: "4px 12px",
+                  padding: "14px 4px",
+                  borderBottom: i === recentPermits.length - 1 ? "none" : "1px solid rgba(26,26,24,.08)",
+                }}
               >
-                {/* Permit ID + Date */}
-                <div className="flex items-center justify-between mb-4">
-                  <span className="font-semibold text-gray-500 text-sm leading-[12px] tracking-[0px]">
-                    #{permit.referenceNumber}
-                  </span>
-                  <span className="text-xs text-gray-400">{permit.createdAt}</span>
-                </div>
-
-                {/* Permit For */}
-                <div className="mb-3">
-                  <h3 className="font-semibold text-gray-900 text-sm leading-[14px] tracking-[0px] line-clamp-2">
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 11, color: "rgba(26,26,24,.48)", fontVariantNumeric: "tabular-nums" }}>
+                    #{permit.referenceNumber} · {permit.createdAt}
+                  </div>
+                  <div style={{ fontSize: 13, fontWeight: 500, margin: "2px 0 6px", wordBreak: "break-word" }}>
                     {permit.permitFor}
-                  </h3>
+                  </div>
+                  <div style={{ fontSize: 11.5, color: "rgba(26,26,24,.68)" }}>
+                    {permit.permitType}
+                    {permit.location && permit.location !== "—" ? ` · ${permit.location}` : ""}
+                  </div>
                 </div>
-
-                {/* Permit Type */}
-                <div className="flex items-center gap-3 mb-3">
-                  <FileText className="h-4 w-4 text-red-500 shrink-0" />
-                  <span className="text-sm font-medium text-gray-700 min-w-[80px]">
-                    Type :
-                  </span>
-                  <span className="text-sm text-gray-900 truncate">{permit.permitType}</span>
-                </div>
-
-                {/* Location */}
-                <div className="flex items-center gap-3 mb-3">
-                  <MapPin className="h-4 w-4 text-red-500 shrink-0" />
-                  <span className="text-sm font-medium text-gray-700 min-w-[80px]">
-                    Location :
-                  </span>
-                  <span className="text-sm text-gray-900 truncate">{permit.location}</span>
-                </div>
-
-                {/* Status */}
-                <div className="flex items-center gap-3 mb-4">
-                  <Activity className="h-4 w-4 text-red-500 shrink-0" />
-                  <span className="text-sm font-medium text-gray-700 min-w-[80px]">
-                    Status :
-                  </span>
+                <div>
                   <span
-                    className={`px-2 py-1 rounded text-xs font-medium ${getStatusColor(permit.status)}`}
+                    style={{
+                      ...pillStyle(permit.status),
+                      fontSize: 11.5,
+                      fontWeight: 500,
+                      padding: "4px 10px",
+                      borderRadius: 999,
+                      whiteSpace: "nowrap",
+                    }}
                   >
                     {permit.status}
                   </span>
                 </div>
-
-                {/* View button */}
-                {/* <div className="flex items-center justify-end gap-4">
-                <button
-                  className="flex items-center gap-1 text-sm font-medium underline text-[#C72030] hover:opacity-80"
-                  onClick={() => handleViewDetails(permit.id)}
-                >
-                  <EyeIcon className="h-[24px] w-[24px]" color="#C72030" />
-                </button>
-              </div> */}
               </div>
             ))}
         </div>

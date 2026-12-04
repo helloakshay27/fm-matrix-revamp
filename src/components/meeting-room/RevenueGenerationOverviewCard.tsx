@@ -1,4 +1,6 @@
 import React from "react";
+import { IndianRupee } from "lucide-react";
+import { AnalyticsCard, AnalyticsKpiCard, AnalyticsKpiGrid } from "@/components/analytics-ui";
 
 export interface RevenueGenerationOverviewCardProps {
   title?: string;
@@ -23,37 +25,16 @@ export const RevenueGenerationOverviewCard: React.FC<
   }, []);
 
   return (
-    <div className="bg-white rounded-xl shadow-sm">
-      <div className="px-5 py-4 border-b border-gray-100">
-        <h3
-          className="text-base font-semibold text-gray-900"
-          style={{ fontFamily: "Work Sans, sans-serif" }}
-        >
-          {title}
-        </h3>
-      </div>
-      <div className="p-5">
-        <div
-          className="rounded-2xl p-5"
-          style={{ backgroundColor: "rgba(183,220,212,0.30)" }}
-        >
-          <div className="flex items-end justify-between gap-4">
-            <div className="flex-1 min-w-0">
-              <p className="text-xs text-gray-500 mb-1">Total Revenue from</p>
-              <p className="text-base font-semibold text-gray-800 truncate">
-                {companyName || "—"}
-              </p>
-            </div>
-            <div
-              className="text-3xl font-bold flex-shrink-0"
-              style={{ color: "#2E7D6B", fontFamily: "Work Sans, sans-serif" }}
-            >
-              {totalRevenue ?? "-"}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <AnalyticsCard title={title} subtitle={companyName ? `Meeting room revenue for ${companyName}` : "Meeting room revenue"}>
+      <AnalyticsKpiGrid columns={1} flush>
+        <AnalyticsKpiCard
+          label="Total Revenue"
+          value={totalRevenue ?? "-"}
+          detail={companyName ? `From ${companyName}` : undefined}
+          icon={<IndianRupee size={18} />}
+        />
+      </AnalyticsKpiGrid>
+    </AnalyticsCard>
   );
 };
 

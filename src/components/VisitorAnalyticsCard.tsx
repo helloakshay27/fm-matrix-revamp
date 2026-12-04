@@ -1,8 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Download } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { AnalyticsCard, AnalyticsDonut, AnalyticsBarList } from '@/components/analytics-ui';
 import { visitorHostWiseAPI } from '@/services/visitorHostWiseAPI';
 
 interface VisitorAnalyticsCardProps {
@@ -107,171 +104,49 @@ export const VisitorAnalyticsCard: React.FC<VisitorAnalyticsCardProps> = ({
     }
   };
 
-  const renderContent = () => {
-    switch (type) {
-      case 'purposeWise':
-        // Only show data if we have actual API data
-        const purposeData = hasApiData ? hostWiseData : [];
+  const statusData: { name: string; value: number; color?: string }[] = data || [];
+  const statusTotal = statusData.reduce((sum, item) => sum + (Number(item.value) || 0), 0);
+  const topHost = [...hostWiseData].sort((x, y) => y.count - x.count)[0];
 
-        return (
-          <div className="w-full overflow-x-auto">
-            {isLoading && type === 'purposeWise' ? (
-              <div className="flex items-center justify-center h-[300px]">
-                <div className="text-center py-8 text-gray-500">
-                  Loading host-wise visitor data...
-                </div>
-              </div>
-            ) : (
-              <ResponsiveContainer width="100%" height={300} className="min-w-[400px]">
-                {purposeData.length > 0 ? (
-                  <BarChart
-                    data={purposeData}
-                    margin={{ top: 20, right: 30, left: 20, bottom: 80 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e0e4e7" />
-                    <XAxis
-                      dataKey="purpose"
-                      angle={-45}
-                      textAnchor="end"
-                      height={80}
-                      tick={{
-                        fill: '#374151',
-                        fontSize: 10
-                      }}
-                      className="text-xs"
-                    />
-                    <YAxis tick={{
-                      fill: '#374151',
-                      fontSize: 10
-                    }} />
-                    <Tooltip
-                      content={({ active, payload, label }) => {
-                        if (active && payload && payload.length) {
-                          return (
-                            <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
-                              <p className="font-semibold text-gray-800 mb-2">{label}</p>
-                              <div className="space-y-1">
-                                <div className="flex justify-between items-center">
-                                  <span className="text-[#C72030] font-medium">Count:</span>
-                                  <span className="text-gray-700">{payload[0]?.value || 0}</span>
-                                </div>
-                                <div className="flex justify-between items-center">
-                                  <span className="text-[#C72030] font-medium">Percentage:</span>
-                                  <span className="text-gray-700">{payload[0]?.payload?.percentage || 0}%</span>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        }
-                        return null;
-                      }}
-                    />
-                    <Bar dataKey="count" fill="#C72030" name="Count" />
-                  </BarChart>
-                ) : (
-                  <div className="flex items-center justify-center h-full">
-                    <div className="text-center py-8 text-gray-500">
-                      {type === 'purposeWise' ? 'No host-wise data available for the selected date range' : 'No purpose-wise data available for the selected date range'}
-                    </div>
-                  </div>
-                )}
-              </ResponsiveContainer>
-            )}
-          </div>
-        );
+  let subtitle: string | undefined;
+  let body: React.ReactNode = null;
 
-      case 'statusWise':
-        const statusData = data || [
-          { name: 'Approved', value: 85, color: '#22C55E' },
-          { name: 'Pending', value: 10, color: '#F59E0B' },
-          { name: 'Rejected', value: 5, color: '#EF4444' }
-        ];
-
-        const statusTotal = statusData.reduce((sum, item) => sum + item.value, 0);
-
-        return (
-          <div className="relative flex items-center justify-center">
-            <ResponsiveContainer width="100%" height={280}>
-              <PieChart>
-                <Pie
-                  data={statusData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={50}
-                  outerRadius={100}
-                  paddingAngle={2}
-                  dataKey="value"
-                  label={({ value, cx, cy, midAngle, innerRadius, outerRadius }) => {
-                    const RADIAN = Math.PI / 180;
-                    const radius = innerRadius + (outerRadius - innerRadius) * 0.7;
-                    const x = cx + radius * Math.cos(-midAngle * RADIAN);
-                    const y = cy + radius * Math.sin(-midAngle * RADIAN);
-                    return (
-                      <text
-                        x={x}
-                        y={y}
-                        fill="white"
-                        textAnchor="middle"
-                        dominantBaseline="central"
-                        fontSize="16"
-                        fontWeight="bold"
-                        stroke="rgba(0,0,0,0.3)"
-                        strokeWidth="0.5"
-                      >
-                        {value}
-                      </text>
-                    );
-                  }}
-                  labelLine={false}
-                >
-                  {statusData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="text-center">
-                <div className="text-lg font-semibold text-gray-700">Total: {statusTotal}</div>
-              </div>
-            </div>
-            <div className="absolute -bottom-2 left-0 right-0 flex justify-center gap-6">
-              {statusData.map((item, index) => (
-                <div key={index} className="flex items-center gap-2">
-                  <div
-                    className="w-4 h-4 rounded-sm"
-                    style={{ backgroundColor: item.color }}
-                  />
-                  <span className="text-sm font-medium text-gray-700">{item.name}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        );
-
-      // locationWise case removed
-
-      default:
-        return <div>No data available</div>;
+  switch (type) {
+    case 'purposeWise': {
+      const purposeData = hasApiData ? hostWiseData : [];
+      subtitle = topHost ? `${topHost.purpose} hosted the most visitors (${topHost.count})` : undefined;
+      body = isLoading ? (
+        <div className="an-empty">Loading host-wise visitor data...</div>
+      ) : purposeData.length > 0 ? (
+        <AnalyticsBarList
+          data={[...purposeData].sort((x, y) => y.count - x.count).map((d) => ({ name: d.purpose, value: d.count }))}
+          unit="visitors"
+        />
+      ) : (
+        <div className="an-empty">No host-wise data available for the selected date range</div>
+      );
+      break;
     }
-  };
+    case 'statusWise': {
+      const top = [...statusData].sort((x, y) => y.value - x.value)[0];
+      subtitle = statusTotal && top ? `${top.name} make up most of the ${statusTotal.toLocaleString()} visitors` : undefined;
+      body = (
+        <AnalyticsDonut
+          data={statusData.map((d) => ({ name: d.name, value: d.value }))}
+          totalLabel="Visitors"
+          emphasis={top?.name}
+        />
+      );
+      break;
+    }
+    default:
+      body = <div className="an-empty">No data available</div>;
+  }
 
   return (
-    <Card className={`shadow-sm hover:shadow-lg transition-all duration-200 ${className}`}>
-      <CardHeader className="pb-4">
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-base sm:text-lg font-bold text-[#C72030]">{title}</CardTitle>
-          {/* <Download
-            className="w-4 h-4 sm:w-4 sm:h-4 cursor-pointer text-[#C72030] hover:text-[#A01829] transition-colors"
-            onClick={handleDownload}
-          /> */}
-        </div>
-      </CardHeader>
-      <CardContent>
-        {renderContent()}
-      </CardContent>
-    </Card>
+    <AnalyticsCard title={title} subtitle={subtitle} className={className} loading={isDownloading} onDownload={dateRange ? handleDownload : undefined}>
+      {body}
+    </AnalyticsCard>
   );
 };
 

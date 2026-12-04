@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { RefreshCw } from "lucide-react";
+import { AnalyticsCard, AnalyticsTable } from "@/components/analytics-ui";
+import { AnRefreshButton, AnError } from "@/components/dashboard/anChartStyle";
 import { getFullUrl, getAuthenticatedFetchOptions } from "@/config/apiConfig";
 
 interface AmountClientWiseCardProps {
@@ -30,17 +31,12 @@ const formatINR = (n: number | null | undefined): string => {
   return `₹ ${num.toLocaleString("en-IN")}`;
 };
 
-const getPctColor = (pct: number): string => {
-  if (pct > 50) return "#76CDC1";
-  return "#DA7756";
-};
-
-const HEADERS = [
-  "Site Name",
-  "Total Amount",
-  "Paid Amount",
-  "Outstanding Amount",
-  "Outstanding %",
+const COLUMNS = [
+  { key: "site_name", label: "Site Name" },
+  { key: "total_amount", label: "Total Amount" },
+  { key: "paid_amount", label: "Paid Amount" },
+  { key: "outstanding_amount", label: "Outstanding Amount" },
+  { key: "percentage", label: "Outstanding %" },
 ];
 
 // Local-time YYYY-MM-DD (toISOString would shift the date back a day in timezones ahead of UTC)
@@ -95,104 +91,36 @@ const AmountClientWiseCard: React.FC<AmountClientWiseCardProps> = ({
   }, [fetchData]);
 
   return (
-    <div className="bg-white border border-gray-200 rounded-md p-4">
-      <div className="mb-6 pb-3 border-b border-gray-200 -mx-4 px-4 pt-3 flex items-center justify-between">
-        <h3
-          style={{
-            fontFamily: 'Work Sans, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial',
-            fontWeight: 600,
-            fontSize: "16px",
-            lineHeight: "100%",
-            letterSpacing: "0%",
-          }}
-        >
-          Site-wise Outstanding Amount
-        </h3>
-        <RefreshCw
-          className={`w-4 h-4 text-gray-400 cursor-pointer hover:text-gray-600 transition-colors ${loading ? "animate-spin" : ""}`}
-          onClick={() => fetchData()}
-        />
-      </div>
-
-      {error && (
-        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-          {error}
-        </div>
-      )}
-
-      <div className="rounded-xl overflow-hidden border border-gray-200">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr>
-                  {HEADERS.map((h) => (
-                    <th
-                      key={h}
-                      className="px-4 py-3 text-white font-semibold text-xs whitespace-nowrap analytics-header text-center"
-                      style={{ backgroundColor: "#D97655" }}
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  Array.from({ length: 5 }).map((_, i) => (
-                    <tr key={i} style={{ backgroundColor: i % 2 === 0 ? "#ffffff" : "#F6F4EE" }}>
-                      {HEADERS.map((h) => (
-                        <td key={h} className="px-4 py-3 border-b border-gray-100">
-                          <div className="h-4 bg-gray-200 rounded animate-pulse w-3/4 mx-auto" />
-                        </td>
-                      ))}
-                    </tr>
-                  ))
-                ) : rows.length === 0 ? (
-                  <tr>
-                    <td colSpan={HEADERS.length} className="px-4 py-6 text-center text-gray-400 text-sm">
-                      No data available
-                    </td>
-                  </tr>
-                ) : (
-                  rows.map((row, i) => {
-                    const pct = Number(row.percentage) || 0;
-                    const pctColor = getPctColor(pct);
-                    return (
-                      <tr key={i} style={{ backgroundColor: i % 2 === 0 ? "#ffffff" : "#F6F4EE" }}>
-                        <td className="px-4 py-3 text-left font-medium text-gray-800 text-xs border-b border-gray-100 whitespace-nowrap">
-                          {row.site_name || "—"}
-                        </td>
-                        <td className="px-4 py-3 text-left text-xs text-gray-700 border-b border-gray-100 whitespace-nowrap">
-                          {formatINR(row.total_amount)}
-                        </td>
-                        <td className="px-4 py-3 text-left text-xs font-semibold border-b border-gray-100 whitespace-nowrap" style={{ color: "#2E7D6B" }}>
-                          {formatINR(row.paid_amount)}
-                        </td>
-                        <td className="px-4 py-3 text-left text-xs font-semibold border-b border-gray-100 whitespace-nowrap" style={{ color: "#C72030" }}>
-                          {formatINR(row.outstanding_amount)}
-                        </td>
-                        <td className="px-4 py-3 border-b border-gray-100">
-                          <div className="flex items-center gap-2 justify-start">
-                            <div className="flex-1 bg-gray-100 rounded-full h-2 overflow-hidden min-w-[50px]">
-                              <div
-                                className="h-full rounded-full"
-                                style={{ width: `${Math.min(pct, 100)}%`, backgroundColor: "#76CDC1" }}
-                              />
-                            </div>
-                            <span className="text-xs font-semibold whitespace-nowrap" style={{ color: pctColor }}>
-                              {pct}%
-                            </span>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-      </div>
-    </div>
+    <AnalyticsCard
+      title="Site-wise Outstanding Amount"
+      subtitle={rows.length ? `${rows.length} sites` : undefined}
+      actions={<AnRefreshButton onClick={() => fetchData()} loading={loading} />}
+      loading={loading}
+    >
+      {error && <AnError message={error} />}
+      <AnalyticsTable
+        storageKey="exec-amount-client-wise"
+        data={rows}
+        columns={COLUMNS}
+        loading={loading}
+        emptyMessage="No data available for the selected period"
+        renderCell={(row, key) => {
+          if (key === "site_name") return <span className="font-semibold">{row.site_name || "—"}</span>;
+          if (key === "percentage") {
+            const pct = Number(row.percentage) || 0;
+            return (
+              <div className="flex items-center gap-2">
+                <div className="flex-1 h-2 rounded-full overflow-hidden min-w-[50px]" style={{ background: "rgba(26,26,24,.05)" }}>
+                  <div className="h-full rounded-full" style={{ width: `${Math.min(pct, 100)}%`, background: "#5A4BE0" }} />
+                </div>
+                <span className="text-xs font-semibold whitespace-nowrap">{pct}%</span>
+              </div>
+            );
+          }
+          return formatINR(row[key as keyof ClientRow] as number);
+        }}
+      />
+    </AnalyticsCard>
   );
 };
 

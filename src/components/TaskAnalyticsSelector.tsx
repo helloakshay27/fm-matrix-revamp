@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
-import { ChevronDown, BarChart3, PieChart, TrendingUp, Building } from 'lucide-react';
+import { ChevronDown, BarChart3, PieChart, TrendingUp, Building, SlidersHorizontal } from 'lucide-react';
 
 // Define available analytics options
 const taskAnalyticsOptions = [
@@ -69,18 +69,20 @@ export const TaskAnalyticsSelector: React.FC<TaskAnalyticsSelectorProps> = ({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button 
-          className="fm-button-fix fm-button-brand flex items-center gap-2 min-w-[200px] justify-between"
+        <Button
+          variant="ghost"
+          className="flex h-10 min-w-[220px] items-center justify-between gap-2 rounded-xl border border-[rgba(26,26,24,0.09)] bg-white px-4 text-[13px] font-medium text-[#1A1A18] hover:bg-[#F7F6F2]"
         >
-          <span>
+          <span className="flex items-center gap-2">
+            <SlidersHorizontal className="h-4 w-4 text-[rgba(26,26,24,0.68)]" />
             {selectedCount} Report{selectedCount !== 1 ? 's' : ''} Selected
           </span>
-          <ChevronDown className="w-4 h-4" />
+          <ChevronDown className="h-4 w-4 text-[rgba(26,26,24,0.68)]" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-80 p-0 bg-white border shadow-lg z-50">
+      <PopoverContent align="end" sideOffset={6} className="z-50 w-72 rounded-xl border border-[rgba(26,26,24,0.08)] bg-white p-0 shadow-[0_8px_28px_rgba(26,26,24,0.12)]">
         <div className="p-4">
-          <h4 className="font-medium text-sm mb-3">Select Analytics Reports</h4>
+          <h4 className="mb-3 text-[10.5px] font-bold uppercase tracking-[0.09em] text-[rgba(26,26,24,0.48)]">Select Analytics Reports</h4>
           <div className="space-y-3 max-h-60 overflow-y-auto">
             {options.map((option) => {
               const IconComponent = option.icon;
@@ -92,10 +94,10 @@ export const TaskAnalyticsSelector: React.FC<TaskAnalyticsSelectorProps> = ({
                     onCheckedChange={() => toggleOption(option.id)}
                   />
                   <div className="flex items-center space-x-2 flex-1">
-                    <IconComponent className="w-4 h-4 text-muted-foreground" />
+                    <IconComponent className="h-4 w-4 text-[rgba(26,26,24,0.48)]" />
                     <label
                       htmlFor={option.id}
-                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                      className="cursor-pointer text-[12.5px] font-medium leading-none text-[rgba(26,26,24,0.68)] peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                     >
                       {option.label}
                     </label>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Download } from 'lucide-react';
+import { Users, UserCheck, UserX } from 'lucide-react';
+import { AnalyticsCard, AnalyticsKpiCard, AnalyticsKpiGrid } from '@/components/analytics-ui';
 import { visitorSummaryAPI } from '@/services/visitorSummaryAPI';
 import { visitorDownloadAPI } from '@/services/visitorDownloadAPI';
 import { useToast } from '@/hooks/use-toast';
@@ -118,47 +118,22 @@ export const VisitorStatusOverviewCard: React.FC<VisitorStatusOverviewCardProps>
     }
   };
 
+  const { totalVisitors, expectedVisitors, unexpectedVisitors } = visitorData;
+  const pct = (n: number) => (totalVisitors ? `${Math.round((n / totalVisitors) * 100)}% of total` : 'No visitors yet');
+
   return (
-    <Card className={`shadow-sm hover:shadow-lg transition-all duration-200 ${className}`}>
-      <CardHeader className="pb-4">
-        <CardTitle className="text-base sm:text-lg font-bold text-[#C72030]">
-          Visitors Summary
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        {isLoading ? (
-          <div className="flex items-center justify-center h-32">
-            <div className="text-center text-gray-500">Loading...</div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div className="relative text-center p-4 bg-red-50 rounded-lg border border-red-200">
-              {/* <Download
-                className="absolute top-3 right-3 w-4 h-4 cursor-pointer text-[#C72030] hover:text-[#A01829] transition-colors"
-                onClick={() => handleDownload('total')}
-              /> */}
-              <div className="text-2xl font-bold text-[#C72030]">{visitorData.totalVisitors}</div>
-              <div className="text-sm text-red-700 font-medium">Total Visitors</div>
-            </div>
-            <div className="relative text-center p-4 bg-green-50 rounded-lg border border-green-200">
-              {/* <Download
-                className="absolute top-3 right-3 w-4 h-4 cursor-pointer text-green-600 hover:text-green-700 transition-colors"
-                onClick={() => handleDownload('expected')}
-              /> */}
-              <div className="text-2xl font-bold text-green-600">{visitorData.expectedVisitors}</div>
-              <div className="text-sm text-green-700 font-medium">Expected</div>
-            </div>
-            <div className="relative text-center p-4 bg-orange-50 rounded-lg border border-orange-200">
-              {/* <Download
-                className="absolute top-3 right-3 w-4 h-4 cursor-pointer text-orange-600 hover:text-orange-700 transition-colors"
-                onClick={() => handleDownload('unexpected')}
-              /> */}
-              <div className="text-2xl font-bold text-orange-600">{visitorData.unexpectedVisitors}</div>
-              <div className="text-sm text-orange-700 font-medium">Unexpected</div>
-            </div>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+    <AnalyticsCard
+      title="Visitors Summary"
+      subtitle={totalVisitors ? `${expectedVisitors} expected and ${unexpectedVisitors} unexpected visitors in this range` : undefined}
+      className={className}
+      loading={isLoading}
+      onDownload={dateRange ? () => handleDownload('total') : undefined}
+    >
+      <AnalyticsKpiGrid columns={3}>
+        <AnalyticsKpiCard label="Total Visitors" value={totalVisitors.toLocaleString()} detail="All visitors" icon={<Users size={18} />} />
+        <AnalyticsKpiCard label="Expected" value={expectedVisitors.toLocaleString()} detail={pct(expectedVisitors)} icon={<UserCheck size={18} />} delay={1} />
+        <AnalyticsKpiCard label="Unexpected" value={unexpectedVisitors.toLocaleString()} detail={pct(unexpectedVisitors)} icon={<UserX size={18} />} delay={2} />
+      </AnalyticsKpiGrid>
+    </AnalyticsCard>
   );
 };

@@ -3,15 +3,14 @@ import { createPortal } from "react-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-// Grey intensity scale — light to dark, never black. "No tickets" is the lightest neutral so it still
-// reads as a distinct "nothing here" state. (The previous coral #DA7756 for the busiest cells was being
-// recoloured purple by the dashboard theme's legacy-colour remap, so this scale avoids that hex.)
-const HEATMAP_ZERO_COLOR = "#ECEBE6";
+// Blue intensity scale built from infoBlue #2F6FE0 — pale tint to the full colour. "No tickets" is the
+// palest tint so it still reads as a distinct "nothing here" state.
+const HEATMAP_ZERO_COLOR = "#EAF0FC";
 const HEATMAP_LEGEND = [
   { color: HEATMAP_ZERO_COLOR, label: "No tickets" },
-  { color: "#D9D7D0", label: "Light" },
-  { color: "#B5B3AB", label: "Moderate" },
-  { color: "#7E7C75", label: "Busiest" },
+  { color: "#BCD0F6", label: "Light" },
+  { color: "#78A0EC", label: "Moderate" },
+  { color: "#2F6FE0", label: "Busiest" },
 ];
 const HEATMAP_COLORS = HEATMAP_LEGEND.slice(1).map((s) => s.color);
 
@@ -116,7 +115,7 @@ export function TicketHeatmapCard({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 mt-3">
+        <div className="flex flex-wrap gap-x-5 gap-y-1.5 mt-3">
           {HEATMAP_LEGEND.map((item) => (
             <div key={item.label} className="flex items-center gap-2 text-brand-caption text-brand-text-light">
               <span className="h-4 w-4 rounded-md flex-shrink-0" style={{ backgroundColor: item.color }} />

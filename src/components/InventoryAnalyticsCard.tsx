@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { INVENTORY_ANALYTICS_PALETTE } from '@/styles/chartPalette';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LabelList, LineChart, Line, Legend } from 'recharts';
-import { Button } from '@/components/ui/button';
+import { AnalyticsDonut, AnalyticsBarList, AnalyticsTable, AnalyticsKpiCard, AnalyticsKpiGrid, WrappedAxisTick } from '@/components/analytics-ui';
 import { Download, Loader2, Info, RefreshCw } from 'lucide-react';
 import { inventoryAnalyticsDownloadAPI } from '@/services/inventoryAnalyticsDownloadAPI';
 import { toast } from 'sonner';
@@ -10,6 +9,24 @@ const isInventoryAnalyticsTotalRow = (row: Record<string, unknown>) =>
   row.is_total === true || Object.values(row).some(
     (value) => typeof value === 'string' && value.trim().toLowerCase() === 'total'
   );
+
+const INVENTORY_CONSUMPTION_COLUMNS = [
+  { key: 'date', label: 'Date' },
+  { key: 'product', label: 'Product' },
+  { key: 'unit', label: 'Unit' },
+  { key: 'opening', label: 'Opening' },
+  { key: 'addition', label: 'Addition' },
+  { key: 'consumption', label: 'Consumption' },
+  { key: 'current_stock', label: 'Current Stock' },
+  { key: 'cost_per_unit', label: 'Cost/Unit' },
+  { key: 'cost', label: 'Total Cost' },
+];
+
+const renderInventoryConsumptionCell = (row: Record<string, any>, key: string) => {
+  const v = row[key];
+  const bold = isInventoryAnalyticsTotalRow(row) || key === 'date' || key === 'product';
+  return bold ? <span className="font-semibold">{v}</span> : v;
+};
 
 interface InventoryAnalyticsCardProps {
   title: string;
@@ -120,36 +137,32 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
   if (!data) {
     const showDownload = !['itemsStatus', 'categoryWise'].includes(type);
     return (
-      <div className={`relative bg-white rounded-lg border border-gray-200 p-6 shadow-sm ${className}`}>
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-bold" style={{ color: titleColor || '#DA7756' }}>{title}</h3>
+      <div className={`an-card ${className}`}>
+        <div className="an-head">
+          <div className="an-title">{title}</div>
           {showDownload && (
-            <div
-              className="p-1 rounded hover:bg-gray-100 transition-colors cursor-pointer"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                handleDownload(e);
-              }}
-              onPointerDown={(e) => e.stopPropagation()}
-              onMouseDown={(e) => e.stopPropagation()}
-            >
-              {downloadLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin text-gray-600" />
-              ) : (
-                <Download className="w-4 h-4 text-gray-600 hover:text-blue-600" />
-              )}
+            <div className="an-acts">
+              <div
+                className="an-gbtn"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleDownload(e);
+                }}
+                onPointerDown={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
+              >
+                {downloadLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+              </div>
             </div>
           )}
         </div>
-        <div className="flex items-center justify-center h-32 text-gray-500">
-          No data available
-        </div>
+        <div className="an-empty">No data available</div>
         {downloadLoading && (
-          <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center z-10 rounded-lg">
-            <div className="flex flex-col items-center gap-3 text-white">
-              <Loader2 className="w-8 h-8 animate-spin" />
-              <span className="text-sm font-medium">Exporting...</span>
+          <div className="an-loading">
+            <div className="flex flex-col items-center gap-2" style={{ color: 'rgba(26,26,24,.68)' }}>
+              <Loader2 className="w-6 h-6 animate-spin" />
+              <span className="text-xs font-medium">Exporting...</span>
             </div>
           </div>
         )}
@@ -157,32 +170,60 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
     );
   }
 
+  const getSubtitle = (): string | undefined => {
+    const d = localData ?? data;
+    if (!d) return undefined;
+    switch (type) {
+      case 'itemsStatus': {
+        const critical = Number(d.count_of_critical_items) || 0;
+        const totalItems = Number(d.total_items) || (Number(d.count_of_active_items) || 0) + (Number(d.count_of_inactive_items) || 0);
+        return totalItems > 0 ? `${critical} of ${totalItems} items are critical` : undefined;
+      }
+
+      case 'categoryWise': {
+        const rows = Array.isArray(d.category_counts) ? d.category_counts : [];
+        if (!rows.length) return undefined;
+        const top = [...rows].sort((a: any, b: any) => (Number(b.item_count) || 0) - (Number(a.item_count) || 0))[0];
+        return `${top.group_name} is the largest category (${top.item_count})`;
+      }
+      case 'consumptionReportGreen': {
+        if (!d.response || typeof d.response !== 'object') return undefined;
+        const rows = Object.entries(d.response).map(([k, v]) => [k, Number(v) || 0] as [string, number]).sort((a, b) => b[1] - a[1]);
+        return rows.length && rows[0][1] > 0 ? `${rows[0][0]} has the highest consumption (${rows[0][1]})` : undefined;
+      }
+      case 'inventoryConsumptionOverSite': {
+        if (!d.response || typeof d.response !== 'object') return undefined;
+        const rows = Object.entries(d.response).map(([k, v]) => [k, Number(v) || 0] as [string, number]).sort((a, b) => b[1] - a[1]);
+        return rows.length && rows[0][1] > 0 ? `${rows[0][0]} consumed the most (${rows[0][1]})` : undefined;
+      }
+      case 'inventoryCostOverMonth':
+        return 'Monthly inventory cost for the selected period';
+      case 'currentMinimumStockGreen':
+      case 'currentMinimumStockNonGreen': {
+        if (!Array.isArray(d.response)) return undefined;
+        const low = d.response.filter((item: any) => {
+          const st: any = Object.values(item)[0];
+          return st && Number(st.Current_Stock) < Number(st.Minimum_Stock);
+        }).length;
+        return `${low} of ${d.response.length} products are below minimum stock`;
+      }
+      default:
+        return undefined;
+    }
+  };
+
   const renderContent = () => {
     switch (type) {
       case 'inventoryConsumptionOverSite': {
-        // Render each site as a small box with consumption value, compact UI
         if (!data.response || typeof data.response !== 'object') {
-          return <div>No site consumption data available</div>;
+          return <div className="an-empty">No site consumption data available</div>;
         }
-        const sites = Object.entries(data.response);
-        return (
-          <div className="flex flex-wrap gap-2 min-h-[60px]">
-            {sites.map(([site, value]: [string, any], idx: number) => (
-              <div
-                key={site}
-                className="bg-[#f6f4ee] rounded shadow p-2 min-w-[70px] flex flex-col items-center h-[60px] justify-center"
-                style={{ fontSize: '0.85rem' }}
-              >
-                <div className="font-semibold text-[#DA7756] text-xs">{site}</div>
-                <div className="font-bold text-gray-800 text-base mt-1">{value}</div>
-              </div>
-            ))}
-          </div>
-        );
+        const siteRows = Object.entries(data.response).map(([site, value]: [string, any]) => ({ name: site, value: Number(value) || 0 }));
+        return <AnalyticsBarList data={[...siteRows].sort((x, y) => y.value - x.value)} unit="units" />;
       }
       case 'inventoryCostOverMonth': {
         // Bar chart view (improved UI)
-        if (!data.response || typeof data.response !== 'object') return <div>No cost data available</div>;
+        if (!data.response || typeof data.response !== 'object') return <div className="an-empty">No cost data available</div>;
 
         const monthOrder = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
         const raw = Object.entries(data.response).map(([month, value]: [string, any]) => ({
@@ -208,9 +249,9 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
         const CustomTooltip: React.FC<any> = ({ active, payload, label }) => {
           if (active && payload && payload.length) {
             return (
-              <div className="bg-white border border-gray-200 rounded px-3 py-2 shadow-sm text-xs">
-                <div className="font-semibold text-gray-700 mb-1">{label}</div>
-                <div className="text-gray-600">Cost: <span className="font-medium text-gray-900">{currency}{payload[0].value}</span></div>
+              <div className="bg-white rounded-lg px-3 py-2 text-xs" style={{ border: '1px solid rgba(26,26,24,.09)' }}>
+                <div className="font-semibold mb-1" style={{ color: '#1A1A18' }}>{label}</div>
+                <div style={{ color: 'rgba(26,26,24,.68)' }}>Cost: <span className="font-medium" style={{ color: '#1A1A18' }}>{currency}{payload[0].value}</span></div>
               </div>
             );
           }
@@ -221,87 +262,66 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
           <div className="w-full space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="text-sm text-gray-600 flex items-center gap-2">
-                <span className="w-3 h-3 rounded-sm" style={{ backgroundColor: INVENTORY_ANALYTICS_PALETTE[0] }}></span>
-                <span className="font-medium text-gray-700">Monthly Cost</span>
+                <span className="w-2.5 h-2.5 rounded-[3px]" style={{ backgroundColor: '#5A4BE0' }}></span>
+                <span className="font-medium" style={{ color: 'rgba(26,26,24,.68)' }}>Monthly Cost</span>
               </div>
-              <div className="text-sm font-semibold text-gray-800">Total: <span className="text-[#DA7756]">{currency}{total}</span></div>
+              <div className="text-sm font-semibold" style={{ color: '#1A1A18' }}>Total: {currency}{total}</div>
             </div>
             <div className="w-full h-[260px]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 5, right: 10, left: 0, bottom: 48 }} barCategoryGap={20}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                  <CartesianGrid stroke="rgba(26,26,24,.08)" vertical={false} />
                   <XAxis
                     dataKey="label"
-                    tick={{ fontSize: 12 }}
+                    tick={{ fontSize: 11, fill: 'rgba(26,26,24,.48)' }}
                     interval={0}
                     tickLine={false}
-                    label={{ value: 'Month', position: 'bottom', offset: 10, fill: '#374151', fontSize: 12 }}
+                    axisLine={false}
+                    label={{ value: 'Month', position: 'bottom', offset: 10, fill: 'rgba(26,26,24,.48)', fontSize: 11 }}
                   />
                   <YAxis
                     domain={yDomain}
                     tickFormatter={(v) => `${currency}${formatNumber(v)}`}
-                    tick={{ fontSize: 11 }}
+                    tick={{ fontSize: 11, fill: 'rgba(26,26,24,.48)' }}
+                    tickLine={false}
+                    axisLine={false}
                     width={70}
-                    label={{ value: `Cost (${currency})`, angle: -90, position: 'insideLeft', offset: 8, fill: '#374151', fontSize: 12 }}
+                    label={{ value: `Cost (${currency})`, angle: -90, position: 'insideLeft', offset: 8, fill: 'rgba(26,26,24,.48)', fontSize: 11 }}
                   />
                   <Tooltip content={<CustomTooltip />} />
-                  <Bar dataKey="cost" fill={INVENTORY_ANALYTICS_PALETTE[0]} radius={[4, 4, 0, 0]} maxBarSize={50}>
-                    <LabelList dataKey="cost" position="top" formatter={(v: number) => v ? `${currency}${formatNumber(v)}` : ''} className="text-[10px] fill-gray-800 font-medium" />
+                  <Bar dataKey="cost" fill="#5A4BE0" radius={[6, 6, 0, 0]} maxBarSize={44}>
+                    <LabelList dataKey="cost" position="top" formatter={(v: number) => v ? `${currency}${formatNumber(v)}` : ''} style={{ fontSize: 11, fill: '#1A1A18', fontWeight: 500 }} />
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
             {!hasNonZero && (
-              <div className="text-xs text-gray-500 italic">No cost recorded in the selected period.</div>
+              <div className="text-xs italic" style={{ color: 'rgba(26,26,24,.48)' }}>No cost recorded in the selected period.</div>
             )}
           </div>
         );
       }
       case 'inventoryConsumptionNonGreen': {
         if (!data.response || !Array.isArray(data.response)) {
-          return <div>No consumption data available</div>;
+          return <div className="an-empty">No consumption data available</div>;
         }
         return (
           <div className="overflow-x-auto">
-            <table className="min-w-full table-auto">
-              <thead>
-                <tr className="bg-gray-50">
-                  <th className="px-4 py-2 text-center text-sm font-medium !text-white bg-[#DA7756]">Date</th>
-                  <th className="px-4 py-2 text-center text-sm font-medium !text-white bg-[#DA7756]">Product</th>
-                  <th className="px-4 py-2 text-center text-sm font-medium !text-white bg-[#DA7756]">Unit</th>
-                  <th className="px-4 py-2 text-center text-sm font-medium !text-white bg-[#DA7756]">Opening</th>
-                  <th className="px-4 py-2 text-center text-sm font-medium !text-white bg-[#DA7756]">Addition</th>
-                  <th className="px-4 py-2 text-center text-sm font-medium !text-white bg-[#DA7756]">Consumption</th>
-                  <th className="px-4 py-2 text-center text-sm font-medium !text-white bg-[#DA7756]">Current Stock</th>
-                  <th className="px-4 py-2 text-center text-sm font-medium !text-white bg-[#DA7756]">Cost/Unit</th>
-                  <th className="px-4 py-2 text-center text-sm font-medium !text-white bg-[#DA7756]">Total Cost</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.response.map((row: any, index: number) => (
-                  <tr key={index} className="border-t">
-                    <td className="px-4 py-2 text-left text-sm text-gray-600">{row.date}</td>
-                    <td className="px-4 py-2 text-left text-sm text-gray-600">{row.product}</td>
-                    <td className="px-4 py-2 text-left text-sm text-gray-600">{row.unit}</td>
-                    <td className="px-4 py-2 text-left text-sm text-gray-600">{row.opening}</td>
-                    <td className="px-4 py-2 text-left text-sm text-gray-600">{row.addition}</td>
-                    <td className="px-4 py-2 text-left text-sm text-gray-600">{row.consumption}</td>
-                    <td className="px-4 py-2 text-left text-sm text-gray-600">{row.current_stock}</td>
-                    <td className="px-4 py-2 text-left text-sm text-gray-600">{row.cost_per_unit}</td>
-                    <td className="px-4 py-2 text-left text-sm text-gray-600">{row.cost}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <AnalyticsTable
+              storageKey="inventory-consumption-non-green"
+              data={(data.response as any[]).map((row, index) => ({ ...row, id: `${index}` }))}
+              columns={INVENTORY_CONSUMPTION_COLUMNS}
+              renderCell={(row, key) => renderInventoryConsumptionCell(row, key)}
+            />
             {data.info?.info && (
-              <div className="mt-4 text-xs text-gray-500">{data.info.info}</div>
+              <div className="mt-4 text-xs" style={{ color: 'rgba(26,26,24,.48)' }}>{data.info.info}</div>
             )}
           </div>
         );
       }
       case 'consumptionReportNonGreen': {
         if (!localData?.response || !Array.isArray(localData.response)) {
-          return <div>No consumption data available</div>;
+          return <div className="an-empty">No consumption data available</div>;
         }
         // Responsive rendering: cards on small screens, table on >=sm
         return (
@@ -311,7 +331,7 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
               {localData.response.map((row: any, index: number) => (
                 <div
                   key={index}
-                  className={`border border-gray-200 rounded-md p-3 ${isInventoryAnalyticsTotalRow(row) ? 'bg-[var(--color-surface)] [&_*]:font-semibold [&_*]:text-[var(--color-text)]' : 'bg-white'}`}
+                  className={`rounded-lg p-3 border border-[rgba(26,26,24,0.09)] ${isInventoryAnalyticsTotalRow(row) ? 'bg-[var(--color-surface)] [&_*]:font-semibold [&_*]:text-[var(--color-text)]' : 'bg-white'}`}
                 >
                   {/* <div className="flex items-center justify-between text-[13px]">
                     <span className="text-gray-500">Date</span>
@@ -365,44 +385,13 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
             {/* Tablet/Desktop: Scrollable table */}
             <div className="overflow-x-auto -mx-3 sm:mx-0">
               <div className="min-w-[900px] px-3 sm:px-0">
-                <div className="overflow-hidden rounded-2xl border border-gray-200">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr>
-                        {['Date', 'Product', 'Unit', 'Opening', 'Addition', 'Consumption', 'Current Stock', 'Cost/Unit', 'Total Cost'].map((heading) => (
-                          <th
-                            key={heading}
-                            className="analytics-header whitespace-nowrap px-5 py-[11px] text-center text-[10.5px] font-bold uppercase tracking-[0.09em] text-[var(--color-ink-48)]"
-                            style={{ backgroundColor: 'var(--color-surface)' }}
-                          >
-                            {heading}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {localData.response.map((row: any, index: number) => {
-                        const isTotalRow = isInventoryAnalyticsTotalRow(row);
-                        return (
-                          <tr
-                            key={index}
-                            className={isTotalRow ? '[&>td]:font-semibold [&>td]:text-[var(--color-text)]' : ''}
-                            style={{ backgroundColor: isTotalRow ? 'var(--color-surface)' : index % 2 === 0 ? '#ffffff' : '#F6F4EE' }}
-                          >
-                            <td className="whitespace-nowrap border-b border-[var(--color-line)] px-4 py-3 text-left text-xs font-medium text-gray-800">{row.date}</td>
-                            <td className="break-words border-b border-[var(--color-line)] px-4 py-3 text-left text-xs font-medium text-gray-800">{row.product}</td>
-                            <td className="border-b border-[var(--color-line)] px-4 py-3 text-left text-xs text-gray-800">{row.unit}</td>
-                            <td className="border-b border-[var(--color-line)] px-4 py-3 text-left text-xs text-gray-800">{row.opening}</td>
-                            <td className="border-b border-[var(--color-line)] px-4 py-3 text-left text-xs text-gray-800">{row.addition}</td>
-                            <td className="border-b border-[var(--color-line)] px-4 py-3 text-left text-xs text-gray-800">{row.consumption}</td>
-                            <td className="border-b border-[var(--color-line)] px-4 py-3 text-left text-xs text-gray-800">{row.current_stock}</td>
-                            <td className="border-b border-[var(--color-line)] px-4 py-3 text-left text-xs text-gray-800">{row.cost_per_unit}</td>
-                            <td className="border-b border-[var(--color-line)] px-4 py-3 text-left text-xs text-gray-800">{row.cost}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                <div className="overflow-hidden">
+                  <AnalyticsTable
+              storageKey="inventory-consumption-report-non-green"
+              data={(localData.response as any[]).map((row, index) => ({ ...row, id: `${index}` }))}
+              columns={INVENTORY_CONSUMPTION_COLUMNS}
+              renderCell={(row, key) => renderInventoryConsumptionCell(row, key)}
+            />
                 </div>
               </div>
             </div>
@@ -411,71 +400,39 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
       }
 
       case 'itemsStatus': {
-        // Convert status data to chart format with safe fallbacks
-        // Chart colors requested: Critical #8B7355, Non-Critical #DBC2A9, Eco-friendly #d1d5db
-        const statusChartData = [
-          { name: 'Active', value: Number(data?.count_of_active_items) || 0, color: INVENTORY_ANALYTICS_PALETTE[0] },
-          { name: 'Inactive', value: Number(data?.count_of_inactive_items) || 0, color: INVENTORY_ANALYTICS_PALETTE[1] },
-          { name: 'Critical', value: Number(data?.count_of_critical_items) || 0, color: INVENTORY_ANALYTICS_PALETTE[2] },
-          { name: 'Non-Critical', value: Number(data?.count_of_non_critical_items) || 0, color: INVENTORY_ANALYTICS_PALETTE[3] },
-          { name: 'Eco-friendly', value: Number(data?.eco_friendly) || 0, color: INVENTORY_ANALYTICS_PALETTE[4] }
+        // The donut shows one exclusive split (active vs inactive) so slices add up to the total.
+        // Critical / non-critical / eco-friendly overlap with it, so they are shown as separate figures.
+        const active = Number(data?.count_of_active_items) || 0;
+        const inactive = Number(data?.count_of_inactive_items) || 0;
+        const total = Number(data?.total_items) || active + inactive;
+        const extras = [
+          { label: 'Critical', value: Number(data?.count_of_critical_items) || 0 },
+          { label: 'Non-Critical', value: Number(data?.count_of_non_critical_items) || 0 },
+          { label: 'Eco-friendly', value: Number(data?.eco_friendly) || 0 },
         ];
-        const total = Number(data?.total_items) || statusChartData.reduce((sum, item) => sum + (item.value || 0), 0);
-        const withPct = statusChartData.map((s) => ({
-          ...s,
-          pct: total > 0 ? Math.round((s.value / total) * 100) : 0,
-        }));
 
         return (
-          <div className="w-full h-full">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-              {/* Donut with centered total */}
-              <div className="relative mx-auto">
-                <ResponsiveContainer width={240} height={240}>
-                  <PieChart>
-                    <Pie
-                      data={withPct}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={70}
-                      outerRadius={100}
-                      paddingAngle={2}
-                      dataKey="value"
-                      isAnimationActive={false}
-                      stroke="#fff"
-                    >
-                      {withPct.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(value: number, name: string, props: any) => [`${value}`, withPct[props.index]?.name]} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <div className="text-center">
-                    <div className="text-3xl font-extrabold text-gray-900 leading-tight">{total}</div>
-                    <div className="text-[11px] uppercase tracking-wide text-gray-500">Total Items</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Legend with counts and tiny progress (includes eco-friendly) */}
-              <div className="space-y-3 w-full">
-                {withPct.map((item, idx) => (
-                  <div key={idx} className="space-y-1.5">
-                    <div className="flex items-center gap-2">
-                      <span className="inline-block w-3.5 h-3.5 rounded-full" style={{ backgroundColor: item.color }}></span>
-                      <span className="text-sm font-medium text-gray-700">{item.name}</span>
-                      <span className="ml-auto text-sm font-semibold text-gray-900">{item.value}</span>
-                      <span className="text-xs text-gray-500 w-10 text-right">{item.pct}%</span>
-                    </div>
-                    <div className="w-full h-1.5 bg-gray-200 rounded">
-                      <div className="h-1.5 rounded" style={{ width: `${item.pct}%`, backgroundColor: item.color }} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+          <div className="flex flex-col gap-4">
+            <AnalyticsDonut
+              data={[
+                { name: 'Active', value: active, color: '#5A4BE0' },
+                { name: 'Inactive', value: inactive, color: '#2F6FE0' },
+              ]}
+              total={total}
+              totalLabel="Total Items"
+              emphasis="Active"
+            />
+            <AnalyticsKpiGrid columns={3} flush>
+              {extras.map((e, i) => (
+                <AnalyticsKpiCard
+                  key={e.label}
+                  label={e.label}
+                  value={e.value.toLocaleString()}
+                  detail={total > 0 ? `${Math.round((e.value / total) * 100)}% of total` : undefined}
+                  delay={i}
+                />
+              ))}
+            </AnalyticsKpiGrid>
           </div>
         );
       }
@@ -484,49 +441,19 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
         // Show a bar chart for category_wise using category_counts
         const categoryData = Array.isArray(localData?.category_counts) ? localData.category_counts : [];
         return (
-          <div className="space-y-4">
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={categoryData} margin={{ top: 20, right: 30, left: 20, bottom: 48 }}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis
-                  dataKey="group_name"
-                  angle={-45}
-                  textAnchor="end"
-                  interval={0}
-                  height={80}
-                  label={{ value: 'Category', position: 'bottom', offset: 10, fill: '#374151', fontSize: 12 }}
-                />
-                <YAxis
-                  allowDecimals={false}
-                  label={{
-                    value: 'Stock Count',
-                    angle: -90,
-                    position: 'insideLeft',
-                    offset: 8,
-                    fill: '#374151',
-                    fontSize: 12,
-                  }}
-                />
-                <Tooltip />
-                <Bar dataKey="item_count" fill={INVENTORY_ANALYTICS_PALETTE[0]} />
-              </BarChart>
-            </ResponsiveContainer>
-            <div className="flex justify-center gap-6 mt-4 flex-wrap">
-              {categoryData.map((item, index) => (
-                <div key={index} className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded-sm" style={{ backgroundColor: INVENTORY_ANALYTICS_PALETTE[0] }}></div>
-                  <span className="text-sm font-medium text-gray-700">{item.group_name}: {item.item_count}</span>
-                </div>
-              ))}
-            </div>
-          </div>
+          <AnalyticsBarList
+            data={categoryData
+              .map((c: any) => ({ name: String(c.group_name ?? ''), value: Number(c.item_count) || 0 }))
+              .sort((x: any, y: any) => y.value - x.value)}
+            unit="items"
+          />
         );
       }
 
       case 'greenConsumption': {
         // Show a table for green_consumption using the API response
         if (!localData?.response || !Array.isArray(localData.response)) {
-          return <div>No consumption data available</div>;
+          return <div className="an-empty">No consumption data available</div>;
         }
         // Responsive rendering: cards on small screens, table on >=sm
         return (
@@ -536,7 +463,7 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
               {localData.response.map((row: any, index: number) => (
                 <div
                   key={index}
-                  className={`border border-gray-200 rounded-md p-3 ${isInventoryAnalyticsTotalRow(row) ? 'bg-[var(--color-surface)] [&_*]:font-semibold [&_*]:text-[var(--color-text)]' : 'bg-white'}`}
+                  className={`rounded-lg p-3 border border-[rgba(26,26,24,0.09)] ${isInventoryAnalyticsTotalRow(row) ? 'bg-[var(--color-surface)] [&_*]:font-semibold [&_*]:text-[var(--color-text)]' : 'bg-white'}`}
                 >
                   <div className="flex items-center justify-between text-[13px]">
                     <span className="text-gray-500">Date</span>
@@ -590,44 +517,13 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
             {/* Tablet/Desktop: Scrollable table */}
             <div className="overflow-x-auto -mx-3 sm:mx-0">
               <div className="min-w-[900px] px-3 sm:px-0">
-                <div className="overflow-hidden rounded-2xl border border-gray-200">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr>
-                        {['Date', 'Product', 'Unit', 'Opening', 'Addition', 'Consumption', 'Current Stock', 'Cost/Unit', 'Total Cost'].map((heading) => (
-                          <th
-                            key={heading}
-                            className="analytics-header whitespace-nowrap px-5 py-[11px] text-center text-[10.5px] font-bold uppercase tracking-[0.09em] text-[var(--color-ink-48)]"
-                            style={{ backgroundColor: 'var(--color-surface)' }}
-                          >
-                            {heading}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {localData.response.map((row: any, index: number) => {
-                        const isTotalRow = isInventoryAnalyticsTotalRow(row);
-                        return (
-                          <tr
-                            key={index}
-                            className={isTotalRow ? '[&>td]:font-semibold [&>td]:text-[var(--color-text)]' : ''}
-                            style={{ backgroundColor: isTotalRow ? 'var(--color-surface)' : index % 2 === 0 ? '#ffffff' : '#F6F4EE' }}
-                          >
-                            <td className="whitespace-nowrap border-b border-[var(--color-line)] px-4 py-3 text-left text-xs font-medium text-gray-800">{row.date}</td>
-                            <td className="break-words border-b border-[var(--color-line)] px-4 py-3 text-left text-xs font-medium text-gray-800">{row.product}</td>
-                            <td className="border-b border-[var(--color-line)] px-4 py-3 text-left text-xs text-gray-800">{row.unit}</td>
-                            <td className="border-b border-[var(--color-line)] px-4 py-3 text-left text-xs text-gray-800">{row.opening}</td>
-                            <td className="border-b border-[var(--color-line)] px-4 py-3 text-left text-xs text-gray-800">{row.addition}</td>
-                            <td className="border-b border-[var(--color-line)] px-4 py-3 text-left text-xs text-gray-800">{row.consumption}</td>
-                            <td className="border-b border-[var(--color-line)] px-4 py-3 text-left text-xs text-gray-800">{row.current_stock}</td>
-                            <td className="border-b border-[var(--color-line)] px-4 py-3 text-left text-xs text-gray-800">{row.cost_per_unit}</td>
-                            <td className="border-b border-[var(--color-line)] px-4 py-3 text-left text-xs text-gray-800">{row.cost}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                <div className="overflow-hidden">
+                  <AnalyticsTable
+              storageKey="inventory-consumption-green"
+              data={(localData.response as any[]).map((row, index) => ({ ...row, id: `${index}` }))}
+              columns={INVENTORY_CONSUMPTION_COLUMNS}
+              renderCell={(row, key) => renderInventoryConsumptionCell(row, key)}
+            />
                 </div>
               </div>
             </div>
@@ -638,49 +534,22 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
       case 'consumptionReportGreen': {
         // Show a bar chart and info for consumption_report_green using the API response
         if (!localData?.response || typeof localData.response !== 'object') {
-          return <div>No consumption report data available</div>;
+          return <div className="an-empty">No consumption report data available</div>;
         }
         const consumptionData = Object.entries(localData.response).map(([product, value]) => ({
           name: product,
           value: value
         }));
         return (
-          <div className="space-y-4">
-            {/* Legend */}
-            <div className="flex items-center justify-end gap-4 mb-2 text-sm flex-wrap">
-              <div className="flex items-center gap-2">
-                <div className="w-4 h-4 rounded" style={{ backgroundColor: INVENTORY_ANALYTICS_PALETTE[0] }} />
-                <span className="text-xs">Consumption</span>
-              </div>
-            </div>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={consumptionData} margin={{ top: 10, right: 10, left: 0, bottom: 60 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
-                <XAxis
-                  dataKey="name"
-                  angle={-45}
-                  textAnchor="end"
-                  interval={0}
-                  height={65}
-                  tick={{ fill: '#9CA3AF', fontSize: 10 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  allowDecimals={false}
-                  tick={{ fill: '#9CA3AF', fontSize: 10 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  contentStyle={{ borderRadius: 8, border: '1px solid #e5e7eb', fontSize: 12 }}
-                />
-                <Bar dataKey="value" fill={INVENTORY_ANALYTICS_PALETTE[0]} radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-            {/* Info section */}
+          <div className="space-y-3">
+            <AnalyticsBarList
+              data={consumptionData
+                .map((d) => ({ name: d.name, value: Number(d.value) || 0 }))
+                .sort((x, y) => y.value - x.value)}
+              unit="units"
+            />
             {localData?.info?.info && (
-              <div className="mt-4 text-xs text-gray-500">{localData.info.info}</div>
+              <div className="mt-2 text-xs" style={{ color: 'rgba(26,26,24,.48)' }}>{localData.info.info}</div>
             )}
           </div>
         );
@@ -688,7 +557,7 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
 
       case 'currentMinimumStockNonGreen': {
         if (!data.response || !Array.isArray(data.response)) {
-          return <div>No minimum stock data available</div>;
+          return <div className="an-empty">No minimum stock data available</div>;
         }
         const chartRows = data.response.map((item: any) => {
           const product = Object.keys(item)[0];
@@ -707,34 +576,34 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
           const { x, y, value } = props;
           if (value == null) return null;
           if (chartRows.length > 25) return null;
-            return <text x={x} y={y - 6} textAnchor="middle" fontSize={11} fontWeight={600} fill="#111">{value}</text>;
+            return <text x={x} y={y - 6} textAnchor="middle" fontSize={11} fontWeight={600} fill="#1A1A18">{value}</text>;
         };
 
         return (
           <div className="w-full h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={chartRows} margin={{ top: 10, right: 30, left: 50, bottom: 50 }}>
-                <CartesianGrid stroke="#e5e7eb" strokeDasharray="3 3" />
-                <XAxis dataKey="product" angle={-30} textAnchor="end" interval={0} height={70} tick={{ fontSize: 12, fill: '#374151' }} />
-                <YAxis width={80} domain={yDomainNG} allowDecimals={false} tick={{ fontSize: 12, fill: '#374151' }} label={{ value: 'Stock', angle: -90, position: 'insideLeft', offset: 8, fill: '#374151', fontSize: 12 }} />
-                <Tooltip formatter={(v:number) => v} cursor={{ stroke: '#9ca3af', strokeDasharray: '4 4' }} />
-                <Legend verticalAlign="bottom" align="center" height={32} iconType="square" wrapperStyle={{ paddingTop: 12 }} />
-                <Line type="monotone" dataKey="minimum" name="Minimum Stock" stroke={INVENTORY_ANALYTICS_PALETTE[0]} strokeWidth={2} dot={{ r: 4, fill: INVENTORY_ANALYTICS_PALETTE[0], stroke: '#ffffff', strokeWidth: 1 }} activeDot={{ r: 6 }} strokeDasharray="4 2" label={renderValueLabelNG} />
-                <Line type="monotone" dataKey="current" name="Current Stock" stroke={INVENTORY_ANALYTICS_PALETTE[1]} strokeWidth={2} dot={{ r: 5, fill: INVENTORY_ANALYTICS_PALETTE[1], stroke: '#ffffff', strokeWidth: 1 }} activeDot={{ r: 7 }} label={renderValueLabelNG} />
+                <CartesianGrid stroke="rgba(26,26,24,.08)" vertical={false} />
+                <XAxis tick={<WrappedAxisTick />} interval={0} height={60} dataKey="product" axisLine={false} tickLine={false} />
+                <YAxis width={80} domain={yDomainNG} allowDecimals={false} tick={{ fontSize: 11, fill: 'rgba(26,26,24,.48)' }} axisLine={false} tickLine={false} label={{ value: 'Stock', angle: -90, position: 'insideLeft', offset: 8, fill: 'rgba(26,26,24,.48)', fontSize: 11 }} />
+                <Tooltip formatter={(v:number) => v} cursor={{ stroke: 'rgba(26,26,24,.28)', strokeDasharray: '4 4' }} contentStyle={{ border: '1px solid rgba(26,26,24,.09)', borderRadius: 10, boxShadow: 'none', fontSize: 12 }} />
+                <Legend verticalAlign="bottom" align="center" height={32} iconType="circle" iconSize={8} wrapperStyle={{ paddingTop: 12, fontSize: 12, color: 'rgba(26,26,24,.68)' }} />
+                <Line type="monotone" dataKey="minimum" name="Minimum Stock" stroke={"#5A4BE0"} strokeWidth={2} dot={{ r: 3, fill: "#5A4BE0", stroke: '#ffffff', strokeWidth: 1 }} activeDot={{ r: 6 }} strokeDasharray="4 2" label={renderValueLabelNG} />
+                <Line type="monotone" dataKey="current" name="Current Stock" stroke={"#2F6FE0"} strokeWidth={2} dot={{ r: 5, fill: "#2F6FE0", stroke: '#ffffff', strokeWidth: 1 }} activeDot={{ r: 7 }} label={renderValueLabelNG} />
               </LineChart>
             </ResponsiveContainer>
             {!hasValues && (
-              <div className="text-xs text-center text-gray-500 mt-2">All values are zero for the selected range.</div>
+              <div className="text-xs text-center mt-2" style={{ color: 'rgba(26,26,24,.48)' }}>All values are zero for the selected range.</div>
             )}
             {data.info?.info && (
-              <div className="mt-2 text-xs text-gray-500">{data.info.info}</div>
+              <div className="mt-2 text-xs" style={{ color: 'rgba(26,26,24,.48)' }}>{data.info.info}</div>
             )}
           </div>
         );
       }
       case 'currentMinimumStockGreen': {
         if (!data.response || !Array.isArray(data.response)) {
-          return <div>No minimum stock data available</div>;
+          return <div className="an-empty">No minimum stock data available</div>;
         }
         // Transform into chart-friendly dataset
         const chartRows = data.response.map((item: any) => {
@@ -757,7 +626,7 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
             // Skip labels if too many points
           if (chartRows.length > 25) return null;
           return (
-            <text x={x} y={y - 6} textAnchor="middle" fontSize={11} fontWeight={600} fill="#111">{value}</text>
+            <text x={x} y={y - 6} textAnchor="middle" fontSize={11} fontWeight={600} fill="#1A1A18">{value}</text>
           );
         };
 
@@ -765,47 +634,50 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
           <div className="w-full h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={chartRows} margin={{ top: 10, right: 30, left: 50, bottom: 50 }}>
-                <CartesianGrid stroke="#e5e7eb" strokeDasharray="3 3" />
-                <XAxis dataKey="product" angle={-30} textAnchor="end" interval={0} height={70} tick={{ fontSize: 12, fill: '#374151' }} />
-                <YAxis width={80} domain={yDomain} allowDecimals={false} tick={{ fontSize: 12, fill: '#374151' }} label={{ value: 'Stock', angle: -90, position: 'insideLeft', offset: 8, fill: '#374151', fontSize: 12 }} />
-                <Tooltip formatter={(v:number) => v} cursor={{ stroke: '#9ca3af', strokeDasharray: '4 4' }} />
-                <Legend verticalAlign="bottom" align="center" height={32} iconType="square" wrapperStyle={{ paddingTop: 12 }} />
-                <Line type="monotone" dataKey="minimum" name="Minimum Stock" stroke={INVENTORY_ANALYTICS_PALETTE[0]} strokeWidth={2} dot={{ r: 4, fill: INVENTORY_ANALYTICS_PALETTE[0], stroke: '#ffffff', strokeWidth: 1 }} activeDot={{ r: 6 }} strokeDasharray="4 2" label={renderValueLabel} />
-                <Line type="monotone" dataKey="current" name="Current Stock" stroke={INVENTORY_ANALYTICS_PALETTE[1]} strokeWidth={2} dot={{ r: 5, fill: INVENTORY_ANALYTICS_PALETTE[1], stroke: '#ffffff', strokeWidth: 1 }} activeDot={{ r: 7 }} label={renderValueLabel} />
+                <CartesianGrid stroke="rgba(26,26,24,.08)" vertical={false} />
+                <XAxis tick={<WrappedAxisTick />} interval={0} height={60} dataKey="product" axisLine={false} tickLine={false} />
+                <YAxis width={80} domain={yDomain} allowDecimals={false} tick={{ fontSize: 11, fill: 'rgba(26,26,24,.48)' }} axisLine={false} tickLine={false} label={{ value: 'Stock', angle: -90, position: 'insideLeft', offset: 8, fill: 'rgba(26,26,24,.48)', fontSize: 11 }} />
+                <Tooltip formatter={(v:number) => v} cursor={{ stroke: 'rgba(26,26,24,.28)', strokeDasharray: '4 4' }} contentStyle={{ border: '1px solid rgba(26,26,24,.09)', borderRadius: 10, boxShadow: 'none', fontSize: 12 }} />
+                <Legend verticalAlign="bottom" align="center" height={32} iconType="circle" iconSize={8} wrapperStyle={{ paddingTop: 12, fontSize: 12, color: 'rgba(26,26,24,.68)' }} />
+                <Line type="monotone" dataKey="minimum" name="Minimum Stock" stroke={"#5A4BE0"} strokeWidth={2} dot={{ r: 3, fill: "#5A4BE0", stroke: '#ffffff', strokeWidth: 1 }} activeDot={{ r: 6 }} strokeDasharray="4 2" label={renderValueLabel} />
+                <Line type="monotone" dataKey="current" name="Current Stock" stroke={"#2F6FE0"} strokeWidth={2} dot={{ r: 5, fill: "#2F6FE0", stroke: '#ffffff', strokeWidth: 1 }} activeDot={{ r: 7 }} label={renderValueLabel} />
               </LineChart>
             </ResponsiveContainer>
             {!hasValues && (
-              <div className="text-xs text-center text-gray-500 mt-2">All values are zero for the selected range.</div>
+              <div className="text-xs text-center mt-2" style={{ color: 'rgba(26,26,24,.48)' }}>All values are zero for the selected range.</div>
             )}
             {data.info?.info && (
-              <div className="mt-2 text-xs text-gray-500">{data.info.info}</div>
+              <div className="mt-2 text-xs" style={{ color: 'rgba(26,26,24,.48)' }}>{data.info.info}</div>
             )}
           </div>
         );
       }
 
       default:
-        return <div>Chart type not supported</div>;
+        return <div className="an-empty">Chart type not supported</div>;
     }
   };
 
   return (
-  <div className={`relative bg-white rounded-lg border border-gray-200 p-4 shadow-sm h-[420px] flex flex-col ${className}`}>
-      <div className="flex items-center justify-between mb-4 shrink-0">
-        <h3 className="text-lg font-bold" style={{ color: titleColor || '#DA7756' }}>{title}</h3>
-        <div className="flex items-center gap-2">
+  <div className={`an-card min-h-[420px] flex flex-col ${className}`}>
+      <div className="an-head shrink-0">
+        <div>
+          <div className="an-title">{title}</div>
+          {getSubtitle() ? <div className="an-sub">{getSubtitle()}</div> : null}
+        </div>
+        <div className="an-acts">
           {type === 'greenConsumption' && (
             <>
               {/* Info tooltip icon */}
               <div
-                className="p-1 rounded hover:bg-gray-100 transition-colors cursor-default"
+                className="an-gbtn"
                 title={localData?.info?.info || ''}
               >
-                <Info className="w-4 h-4 text-gray-600" />
+                <Info className="w-4 h-4" />
               </div>
               {/* Refresh icon */}
               <div
-                className={`p-1 rounded hover:bg-gray-100 transition-colors cursor-pointer ${refreshLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
+                className={`an-gbtn ${refreshLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
                 onClick={async (e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -843,9 +715,9 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
                 title="Refresh"
               >
                 {refreshLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-gray-600" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <RefreshCw className="w-4 h-4 text-gray-600 hover:text-blue-600" />
+                  <RefreshCw className="w-4 h-4" />
                 )}
               </div>
             </>
@@ -854,14 +726,14 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
             <>
               {/* Info tooltip icon */}
               <div
-                className="p-1 rounded hover:bg-gray-100 transition-colors cursor-default"
+                className="an-gbtn"
                 title={localData?.info || ''}
               >
-                <Info className="w-4 h-4 text-gray-600" />
+                <Info className="w-4 h-4" />
               </div>
               {/* Refresh icon */}
               <div
-                className={`p-1 rounded hover:bg-gray-100 transition-colors cursor-pointer ${refreshLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
+                className={`an-gbtn ${refreshLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
                 onClick={async (e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -899,9 +771,9 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
                 title="Refresh"
               >
                 {refreshLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-gray-600" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <RefreshCw className="w-4 h-4 text-gray-600 hover:text-blue-600" />
+                  <RefreshCw className="w-4 h-4" />
                 )}
               </div>
             </>
@@ -909,13 +781,13 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
           {type === 'inventoryCostOverMonth' && (
             <>
               <div
-                className="p-1 rounded hover:bg-gray-100 transition-colors cursor-default"
+                className="an-gbtn"
                 title={localData?.info?.info || ''}
               >
-                <Info className="w-4 h-4 text-gray-600" />
+                <Info className="w-4 h-4" />
               </div>
               <div
-                className={`p-1 rounded hover:bg-gray-100 transition-colors cursor-pointer ${refreshLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
+                className={`an-gbtn ${refreshLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
                 onClick={async (e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -953,9 +825,9 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
                 title="Refresh"
               >
                 {refreshLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-gray-600" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <RefreshCw className="w-4 h-4 text-gray-600 hover:text-blue-600" />
+                  <RefreshCw className="w-4 h-4" />
                 )}
               </div>
             </>
@@ -963,13 +835,13 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
           {type === 'consumptionReportGreen' && (
             <>
               <div
-                className="p-1 rounded hover:bg-gray-100 transition-colors cursor-default"
+                className="an-gbtn"
                 title={localData?.info?.info || ''}
               >
-                <Info className="w-4 h-4 text-gray-600" />
+                <Info className="w-4 h-4" />
               </div>
               <div
-                className={`p-1 rounded hover:bg-gray-100 transition-colors cursor-pointer ${refreshLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
+                className={`an-gbtn ${refreshLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
                 onClick={async (e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -1007,9 +879,9 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
                 title="Refresh"
               >
                 {refreshLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-gray-600" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <RefreshCw className="w-4 h-4 text-gray-600 hover:text-blue-600" />
+                  <RefreshCw className="w-4 h-4" />
                 )}
               </div>
             </>
@@ -1017,13 +889,13 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
           {type === 'consumptionReportNonGreen' && (
             <>
               <div
-                className="p-1 rounded hover:bg-gray-100 transition-colors cursor-default"
+                className="an-gbtn"
                 title={localData?.info?.info || ''}
               >
-                <Info className="w-4 h-4 text-gray-600" />
+                <Info className="w-4 h-4" />
               </div>
               <div
-                className={`p-1 rounded hover:bg-gray-100 transition-colors cursor-pointer ${refreshLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
+                className={`an-gbtn ${refreshLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
                 onClick={async (e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -1061,9 +933,9 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
                 title="Refresh"
               >
                 {refreshLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-gray-600" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <RefreshCw className="w-4 h-4 text-gray-600 hover:text-blue-600" />
+                  <RefreshCw className="w-4 h-4" />
                 )}
               </div>
             </>
@@ -1071,13 +943,13 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
           {type === 'currentMinimumStockGreen' && (
             <>
               <div
-                className="p-1 rounded hover:bg-gray-100 transition-colors cursor-default"
+                className="an-gbtn"
                 title={`${localData?.info?.current_stock_info || ''} ${localData?.info?.minimum_stock_info || ''}`.trim()}
               >
-                <Info className="w-4 h-4 text-gray-600" />
+                <Info className="w-4 h-4" />
               </div>
               <div
-                className={`p-1 rounded hover:bg-gray-100 transition-colors cursor-pointer ${refreshLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
+                className={`an-gbtn ${refreshLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
                 onClick={async (e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -1115,9 +987,9 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
                 title="Refresh"
               >
                 {refreshLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-gray-600" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <RefreshCw className="w-4 h-4 text-gray-600 hover:text-blue-600" />
+                  <RefreshCw className="w-4 h-4" />
                 )}
               </div>
             </>
@@ -1125,13 +997,13 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
           {type === 'currentMinimumStockNonGreen' && (
             <>
               <div
-                className="p-1 rounded hover:bg-gray-100 transition-colors cursor-default"
+                className="an-gbtn"
                 title={`${localData?.info?.current_stock_info || ''} ${localData?.info?.minimum_stock_info || ''}`.trim()}
               >
-                <Info className="w-4 h-4 text-gray-600" />
+                <Info className="w-4 h-4" />
               </div>
               <div
-                className={`p-1 rounded hover:bg-gray-100 transition-colors cursor-pointer ${refreshLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
+                className={`an-gbtn ${refreshLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
                 onClick={async (e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -1169,9 +1041,9 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
                 title="Refresh"
               >
                 {refreshLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-gray-600" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <RefreshCw className="w-4 h-4 text-gray-600 hover:text-blue-600" />
+                  <RefreshCw className="w-4 h-4" />
                 )}
               </div>
             </>
@@ -1179,13 +1051,13 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
           {type === 'itemsStatus' && (
             <>
               <div
-                className="p-1 rounded hover:bg-gray-100 transition-colors cursor-default"
+                className="an-gbtn"
                 title={localData?.info || ''}
               >
-                <Info className="w-4 h-4 text-gray-600" />
+                <Info className="w-4 h-4" />
               </div>
               <div
-                className={`p-1 rounded hover:bg-gray-100 transition-colors cursor-pointer ${refreshLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
+                className={`an-gbtn ${refreshLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
                 onClick={async (e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -1223,16 +1095,16 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
                 title="Refresh"
               >
                 {refreshLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-gray-600" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <RefreshCw className="w-4 h-4 text-gray-600 hover:text-blue-600" />
+                  <RefreshCw className="w-4 h-4" />
                 )}
               </div>
             </>
           )}
           {!['itemsStatus', 'categoryWise'].includes(type) && (
             <div
-              className="p-1 rounded hover:bg-gray-100 transition-colors cursor-pointer"
+              className="an-gbtn"
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -1242,9 +1114,9 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
               onMouseDown={(e) => e.stopPropagation()}
             >
               {downloadLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin text-gray-600" />
+                <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
-                <Download className="w-4 h-4 text-gray-600 hover:text-blue-600" />
+                <Download className="w-4 h-4" />
               )}
             </div>
           )}
@@ -1254,8 +1126,8 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
         {refreshLoading ? (
           <div className="absolute inset-0 bg-white flex items-center justify-center z-30 rounded-lg">
             <div className="flex flex-col items-center gap-3">
-              <Loader2 className="w-10 h-10 animate-spin text-[#DA7756]" />
-              <span className="text-sm font-semibold text-gray-700">Refreshing data...</span>
+              <Loader2 className="w-8 h-8 animate-spin" style={{ color: 'rgba(26,26,24,.48)' }} />
+              <span className="text-sm font-medium" style={{ color: 'rgba(26,26,24,.68)' }}>Refreshing data...</span>
             </div>
           </div>
         ) : null}
@@ -1266,10 +1138,10 @@ export const InventoryAnalyticsCard: React.FC<InventoryAnalyticsCardProps> = ({
         )}
       </div>
       {downloadLoading && (
-        <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center z-10 rounded-lg">
-          <div className="flex flex-col items-center gap-3 text-white">
-            <Loader2 className="w-8 h-8 animate-spin" />
-            <span className="text-sm font-medium">Exporting...</span>
+        <div className="an-loading">
+          <div className="flex flex-col items-center gap-2" style={{ color: 'rgba(26,26,24,.68)' }}>
+            <Loader2 className="w-6 h-6 animate-spin" />
+            <span className="text-xs font-medium">Exporting...</span>
           </div>
         </div>
       )}

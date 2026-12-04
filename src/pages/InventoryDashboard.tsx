@@ -1360,17 +1360,17 @@ export const InventoryDashboard = () => {
           defaultValue="list"
           className="w-full"
         >
-          <TabsList className="grid w-full grid-cols-2 bg-white border border-gray-200">
+          <TabsList className="inline-flex h-auto w-fit gap-0.5 rounded-xl border-0 bg-[rgba(26,26,24,0.055)] p-[3px]">
             <TabsTrigger
               value="list"
-              className="flex items-center gap-2 data-[state=active]:bg-[#EDEAE3] data-[state=active]:text-[#C72030] data-[state=inactive]:bg-white data-[state=inactive]:text-black border-none font-semibold"
+              className="flex items-center gap-2 rounded-[10px] border-none px-4 py-2 text-[13px] font-medium data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#1A1A18] data-[state=active]:shadow-[0_1px_2px_rgba(26,26,24,0.12)] data-[state=inactive]:bg-transparent data-[state=inactive]:text-[rgba(26,26,24,0.55)]"
             >
               <Package className="w-4 h-4" />
               <span className="hidden sm:inline">Inventory List</span>
             </TabsTrigger>
             <TabsTrigger
               value="analytics"
-              className="flex items-center gap-2 data-[state=active]:bg-[#EDEAE3] data-[state=active]:text-[#C72030] data-[state=inactive]:bg-white data-[state=inactive]:text-black border-none font-semibold"
+              className="flex items-center gap-2 rounded-[10px] border-none px-4 py-2 text-[13px] font-medium data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#1A1A18] data-[state=active]:shadow-[0_1px_2px_rgba(26,26,24,0.12)] data-[state=inactive]:bg-transparent data-[state=inactive]:text-[rgba(26,26,24,0.55)]"
             >
               <BarChart3 className="w-4 h-4" />
               <span className="hidden sm:inline">Analytics</span>
@@ -1386,13 +1386,12 @@ export const InventoryDashboard = () => {
                 <Button
                   onClick={() => setIsAnalyticsFilterOpen(true)}
                   variant="ghost"
-                  className="fm-button-fix fm-button-brand flex items-center gap-2"
+                  className="flex h-10 items-center gap-2 rounded-xl border border-[rgba(26,26,24,0.09)] bg-white px-4 text-[13px] font-medium text-[#1A1A18] hover:bg-[#F7F6F2]"
                 >
-                  <CalendarIcon className="w-4 h-4 text-gray-600" />
-                  <span className="text-sm font-medium text-gray-700">
+                  <CalendarIcon className="w-4 h-4 text-[rgba(26,26,24,0.68)]" />
+                  <span className="text-[13px] font-medium text-[#1A1A18]">
                     {getAnalyticsDateRangeLabel()}
                   </span>
-                  <Filter className="w-4 h-4 text-gray-600" />
                 </Button>
               </div>
               <InventoryAnalyticsSelector
