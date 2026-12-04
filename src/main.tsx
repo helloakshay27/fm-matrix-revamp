@@ -14,6 +14,7 @@ import { getPostHogSuperProperties } from "./utils/posthogContext.ts";
 import { attachPostHogDebugLogger } from "./utils/posthogDebug.ts";
 import { installDownloadTracking } from "./utils/downloadTracking.ts";
 import { installNetworkMonitor } from "./utils/networkMonitor.ts";
+import { installDetailErrorToasts } from "./utils/detailErrorToasts.ts";
 // import { registerServiceWorker } from "./utils/pwa.ts";
 
 // Register service worker for PWA
@@ -41,6 +42,9 @@ window.addEventListener("vite:preloadError", () => {
   window.location.reload();
 });
 setTimeout(() => sessionStorage.removeItem(RELOAD_ONCE_KEY), 10_000);
+
+// "Not authorized" toast on any API 403, and "Not found" on a 404 for a single record.
+installDetailErrorToasts();
 
 // App-wide toasts for slow requests, unreachable server and offline/online —
 // see utils/networkMonitor.ts for why this patches fetch/XHR globally.
