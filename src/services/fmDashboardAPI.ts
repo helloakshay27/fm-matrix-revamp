@@ -2421,3 +2421,29 @@ export type UtilityResponse = Record<string, unknown>;
 export function fetchUtilityEndpoint(endpoint: UtilityEndpoint, params: FmDashboardParams): Promise<UtilityResponse> {
   return fetchFmDashboardJson<UtilityResponse>(`/fm_dashboard/utility/energy/${endpoint}.json`, params);
 }
+
+// ============================================================================
+// Value Added Services (F&B, Parking, Facility booking & seating, Mailroom) — see fm_dashboard_vas_frontend_api.md
+// ============================================================================
+
+export const VAS_ENDPOINTS = [
+  "fnb_overview",
+  "parking_overview",
+  "facility_overview",
+  "mailroom_overview",
+] as const;
+
+export type VasEndpoint = (typeof VAS_ENDPOINTS)[number];
+
+const VAS_ENDPOINT_GROUPS: Record<VasEndpoint, string> = {
+  fnb_overview: "fnb",
+  parking_overview: "parking",
+  facility_overview: "facility",
+  mailroom_overview: "mailroom",
+};
+
+export type VasResponse = Record<string, unknown>;
+
+export function fetchVasEndpoint(endpoint: VasEndpoint, params: FmDashboardParams): Promise<VasResponse> {
+  return fetchFmDashboardJson<VasResponse>(`/fm_dashboard/${VAS_ENDPOINT_GROUPS[endpoint]}/${endpoint}.json`, params);
+}

@@ -1,5 +1,6 @@
 import {
   StatHeroCard,
+  AreaTrendChartCard,
   PieChartCard,
   BarChartCard,
   StatListCard,
@@ -11,8 +12,12 @@ import {
 } from "@/components/charts";
 import { VEDA_COLORS, VEDA_PIE_PROPS } from "@/styles/vedaTheme";
 import { gridItem, ModuleSection, useSectionScroll } from "@/components/dashboard/moduleGrid";
+import { EmptyStateCard } from "@/components/dashboard/FinancePanel";
+import { makeEmptyMessage, type EndpointData } from "@/components/dashboard/securityData";
+import type { VasDashboardData, VasDashboardErrors } from "@/hooks/useFmDashboardData";
+import type { VasEndpoint } from "@/services/fmDashboardAPI";
 
-const { purple, blue, growth, warning, danger, olive, mint } = VEDA_COLORS;
+const { purple, blue, growth, warning, danger, olive } = VEDA_COLORS;
 
 interface OsrRow {
   id: string;
@@ -47,33 +52,155 @@ const OSR_ROWS: OsrRow[] = [
 interface VasPanelProps {
   activeSection: string;
   visibleKeys?: Set<string>;
+  data?: VasDashboardData;
+  errors?: VasDashboardErrors;
+  loading?: boolean;
 }
 
-export function VasPanel({ activeSection, visibleKeys }: VasPanelProps) {
+// F&B, Parking, Facility booking, Seat utilisation and Mailroom bind fm_dashboard_vas_frontend_api.md. OSR, the
+// site-wise parking bookings card, seat-request rejection and Loyalty have no endpoint in that document and stay
+// as they were. A missing value stays "—" (never an invented 0); a real 0 is shown as 0.
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
+const asObj = (v: unknown): Obj | undefined => (isObj(v) ? v : undefined);
+const asArr = (v: unknown): Obj[] => (Array.isArray(v) ? v.filter(isObj) : []);
+const n = (v: unknown): number | null => {
+  if (v == null || v === "") return null;
+  const x = typeof v === "number" ? v : Number(v);
+  return Number.isFinite(x) ? x : null;
+};
+const fmt = (v: number | null, suffix = ""): string => (v == null ? "—" : `${Number(v.toFixed(1)).toLocaleString("en-IN")}${suffix}`);
+const dayLabel = (iso: unknown): string => {
+  if (typeof iso !== "string") return "";
+  const d = new Date(`${iso}T00:00:00`);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
+};
+
+export function VasPanel({ activeSection, visibleKeys, data = {}, errors = {}, loading = false }: VasPanelProps) {
   const registerRef = useSectionScroll(activeSection);
+  const emptyMessage = makeEmptyMessage(data as EndpointData, errors, loading);
+  const empty = (title: string, subtitle: string | undefined, ep: VasEndpoint, message?: string) => (
+    <EmptyStateCard title={title} subtitle={subtitle} message={data[ep] === undefined ? emptyMessage(ep) : message ?? emptyMessage(ep)} className="h-full" />
+  );
+  const heroValue = (v: string, ep: VasEndpoint) => (v !== "—" ? v : data[ep] === undefined && loading ? "Loading…" : "—");
+
+  // ---- F&B -----------------------------------------------------------------
+  const fnbRes = data.fnb_overview as Obj | null | undefined;
+  const fnbOrders = asObj(fnbRes?.fnb_orders);
+  const fnbStatus = asObj(fnbRes?.fnb_order_status);
+  const fnbTotal = n(fnbOrders?.total_orders);
+  const fnbPending = n(fnbOrders?.pending_orders);
+  const fnbRestaurants = n(fnbOrders?.restaurant_count);
+  const restaurantRows = asArr(fnbOrders?.restaurant_breakdown);
+  const statusRows = asArr(fnbStatus?.status_breakdown).map((r) => ({ name: String(r.status ?? "—"), value: n(r.count) ?? 0 }));
+  const statusTotal = n(fnbStatus?.total);
+
+  // ---- Parking -------------------------------------------------------------
+  const parkRes = data.parking_overview as Obj | null | undefined;
+  const util = asObj(parkRes?.parking_utilisation);
+  const totalSlots = n(util?.total_slots);
+  const occupiedSlots = n(util?.occupied_slots);
+  const vacantSlots = n(util?.vacant_slots);
+  const utilPct = n(util?.utilisation_percent);
+  const parkingConfigured = totalSlots != null && totalSlots > 0;
+  const parkingNotConfigured = "Parking not configured for this site";
+  const floorOcc = asObj(parkRes?.floor_occupancy);
+  const floors = asArr(floorOcc?.floors);
+  const thisLabel = dayLabel(floorOcc?.this_day) || "This day";
+  const lastLabel = dayLabel(floorOcc?.last_day) || "Last day";
+  const vehicleTypes = asArr(asObj(parkRes?.vehicle_type_split)?.types);
+  const cancelled = asObj(parkRes?.cancelled_bookings);
+  const cancelThis = asObj(cancelled?.this_day);
+  const cancelLast = asObj(cancelled?.last_day);
+  const clients = asArr(asObj(parkRes?.client_allocation)?.clients);
+  const peak = asObj(parkRes?.peak_hour_trends);
+  const peakHours = asArr(peak?.hours);
+  const peakDays = n(peak?.days_with_bookings);
+
+  // ---- Facility ------------------------------------------------------------
+  const facRes = data.facility_overview as Obj | null | undefined;
+  const bookingStatus = asObj(facRes?.booking_status_breakdown);
+  const bookingRows = asArr(bookingStatus?.status_breakdown);
+  const bookingTotal = n(bookingStatus?.total);
+  const activity = asObj(facRes?.facility_booking_activity);
+  const facilities = asArr(activity?.facilities);
+  const facWindow = asObj(facRes?.filters);
+  const facSubtitle = facWindow?.default_window === true ? "Last 30 days" : facWindow?.from_date && facWindow?.to_date ? `${dayLabel(facWindow.from_date)} – ${dayLabel(facWindow.to_date)}` : undefined;
+  const seatCats = asArr(asObj(facRes?.seat_utilisation)?.categories);
+
+  // ---- Mailroom ------------------------------------------------------------
+  const mailRes = data.mailroom_overview as Obj | null | undefined;
+  const mail = asObj(mailRes?.mailroom);
 
   const fnbItems = [
     gridItem("vas-osr-kpi", 0, 0, 4, 3, <StatHeroCard tone="peach" label="OSR Pending" value="9" accent="error" subtitle="All pending · oldest Feb 2025 (15mo)" className="h-full" />),
-    gridItem("vas-fnb-kpi", 4, 0, 4, 3, <StatHeroCard tone="purple" label="F&B Orders" value="190" accent="neutral" subtitle="3 restaurants · 42 pending" className="h-full" />),
-    gridItem("vas-parking-kpi", 8, 0, 4, 3, <StatHeroCard tone="blue" label="Parking Utilisation" value="6%" accent="warning" subtitle="6 of 99 slots · 93 vacant" progress={6} className="h-full" />),
+    gridItem(
+      "vas-fnb-kpi",
+      4,
+      0,
+      4,
+      3,
+      <StatHeroCard
+        tone="purple"
+        label="F&B Orders"
+        value={heroValue(fmt(fnbTotal), "fnb_overview")}
+        accent="neutral"
+        subtitle={fnbTotal === 0 ? "No orders in this period" : fnbTotal != null ? `${fmt(fnbRestaurants)} restaurants · ${fmt(fnbPending)} pending` : emptyMessage("fnb_overview")}
+        className="h-full"
+      />
+    ),
+    gridItem(
+      "vas-parking-kpi",
+      8,
+      0,
+      4,
+      3,
+      <StatHeroCard
+        tone="blue"
+        label="Parking Utilisation"
+        value={heroValue(utilPct != null ? `${fmt(utilPct)}%` : "—", "parking_overview")}
+        accent="warning"
+        subtitle={parkRes && !parkingConfigured ? parkingNotConfigured : utilPct != null ? `${fmt(occupiedSlots)} of ${fmt(totalSlots)} slots · ${fmt(vacantSlots)} vacant` : emptyMessage("parking_overview")}
+        progress={utilPct ?? undefined}
+        className="h-full"
+      />
+    ),
     gridItem(
       "vas-fnb-status",
       0,
       3,
-      12,
+      7,
       6,
-      <PieChartCard
-        {...VEDA_PIE_PROPS}
-        title="F&B Order Status"
-        subtitle="190 orders · Confirmed / Accepted / Pending"
-        data={[
-          { name: "Confirmed", value: 96 },
-          { name: "Accepted", value: 52 },
-          { name: "Pending", value: 42 },
-        ]}
-        centerLabel="190"
-        className="h-full overflow-auto"
-      />
+      statusRows.length === 0 || !statusTotal ? (
+        empty("F&B Order Status", "Orders by status", "fnb_overview", "No orders")
+      ) : (
+        <PieChartCard
+          {...VEDA_PIE_PROPS}
+          title="F&B Order Status"
+          subtitle={`${fmt(statusTotal)} orders · Pending / Confirmed / Completed / Cancelled`}
+          data={statusRows}
+          centerLabel={fmt(statusTotal)}
+          className="h-full overflow-auto"
+        />
+      )
+    ),
+    gridItem(
+      "vas-fnb-restaurants",
+      7,
+      3,
+      5,
+      6,
+      restaurantRows.length === 0 ? (
+        empty("Orders by restaurant", "Highest first", "fnb_overview", "No orders in this period")
+      ) : (
+        <StatListCard
+          title="Orders by restaurant"
+          subtitle={`${fmt(fnbRestaurants ?? restaurantRows.length)} restaurants with orders`}
+          maxRows={9}
+          className="h-full overflow-auto"
+          rows={restaurantRows.map((r) => ({ label: String(r.restaurant_name ?? "—"), value: fmt(n(r.order_count)) }))}
+        />
+      )
     ),
   ];
 
@@ -146,19 +273,24 @@ export function VasPanel({ activeSection, visibleKeys }: VasPanelProps) {
       0,
       5,
       5,
-      <ProgressListCard
-        title="Parking Utilisation"
-        subtitle="93 of 99 slots vacant"
-        className="h-full overflow-auto"
-        sections={[
-          {
-            rows: [
-              { label: "Occupied", value: "6", percent: 6, color: warning },
-              { label: "Vacant", value: "93", percent: 94, color: growth },
-            ],
-          },
-        ]}
-      />
+      !parkingConfigured ? (
+        empty("Parking Utilisation", undefined, "parking_overview", parkingNotConfigured)
+      ) : (
+        <ProgressListCard
+          title="Parking Utilisation"
+          subtitle={`${fmt(vacantSlots)} of ${fmt(totalSlots)} slots vacant · ${dayLabel(util?.date)}`}
+          className="h-full overflow-auto"
+          footnote={n(util?.allocated_slots) != null ? `${fmt(n(util?.allocated_slots))} permanently allocated · ${fmt(n(util?.daily_booked_slots))} booked for the day` : undefined}
+          sections={[
+            {
+              rows: [
+                { label: "Occupied", value: fmt(occupiedSlots), percent: utilPct ?? 0, color: warning },
+                { label: "Vacant", value: fmt(vacantSlots), percent: Math.max(0, 100 - (utilPct ?? 0)), color: growth },
+              ],
+            },
+          ]}
+        />
+      )
     ),
     gridItem(
       "vas-parking-free",
@@ -166,24 +298,23 @@ export function VasPanel({ activeSection, visibleKeys }: VasPanelProps) {
       0,
       7,
       5,
-      <BarChartCard
-        title="Free vs Paid allocation, by client"
-        subtitle="Who is holding free space they may not need"
-        data={[
-          { client: "Client A", free: 22, paid: 4 },
-          { client: "Client B", free: 14, paid: 8 },
-          { client: "Client C", free: 18, paid: 1 },
-          { client: "FM", free: 6, paid: 2 },
-        ]}
-        categoryKey="client"
-        stacked
-        series={[
-          { dataKey: "free", name: "Free" },
-          { dataKey: "paid", name: "Paid" },
-        ]}
-        seriesColors={[olive, purple]}
-        className="h-full overflow-auto"
-      />
+      clients.length === 0 ? (
+        empty("Free vs Paid allocation, by client", "Who is holding free space they may not need", "parking_overview", "No client parking allocation")
+      ) : (
+        <BarChartCard
+          title="Free vs Paid allocation, by client"
+          subtitle="Who is holding free space they may not need"
+          data={clients.map((c) => ({ client: String(c.client_name ?? "—"), free: n(c.free_parking) ?? 0, paid: n(c.paid_parking) ?? 0 }))}
+          categoryKey="client"
+          stacked
+          series={[
+            { dataKey: "free", name: "Free" },
+            { dataKey: "paid", name: "Paid" },
+          ]}
+          seriesColors={[olive, purple]}
+          className="h-full overflow-auto"
+        />
+      )
     ),
     gridItem(
       "vas-parking-bookings",
@@ -207,25 +338,25 @@ export function VasPanel({ activeSection, visibleKeys }: VasPanelProps) {
       8,
       6,
       6,
-      <BarChartCard
-        title="Floor-wise Occupancy"
-        subtitle="This day vs last day"
-        showInfoIcon
-        data={[
-          { floor: "B1 Upper", today: 82, yesterday: 64 },
-          { floor: "B1 Lower", today: 41, yesterday: 44 },
-          { floor: "B2", today: 18, yesterday: 22 },
-          { floor: "Podium", today: 9, yesterday: 11 },
-        ]}
-        categoryKey="floor"
-        orientation="horizontal"
-        series={[
-          { dataKey: "today", name: "Today" },
-          { dataKey: "yesterday", name: "Yesterday" },
-        ]}
-        seriesColors={[purple, blue]}
-        className="h-full overflow-auto"
-      />
+      floors.length === 0 ? (
+        empty("Floor-wise Occupancy", "This day vs last day", "parking_overview", parkingConfigured ? "No floor data for these days" : parkingNotConfigured)
+      ) : (
+        <BarChartCard
+          title="Floor-wise Occupancy"
+          subtitle="This day vs last day"
+          showInfoIcon
+          unit="%"
+          data={floors.map((f) => ({ floor: String(f.floor_name ?? "—"), [thisLabel]: n(f.this_day_percent) ?? 0, [lastLabel]: n(f.last_day_percent) ?? 0 }))}
+          categoryKey="floor"
+          orientation="horizontal"
+          series={[
+            { dataKey: thisLabel, name: thisLabel },
+            { dataKey: lastLabel, name: lastLabel },
+          ]}
+          seriesColors={[purple, blue]}
+          className="h-full overflow-auto"
+        />
+      )
     ),
     gridItem(
       "vas-parking-2w",
@@ -233,47 +364,73 @@ export function VasPanel({ activeSection, visibleKeys }: VasPanelProps) {
       8,
       6,
       6,
-      <BarChartCard
-        title="2W / 4W Occupancy Split"
-        subtitle="Is capacity allocated to match demand?"
-        showInfoIcon
-        data={[
-          { type: "2W occupied", count: 12 },
-          { type: "2W vacant", count: 40 },
-          { type: "4W occupied", count: 28 },
-          { type: "4W vacant", count: 4 },
-        ]}
-        categoryKey="type"
-        series={[{ dataKey: "count", name: "Slots" }]}
-        categoryColors={[growth, mint, danger, warning]}
-        insight="4W is near saturation while 2W has spare capacity."
-        className="h-full overflow-auto"
-      />
+      vehicleTypes.length === 0 ? (
+        empty("2W / 4W Occupancy Split", "Is capacity allocated to match demand?", "parking_overview", parkingConfigured ? "No vehicle-type allocation" : parkingNotConfigured)
+      ) : (
+        <BarChartCard
+          title="2W / 4W Occupancy Split"
+          subtitle="Occupied vs vacant slots per vehicle type"
+          showInfoIcon
+          stacked
+          data={vehicleTypes.map((t) => ({ type: String(t.vehicle_type ?? "—"), occupied: n(t.occupied_slots) ?? 0, vacant: n(t.vacant_slots) ?? 0 }))}
+          categoryKey="type"
+          series={[
+            { dataKey: "occupied", name: "Occupied" },
+            { dataKey: "vacant", name: "Vacant" },
+          ]}
+          seriesColors={[danger, growth]}
+          className="h-full overflow-auto"
+        />
+      )
+    ),
+    gridItem(
+      "vas-parking-cancel",
+      0,
+      14,
+      5,
+      5,
+      !cancelThis && !cancelLast ? (
+        empty("Cancelled Bookings", "Cancellation rate, this day vs last day", "parking_overview")
+      ) : (n(cancelThis?.total_bookings) ?? 0) === 0 && (n(cancelLast?.total_bookings) ?? 0) === 0 ? (
+        empty("Cancelled Bookings", "Cancellation rate, this day vs last day", "parking_overview", "No bookings on these days")
+      ) : (
+        <BarChartCard
+          title="Cancelled Bookings"
+          subtitle="Cancellation rate, this day vs last day"
+          unit="%"
+          data={[
+            { day: dayLabel(cancelThis?.date) || "This day", rate: n(cancelThis?.cancellation_rate) ?? 0 },
+            { day: dayLabel(cancelLast?.date) || "Last day", rate: n(cancelLast?.cancellation_rate) ?? 0 },
+          ]}
+          categoryKey="day"
+          series={[{ dataKey: "rate", name: "Cancellation rate" }]}
+          seriesColors={[danger]}
+          insight={`${fmt(n(cancelThis?.cancelled_bookings))} of ${fmt(n(cancelThis?.total_bookings))} cancelled this day · ${fmt(n(cancelLast?.cancelled_bookings))} of ${fmt(n(cancelLast?.total_bookings))} last day`}
+          insightVariant="plain"
+          className="h-full overflow-auto"
+        />
+      )
     ),
     gridItem(
       "vas-parking-peak",
-      0,
-      14,
-      12,
       5,
-      <BarChartCard
-        title="Peak Hour Trends"
-        subtitle="When during the day does parking peak?"
-        data={[
-          { hour: "7", n: 12 },
-          { hour: "8", n: 40 },
-          { hour: "9", n: 68 },
-          { hour: "12", n: 22 },
-          { hour: "17", n: 30 },
-          { hour: "18", n: 61 },
-          { hour: "19", n: 24 },
-        ]}
-        categoryKey="hour"
-        series={[{ dataKey: "n", name: "Arrivals" }]}
-        seriesColors={[blue]}
-        insight="Two peaks — morning arrival and evening departure — with a long flat trough between."
-        className="h-full overflow-auto"
-      />
+      14,
+      7,
+      5,
+      peakHours.length === 0 || !peakDays ? (
+        empty("Peak Hour Trends", "When during the day does parking peak?", "parking_overview", "No hourly booking data for this period")
+      ) : (
+        <AreaTrendChartCard
+          title="Peak Hour Trends"
+          subtitle={`When during the day does parking peak? · ${dayLabel(peak?.from_date)} – ${dayLabel(peak?.to_date)}`}
+          data={peakHours.map((h) => ({ hour: String(h.label ?? h.hour ?? ""), pct: n(h.occupancy_percent) ?? 0 }))}
+          categoryKey="hour"
+          valueKey="pct"
+          unit="%"
+          color={blue}
+          className="h-full overflow-auto"
+        />
+      )
     ),
   ];
 
@@ -284,22 +441,18 @@ export function VasPanel({ activeSection, visibleKeys }: VasPanelProps) {
       0,
       7,
       6,
-      <BarChartCard
-        title="Facility Booking — real activity"
-        subtitle="Conference Room, Client Meeting, Test facilities"
-        data={[
-          { facility: "Conference", bookings: 42 },
-          { facility: "Client Mtg", bookings: 28 },
-          { facility: "Training", bookings: 16 },
-          { facility: "Test", bookings: 9 },
-        ]}
-        categoryKey="facility"
-        series={[{ dataKey: "bookings", name: "Bookings" }]}
-        categoryColors={[purple, blue, growth, warning]}
-        insight="The live system has an active booking engine with charges. This replaces the old dummy Meeting Room card."
-        insightTone="success"
-        className="h-full overflow-auto"
-      />
+      facilities.length === 0 ? (
+        empty("Facility Booking — real activity", facSubtitle, "facility_overview", "No bookings in this period")
+      ) : (
+        <BarChartCard
+          title="Facility Booking — real activity"
+          subtitle={`${fmt(n(activity?.total_bookings))} bookings across ${fmt(n(activity?.facility_count))} facilities${facSubtitle ? ` · ${facSubtitle}` : ""}`}
+          data={facilities.map((f) => ({ facility: String(f.facility_name ?? "—"), bookings: n(f.booking_count) ?? 0 }))}
+          categoryKey="facility"
+          series={[{ dataKey: "bookings", name: "Bookings" }]}
+          className="h-full overflow-auto"
+        />
+      )
     ),
     gridItem(
       "vas-booking-status",
@@ -307,16 +460,18 @@ export function VasPanel({ activeSection, visibleKeys }: VasPanelProps) {
       0,
       5,
       6,
-      <StatListCard
-        title="Booking Status Breakdown"
-        subtitle="Sample of 10"
-        className="h-full overflow-auto"
-        rows={[
-          { label: "Pending", badge: { tone: "amber", label: "5 of 10" } },
-          { label: "Confirmed", badge: { tone: "green", label: "4 of 10" } },
-          { label: "Cancelled", badge: { tone: "red", label: "1 of 10" } },
-        ]}
-      />
+      bookingRows.length === 0 || !bookingTotal ? (
+        empty("Booking Status Breakdown", "Facility bookings by status", "facility_overview", "No bookings in this period")
+      ) : (
+        <PieChartCard
+          {...VEDA_PIE_PROPS}
+          title="Booking Status Breakdown"
+          subtitle={`${fmt(bookingTotal)} bookings`}
+          data={bookingRows.map((r) => ({ name: String(r.status ?? "—"), value: n(r.count) ?? 0 }))}
+          centerLabel={fmt(bookingTotal)}
+          className="h-full overflow-auto"
+        />
+      )
     ),
   ];
 
@@ -327,23 +482,22 @@ export function VasPanel({ activeSection, visibleKeys }: VasPanelProps) {
       0,
       7,
       6,
-      <BarChartCard
-        title="Seat utilisation by category"
-        subtitle="Confirmed and occupied vs available"
-        showInfoIcon
-        data={[
-          { cat: "Linear WS", pct: 72 },
-          { cat: "Angular", pct: 48 },
-          { cat: "Flexi", pct: 21 },
-          { cat: "Circular", pct: 8 },
-          { cat: "Cubical", pct: 55 },
-        ]}
-        categoryKey="cat"
-        series={[{ dataKey: "pct", name: "Utilisation %" }]}
-        insight="Seat Booking is in use — confirmed and occupied seats with real employee data."
-        insightTone="success"
-        className="h-full overflow-auto"
-      />
+      seatCats.length === 0 ? (
+        empty("Seat utilisation by category", "Confirmed and occupied vs available", "facility_overview", "No seat categories configured")
+      ) : (
+        <BarChartCard
+          title="Seat utilisation by category"
+          subtitle="Distinct seats booked ÷ total active seats"
+          showInfoIcon
+          unit="%"
+          data={seatCats.map((c) => ({ cat: String(c.category_name ?? "—"), pct: n(c.utilisation_percent) ?? 0 }))}
+          categoryKey="cat"
+          series={[{ dataKey: "pct", name: "Utilisation %" }]}
+          insight={seatCats.map((c) => `${String(c.category_name ?? "—")}: ${fmt(n(c.occupied_seats))}/${fmt(n(c.total_seats))}`).join(" · ")}
+          insightVariant="plain"
+          className="h-full overflow-auto"
+        />
+      )
     ),
     gridItem(
       "vas-seat-reject",
@@ -370,17 +524,21 @@ export function VasPanel({ activeSection, visibleKeys }: VasPanelProps) {
       0,
       7,
       5,
-      <StatListCard
-        title="Mailroom"
-        subtitle="Inbound and outbound · configured, no records yet"
-        className="h-full overflow-auto"
-        rows={[
-          { label: "Inbound Packages", badge: { tone: "grey", label: "0" } },
-          { label: "Outbound Packages", badge: { tone: "grey", label: "0" } },
-          { label: "Pending Collection", badge: { tone: "grey", label: "0" } },
-          { label: "Overdue (>48h)", badge: { tone: "grey", label: "0" } },
-        ]}
-      />
+      !mail || mail.configured === false ? (
+        empty("Mailroom", "Inbound and outbound", "mailroom_overview", "Mailroom not configured")
+      ) : (
+        <StatListCard
+          title="Mailroom"
+          subtitle="Inbound and outbound · pending and overdue are live"
+          className="h-full overflow-auto"
+          rows={[
+            { label: "Inbound Packages", value: fmt(n(mail.inbound_packages)) },
+            { label: "Outbound Packages", value: fmt(n(mail.outbound_packages)) },
+            { label: "Pending Collection", badge: { tone: (n(mail.pending_collection) ?? 0) > 0 ? "amber" : "grey", label: fmt(n(mail.pending_collection)) } },
+            { label: "Overdue (>48h)", badge: { tone: (n(mail.overdue) ?? 0) > 0 ? "red" : "grey", label: fmt(n(mail.overdue)) } },
+          ]}
+        />
+      )
     ),
     gridItem(
       "vas-loyalty",
@@ -403,12 +561,12 @@ export function VasPanel({ activeSection, visibleKeys }: VasPanelProps) {
 
   return (
     <div className="space-y-6">
-      <ModuleSection activeSection={activeSection} id="F&B" storageKey="vasFnbGrid" moduleKey="vas" subTab="F&B" items={fnbItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="F&B" storageKey="vasFnbGrid-v2" moduleKey="vas" subTab="F&B" items={fnbItems} visibleKeys={visibleKeys} registerRef={registerRef} equalGroups={[["vas-osr-kpi", "vas-fnb-kpi", "vas-parking-kpi"], ["vas-fnb-status", "vas-fnb-restaurants"]]} />
       <ModuleSection activeSection={activeSection} id="OSR" storageKey="vasOsrGrid" moduleKey="vas" subTab="OSR" items={osrItems} visibleKeys={visibleKeys} registerRef={registerRef} />
-      <ModuleSection activeSection={activeSection} id="Parking" storageKey="vasParkingGrid" moduleKey="vas" subTab="Parking" items={parkingItems} visibleKeys={visibleKeys} registerRef={registerRef} />
-      <ModuleSection activeSection={activeSection} id="Booking" storageKey="vasBookingGrid" moduleKey="vas" subTab="Booking" items={bookingItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="Parking" storageKey="vasParkingGrid-v2" moduleKey="vas" subTab="Parking" items={parkingItems} visibleKeys={visibleKeys} registerRef={registerRef} equalGroups={[["vas-parking-use", "vas-parking-free"], ["vas-parking-floors", "vas-parking-2w"], ["vas-parking-cancel", "vas-parking-peak"]]} />
+      <ModuleSection activeSection={activeSection} id="Booking" storageKey="vasBookingGrid-v2" moduleKey="vas" subTab="Booking" items={bookingItems} visibleKeys={visibleKeys} registerRef={registerRef} equalGroups={[["vas-booking-charges", "vas-booking-status"]]} />
       <ModuleSection activeSection={activeSection} id="Space Management" storageKey="vasSpaceGrid" moduleKey="vas" subTab="Space Management" items={spaceItems} visibleKeys={visibleKeys} registerRef={registerRef} />
-      <ModuleSection activeSection={activeSection} id="Mailroom" storageKey="vasMailGrid" moduleKey="vas" subTab="Mailroom" items={mailItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="Mailroom" storageKey="vasMailGrid-v2" moduleKey="vas" subTab="Mailroom" items={mailItems} visibleKeys={visibleKeys} registerRef={registerRef} />
     </div>
   );
 }

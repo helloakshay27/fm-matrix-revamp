@@ -164,6 +164,10 @@ import {
   type AiInsightRecord,
   fetchSecurityEndpoint,
   fetchUtilityEndpoint,
+  fetchVasEndpoint,
+  VAS_ENDPOINTS,
+  type VasEndpoint,
+  type VasResponse,
   UTILITY_ENDPOINTS,
   type UtilityEndpoint,
   type UtilityResponse,
@@ -1466,6 +1470,50 @@ export function useUtilityDashboardData(rawArgs: UseFmDashboardModuleArgs) {
       setErrors(nextErrors);
       if (Object.keys(nextErrors).length === results.length) {
         setError(Object.values(nextErrors)[0] ?? "Failed to load utility dashboard data");
+      }
+      setLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, siteIdsKey, fromDate, toDate]);
+
+  return { data, errors, loading, error };
+}
+
+export type VasDashboardData = Partial<Record<VasEndpoint, VasResponse | null>>;
+export type VasDashboardErrors = Partial<Record<VasEndpoint, string>>;
+
+export function useVasDashboardData(rawArgs: UseFmDashboardModuleArgs) {
+  const { siteIds, fromDate, toDate, enabled } = useKeepAliveArgs(rawArgs);
+  const [data, setData] = useState<VasDashboardData>({});
+  const [errors, setErrors] = useState<VasDashboardErrors>({});
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const siteIdsKey = siteIds.join(",");
+
+  useEffect(() => {
+    if (!enabled || siteIds.length === 0) return;
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+
+    const params = { siteIds, fromDate, toDate };
+    Promise.allSettled(VAS_ENDPOINTS.map((ep) => fetchVasEndpoint(ep, params))).then((results) => {
+      if (cancelled) return;
+      const nextData: VasDashboardData = {};
+      const nextErrors: VasDashboardErrors = {};
+      results.forEach((r, i) => {
+        const ep = VAS_ENDPOINTS[i];
+        if (r.status === "fulfilled") nextData[ep] = r.value;
+        else nextErrors[ep] = r.reason instanceof Error ? r.reason.message : String(r.reason);
+      });
+      setData(nextData);
+      setErrors(nextErrors);
+      if (Object.keys(nextErrors).length === results.length) {
+        setError(Object.values(nextErrors)[0] ?? "Failed to load VAS dashboard data");
       }
       setLoading(false);
     });
