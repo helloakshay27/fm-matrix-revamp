@@ -2399,12 +2399,16 @@ const ProjectTasksPage = () => {
         setIsPlayConfirmOpen(true);
     };
 
+    const showStartTaskError = (data: any) => {
+        toast.error(data?.error || "Failed to start task");
+    };
+
     const handleConfirmPlayTask = async () => {
         if (pendingPlayTaskId === null) return;
 
         setIsPlayConfirmLoading(true);
         try {
-            await dispatch(
+            const response = await dispatch(
                 updateTaskStatus({
                     token,
                     baseUrl,
@@ -2412,6 +2416,15 @@ const ProjectTasksPage = () => {
                     data: { status: "started" },
                 })
             ).unwrap();
+
+            // Backend may respond with 2xx but still refuse to start the task
+            // (e.g. max concurrent running tasks reached)
+            if (response?.error) {
+                showStartTaskError(response);
+                setIsPlayConfirmOpen(false);
+                setPendingPlayTaskId(null);
+                return;
+            }
 
             // TanStack Query will refetch and update the cache automatically
             await refetchTasks();
@@ -2421,7 +2434,9 @@ const ProjectTasksPage = () => {
             setPendingPlayTaskId(null);
         } catch (error) {
             console.log(error);
-            toast.error(error.response?.data?.error || "Failed to start task");
+            showStartTaskError(error?.response?.data || error);
+            setIsPlayConfirmOpen(false);
+            setPendingPlayTaskId(null);
         } finally {
             setIsPlayConfirmLoading(false);
         }
