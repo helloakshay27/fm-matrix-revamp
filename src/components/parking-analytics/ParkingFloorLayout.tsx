@@ -49,10 +49,10 @@ export const ParkingFloorLayout: React.FC<ParkingFloorLayoutProps> = ({
   };
 
   return (
-    <Card className="w-full border border-gray-200 shadow-sm bg-white">
+    <Card className="w-full border border-[rgba(26,26,24,.09)] shadow-none rounded-2xl bg-white">
       <CardHeader className="pb-4">
         <div className="flex items-center justify-between">
-          <CardTitle className="text-lg font-semibold text-[#1A1A1A]">
+          <CardTitle className="text-sm font-semibold text-[#1A1A18]">
             Floor Layout – {floor}
           </CardTitle>
           
@@ -84,7 +84,7 @@ export const ParkingFloorLayout: React.FC<ParkingFloorLayoutProps> = ({
 
           {/* Building/Floor Selector - Optional */}
           <div className="flex items-center gap-2">
-            <select className="px-3 py-2 border border-gray-200 rounded-md text-sm bg-white text-[#1A1A1A] focus:outline-none focus:ring-2 focus:ring-[#C72030]">
+            <select className="px-3 py-2 border border-gray-200 rounded-md text-sm bg-white text-[#1A1A1A] focus:outline-none focus:ring-2 focus:ring-[#5A4BE0]">
               <option>G</option>
               <option>1st Floor</option>
               <option>2nd Floor</option>
@@ -107,7 +107,7 @@ export const ParkingFloorLayout: React.FC<ParkingFloorLayoutProps> = ({
                 onClick={() => handleSlotClick(slot)}
                 className={`relative flex flex-col items-center justify-center p-4 rounded-xl border transition-all duration-200 ${
                   isOccupied
-                    ? "bg-[#EF4444] border-[#DC2626] text-white hover:bg-[#DC2626]"
+                    ? "bg-[#E5484D] border-[#E5484D] text-white hover:opacity-90"
                     : "bg-[#F3F4F6] border-[#E5E7EB] text-[#6B7280] hover:bg-[#E5E7EB]"
                 }`}
               >

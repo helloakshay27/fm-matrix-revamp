@@ -28,8 +28,7 @@ import { useDynamicPermissions } from "@/hooks/useDynamicPermissions";
 import { useIncidentEvents } from "@/components/PostHogIncidentEvents";
 import { AssetAnalyticsSelector } from "@/components/AssetAnalyticsSelector";
 import { AssetAnalyticsFilterDialog } from "@/components/AssetAnalyticsFilterDialog";
-import { CumulativePowerWidget } from "@/components/charts/CumulativePowerWidget";
-import { SiteWisePowerConsumptionChart } from "@/components/charts/SiteWisePowerConsumptionChart";
+import { AnalyticsCard, AnalyticsDonut, AnalyticsBarList, AnalyticsKpiCard, AnalyticsKpiGrid } from "@/components/analytics-ui";
 import BodyInjuryChartCard from "@/components/incident-analytics/BodyInjuryChartCard";
 
 import {
@@ -129,6 +128,7 @@ const INCIDENT_CHART_OPTIONS = [
     description: "Injury locations mapped on human body diagram",
   },
 ];
+
 
 const INCIDENT_CHART_KEYS = INCIDENT_CHART_OPTIONS.map((opt) => opt.id);
 
@@ -302,33 +302,23 @@ const StatCard = ({
   icon,
   label,
   value,
+  detail,
 }: {
   icon: React.ReactElement;
   label: string;
   value: number | string;
+  detail?: string;
 }) => (
-  <div className="bg-[#F5F4F0] rounded-[16px] flex items-center gap-4 px-5 py-[18px] min-h-[96px] h-full">
-    <div className="w-9 h-9 min-w-[36px] bg-white flex items-center justify-center rounded-[10px] flex-shrink-0">
-      {React.cloneElement(icon, {
-        className: "w-[18px] h-[18px] text-[#6B6B6B]",
-        style: { strokeWidth: 1.75 },
-      })}
-    </div>
-    <div className="flex flex-col justify-center min-w-0">
-      <div className="text-2xl font-semibold text-[#1A1A1A] leading-tight">
-        {value}
-      </div>
-      <div className="text-sm font-medium text-[#1A1A1A] whitespace-nowrap">
-        {label}
-      </div>
-    </div>
-  </div>
+  <AnalyticsKpiCard
+    label={label}
+    value={value}
+    detail={detail}
+    icon={React.cloneElement(icon, { size: 18 } as any)}
+  />
 );
 
 const StatCardGrid = ({ children }: { children: React.ReactNode }) => (
-  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[14px] mb-6 items-stretch">
-    {children}
-  </div>
+  <AnalyticsKpiGrid>{children}</AnalyticsKpiGrid>
 );
 
 // ─── RCA Table ────────────────────────────────────────────────────────────────
@@ -367,150 +357,88 @@ const RcaTable = ({
     : data.map((row, index) => ({ row, originalIndex: index }));
 
   return (
-    <div className="bg-white rounded-[16px] border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
-      <div className="p-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h3 className="text-lg font-semibold text-[#1A1A1A]">RCA Data</h3>
-        <div className="flex items-center gap-2" data-no-drag>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <Input
-              placeholder="Search by Sr. No..."
-              type="number"
-              value={searchValue}
-              onChange={(e) => onSearch(e.target.value)}
-              className="pl-9 h-9 w-full sm:w-[220px] text-sm"
-            />
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onDownload}
-            className="h-9 gap-1.5 whitespace-nowrap"
-          >
-            <Download className="w-4 h-4" /> Export
-          </Button>
+    <AnalyticsCard
+      title="RCA Data"
+      subtitle={totalRecords ? `${totalRecords.toLocaleString()} incidents with root cause analysis` : undefined}
+      onDownload={onDownload}
+      className="w-full"
+    >
+      <div className="flex items-center gap-2 mb-3" data-no-drag>
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[rgba(26,26,24,.48)]" />
+          <Input
+            placeholder="Search by Sr. No..."
+            type="number"
+            value={searchValue}
+            onChange={(e) => onSearch(e.target.value)}
+            className="pl-9 h-9 w-full sm:w-[220px] text-[12.5px]"
+          />
         </div>
       </div>
 
-      <div className="overflow-x-auto">
-        {loading ? (
-          <div className="py-16 text-center text-gray-400 text-sm">
-            Loading...
-          </div>
-        ) : displayData.length === 0 ? (
-          <div className="py-16 text-center text-gray-400 text-sm">
-            No RCA data found.
-          </div>
-        ) : (
-          <div className="rounded-[16px] overflow-hidden border border-gray-200 mx-4 mb-4">
-            <table className="w-full text-sm">
-              <thead>
-                <tr>
-                  <th
-                    className="px-5 py-[11px] text-[10.5px] font-bold uppercase tracking-[.09em] text-[#6B6B6B] whitespace-nowrap analytics-header text-center bg-[#F5F4F0]"
-                  >
-                    Sr. No.
-                  </th>
-                  {RCA_COLUMNS.map((col) => (
-                    <th
-                      key={col.key}
-                      className="px-5 py-[11px] text-[10.5px] font-bold uppercase tracking-[.09em] text-[#6B6B6B] whitespace-nowrap analytics-header text-center bg-[#F5F4F0]"
-                    >
-                      {col.label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {displayData.map(({ row, originalIndex }) => (
-                  <tr key={originalIndex} className="bg-white">
-                    <td className="px-4 py-3 text-left text-gray-500 font-medium text-xs border-b border-gray-100 whitespace-nowrap">
-                      {(currentPage - 1) * perPage + originalIndex + 1}
-                    </td>
-                    {RCA_COLUMNS.map((col) => {
-                      const val = row[col.key];
-                      if (col.key === "incident_occurrence_time") {
-                        return (
-                          <td
-                            key={col.key}
-                            className="px-4 py-3 text-left text-gray-700 whitespace-nowrap text-xs border-b border-gray-100"
-                          >
-                            {formatTime(val)}
-                          </td>
-                        );
-                      }
-                      if (col.key === "incident_level_name") {
-                        return (
-                          <td
-                            key={col.key}
-                            className="px-4 py-3 text-left whitespace-nowrap border-b border-gray-100"
-                          >
-                            {val ? (
-                              <Badge className={`text-xs ${getLevelColor(val)}`}>
-                                {val}
-                              </Badge>
-                            ) : (
-                              <span className="text-gray-400">-</span>
-                            )}
-                          </td>
-                        );
-                      }
-                      if (col.key === "incident_status_raw") {
-                        return (
-                          <td
-                            key={col.key}
-                            className="px-4 py-3 text-left whitespace-nowrap border-b border-gray-100"
-                          >
-                            {val ? (
-                              <Badge className={`text-xs ${getStatusColor(val)}`}>
-                                {val
-                                  .replace(/_/g, " ")
-                                  .replace(/\b\w/g, (c) => c.toUpperCase())}
-                              </Badge>
-                            ) : (
-                              <span className="text-gray-400">-</span>
-                            )}
-                          </td>
-                        );
-                      }
-                      const isLong = [
-                        "incident_description",
-                        "incident_rca_text",
-                        "incident_corrective_action",
-                        "incident_preventive_action",
-                      ].includes(col.key);
-                      if (isLong) {
-                        return (
-                          <td
-                            key={col.key}
-                            className="px-4 py-3 text-left text-xs text-gray-700 max-w-[200px] border-b border-gray-100"
-                          >
-                            {val ? (
-                              <span title={val} className="block truncate">
-                                {val}
-                              </span>
-                            ) : (
-                              <span className="text-gray-400">-</span>
-                            )}
-                          </td>
-                        );
-                      }
-                      return (
-                        <td
-                          key={col.key}
-                          className="px-4 py-3 text-left text-gray-700 whitespace-nowrap text-xs border-b border-gray-100"
-                        >
-                          {val ?? <span className="text-gray-400">-</span>}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      <EnhancedTable
+        storageKey="incident-rca-table"
+        data={displayData.map(({ row, originalIndex }) => ({
+          ...row,
+          id: `rca-${originalIndex}`,
+          sr_no: (currentPage - 1) * perPage + originalIndex + 1,
+        }))}
+        columns={[{ key: "sr_no", label: "Sr. No." }, ...RCA_COLUMNS].map((c) => ({
+          key: c.key as string,
+          label: c.label,
+          sortable: false,
+          draggable: false,
+          hideable: false,
+          defaultVisible: true,
+        }))}
+        loading={loading}
+        emptyMessage="No RCA data found."
+        renderCell={(item, key) => {
+          const val = item[key];
+          if (key === "sr_no") {
+            return <span className="text-[rgba(26,26,24,.48)] font-medium">{val}</span>;
+          }
+          if (key === "incident_occurrence_time") return formatTime(val);
+          if (key === "incident_level_name") {
+            return val ? (
+              <Badge className={`text-xs ${getLevelColor(val)}`}>{val}</Badge>
+            ) : (
+              <span className="text-gray-400">-</span>
+            );
+          }
+          if (key === "incident_status_raw") {
+            return val ? (
+              <Badge className={`text-xs ${getStatusColor(val)}`}>
+                {val.replace(/_/g, " ").replace(/\b\w/g, (c: string) => c.toUpperCase())}
+              </Badge>
+            ) : (
+              <span className="text-gray-400">-</span>
+            );
+          }
+          if (
+            [
+              "incident_description",
+              "incident_rca_text",
+              "incident_corrective_action",
+              "incident_preventive_action",
+            ].includes(key)
+          ) {
+            return val ? (
+              <span title={val} className="block truncate max-w-[200px]">
+                {val}
+              </span>
+            ) : (
+              <span className="text-gray-400">-</span>
+            );
+          }
+          return val ?? <span className="text-gray-400">-</span>;
+        }}
+        enableSearch={false}
+        pagination={false}
+        hideTableSearch
+        hideTableExport
+        hideColumnsButton
+      />
 
       {!loading && totalRecords > 0 && (
         <div className="px-4 py-3 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-2">
@@ -544,7 +472,7 @@ const RcaTable = ({
           </div>
         </div>
       )}
-    </div>
+    </AnalyticsCard>
   );
 };
 
@@ -1113,16 +1041,16 @@ export const IncidentDashboard = () => {
         className="w-full"
         onValueChange={(v) => incidentEvents.onIncidentTabSwitched(v === "analytics" ? "analytics" : "list")}
       >
-        <TabsList className="grid w-full grid-cols-2 bg-white border border-gray-200">
+        <TabsList className="inline-flex h-auto w-fit gap-0.5 rounded-xl border-0 bg-[rgba(26,26,24,0.055)] p-[3px]">
           <TabsTrigger
             value="list"
-            className="flex items-center gap-2 data-[state=active]:bg-[#EDEAE3] data-[state=active]:text-[#C72030] border-none font-semibold"
+            className="flex items-center gap-2 rounded-[10px] border-none px-4 py-2 text-[13px] font-medium data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#1A1A18] data-[state=active]:shadow-[0_1px_2px_rgba(26,26,24,0.12)] data-[state=inactive]:bg-transparent data-[state=inactive]:text-[rgba(26,26,24,0.55)]"
           >
             <AlertTriangle className="w-4 h-4" /> List
           </TabsTrigger>
           <TabsTrigger
             value="analytics"
-            className="flex items-center gap-2 data-[state=active]:bg-[#EDEAE3] data-[state=active]:text-[#C72030] border-none font-semibold"
+            className="flex items-center gap-2 rounded-[10px] border-none px-4 py-2 text-[13px] font-medium data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#1A1A18] data-[state=active]:shadow-[0_1px_2px_rgba(26,26,24,0.12)] data-[state=inactive]:bg-transparent data-[state=inactive]:text-[rgba(26,26,24,0.55)]"
           >
             <BarChart3 className="w-4 h-4" /> Analytics
           </TabsTrigger>
@@ -1236,7 +1164,7 @@ export const IncidentDashboard = () => {
                 <div className="flex items-center gap-2">
                   <Button
                     onClick={() => navigate("/safety/incident/add", { state: { entrySource: "list_button" } })}
-                    className="bg-[#C72030] hover:bg-[#C72030]/90 text-white h-9 px-4 text-sm font-medium whitespace-nowrap"
+                    className="bg-brand hover:bg-brand-hover text-white h-9 px-4 text-sm font-medium whitespace-nowrap"
                   >
                     <Plus className="w-4 h-4 mr-2" /> Add Incident
                   </Button>
@@ -1275,15 +1203,14 @@ export const IncidentDashboard = () => {
         <TabsContent value="analytics" className="space-y-4 mt-6">
           <div className="flex flex-col sm:flex-row justify-end items-center gap-3 mb-6">
             <Button
-              variant="outline"
+              variant="ghost"
               onClick={() => setIsAnalyticsFilterOpen(true)}
-              className="w-full sm:w-[280px] justify-between"
+              className="flex h-10 items-center gap-2 rounded-xl border border-[rgba(26,26,24,0.09)] bg-white px-4 text-[13px] font-medium text-[#1A1A18] hover:bg-[#F7F6F2]"
             >
-              <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4" /> {analyticsDateRange.startDate}{" "}
-                - {analyticsDateRange.endDate}
-              </div>
-              <Filter className="w-4 h-4" />
+              <Calendar className="w-4 h-4 text-[rgba(26,26,24,0.68)]" />
+              <span className="text-[13px] font-medium text-[#1A1A18]">
+                {analyticsDateRange.startDate} - {analyticsDateRange.endDate}
+              </span>
             </Button>
             <div className="w-full sm:w-auto">
               <AssetAnalyticsSelector
@@ -1311,16 +1238,19 @@ export const IncidentDashboard = () => {
               icon={<Clock />}
               label="Open"
               value={analyticsStats.open}
+              detail={analyticsStats.total ? `${Math.round((analyticsStats.open / analyticsStats.total) * 100)}% of total` : undefined}
             />
             <StatCard
               icon={<Search />}
               label="Under Investigation"
               value={analyticsStats.under_investigation}
+              detail={analyticsStats.total ? `${Math.round((analyticsStats.under_investigation / analyticsStats.total) * 100)}% of total` : undefined}
             />
             <StatCard
               icon={<CheckCircle />}
               label="Closed"
               value={analyticsStats.closed}
+              detail={analyticsStats.total ? `${Math.round((analyticsStats.closed / analyticsStats.total) * 100)}% of total` : undefined}
             />
             <StatCard
               icon={<ShieldCheck />}
@@ -1358,39 +1288,58 @@ export const IncidentDashboard = () => {
                     >
                       <SortableChartItem id={key} className="h-full">
                         {key === "categoryPieChart" && (
-                          <CumulativePowerWidget
+                          <AnalyticsCard
                             title="Top 5 Category-wise Incidents"
-                            sources={categoryData}
-                            showPercentage={false}
+                            subtitle={
+                              categoryData.length
+                                ? `${[...categoryData].sort((x, y) => y.value - x.value)[0].name} is the most reported category`
+                                : undefined
+                            }
                             onDownload={handleExportTopCategories}
                             className="h-full"
-                          />
+                          >
+                            <AnalyticsDonut
+                              data={categoryData.map(({ name, value }) => ({ name, value }))}
+                              totalLabel="Incidents"
+                            />
+                          </AnalyticsCard>
                         )}
                         {key === "statusWiseChart" && (
-                          <CumulativePowerWidget
+                          <AnalyticsCard
                             title="Incident Status Distribution"
-                            sources={statusSummaryData}
-                            showPercentage={false}
+                            subtitle={
+                              statusSummaryData.length
+                                ? `${statusSummaryData.find((d) => d.name === "Open")?.value ?? 0} open and ${statusSummaryData.find((d) => d.name === "Under Investigation")?.value ?? 0} under investigation`
+                                : undefined
+                            }
                             onDownload={handleExportStatusSummary}
                             className="h-full"
-                          />
+                          >
+                            <AnalyticsDonut
+                              data={statusSummaryData.map(({ name, value }) => ({ name, value }))}
+                              totalLabel="Incidents"
+                              emphasis="Open"
+                            />
+                          </AnalyticsCard>
                         )}
                         {key === "levelWiseChart" && (
-                          <SiteWisePowerConsumptionChart
+                          <AnalyticsCard
                             title="Level Wise Incidents"
-                            data={levelData}
-                            bars={[
-                              {
-                                dataKey: "mains",
-                                name: "Count",
-                                fill: SERIES_PALETTE[0],
-                              },
-                            ]}
-                            lines={[]}
-                            leftYFormatter={(v) => String(v)}
+                            subtitle={
+                              levelData.length
+                                ? `${[...levelData].sort((x, y) => y.mains - x.mains)[0].site} has the most incidents (${[...levelData].sort((x, y) => y.mains - x.mains)[0].mains})`
+                                : undefined
+                            }
                             onDownload={handleExportLevelWise}
                             className="w-full"
-                          />
+                          >
+                            <AnalyticsBarList
+                              data={[...levelData]
+                                .sort((x, y) => y.mains - x.mains)
+                                .map((d) => ({ name: d.site, value: d.mains }))}
+                              unit="incidents"
+                            />
+                          </AnalyticsCard>
                         )}
                         {key === "rcaTable" && (
                           <RcaTable

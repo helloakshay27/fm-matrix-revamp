@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Download } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { AnalyticsCard, AnalyticsDonut, AnalyticsTable, WrappedAxisTick } from '@/components/analytics-ui';
 import { ticketAnalyticsDownloadAPI } from '@/services/ticketAnalyticsDownloadAPI';
 import { useToast } from '@/hooks/use-toast';
+
+const TICK = { fill: 'rgba(26,26,24,.48)', fontSize: 11 };
+const TOOLTIP_STYLE = { borderRadius: 10, border: '1px solid rgba(26,26,24,.09)', boxShadow: 'none', fontSize: 12 };
 
 interface TicketAnalyticsCardProps {
   title: string;
@@ -84,27 +85,25 @@ export const TicketAnalyticsCard: React.FC<TicketAnalyticsCardProps> = ({
     switch (type) {
       case 'categoryWise':
         return (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <h4 className="text-sm font-medium text-muted-foreground">Proactive vs Reactive</h4>
-              {data?.slice(0, 10).map((item: any, index: number) => (
-                <div key={index} className="flex justify-between items-center py-1">
-                  <span className="text-sm">{item.category}</span>
-                  <div className="flex gap-2">
-                    <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
-                      P: {item.proactive?.Open + item.proactive?.Closed || 0}
-                    </span>
-                    <span className="text-xs bg-orange-100 text-orange-800 px-2 py-1 rounded">
-                      R: {item.reactive?.Open + item.reactive?.Closed || 0}
-                    </span>
-                  </div>
+          <div>
+            <div style={{ fontSize: 12.5, fontWeight: 600, marginBottom: 6 }}>Proactive vs Reactive</div>
+            {data?.slice(0, 10).map((item: any, index: number) => (
+              <div key={index} className="flex justify-between items-center" style={{ padding: '10px 0', borderBottom: '1px solid rgba(26,26,24,.08)', fontSize: 12.5 }}>
+                <span>{item.category}</span>
+                <div className="flex gap-2" style={{ fontSize: 11.5, fontWeight: 500 }}>
+                  <span style={{ background: '#E8EFFE', color: '#2447A8', padding: '3px 10px', borderRadius: 999 }}>
+                    P: {item.proactive?.Open + item.proactive?.Closed || 0}
+                  </span>
+                  <span style={{ background: '#FEF3DC', color: '#8A5A00', padding: '3px 10px', borderRadius: 999 }}>
+                    R: {item.reactive?.Open + item.reactive?.Closed || 0}
+                  </span>
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
         );
 
-      case 'unitCategoryWise':
+      case 'unitCategoryWise': {
         const chartData = data?.response?.tickets_category?.slice(0, 10).map((category: string, index: number) => ({
           category: category || 'Unknown',
           open: data.response.open_tickets[index] || 0,
@@ -116,102 +115,55 @@ export const TicketAnalyticsCard: React.FC<TicketAnalyticsCardProps> = ({
           <div className="h-80">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis 
-                  dataKey="category" 
-                  angle={-45}
-                  textAnchor="end"
-                  height={100}
-                  fontSize={10}
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(26,26,24,.08)" vertical={false} />
+                <XAxis tick={<WrappedAxisTick />} interval={0} height={60}
+                  dataKey="category"
+                 
+                 
+                 
+                 
+                  axisLine={false}
+                  tickLine={false}
                 />
-                <YAxis fontSize={12} />
-                <Tooltip />
-                <Bar dataKey="open" fill="#f59e0b" name="Open" />
-                <Bar dataKey="closed" fill="#10b981" name="Closed" />
+                <YAxis tick={TICK} axisLine={false} tickLine={false} />
+                <Tooltip cursor={{ fill: 'rgba(26,26,24,.04)' }} contentStyle={TOOLTIP_STYLE} />
+                <Bar dataKey="open" fill="#5A4BE0" name="Open" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="closed" fill="#2F6FE0" name="Closed" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         );
+      }
 
       case 'tatResponse':
-        const responseData = [
-          { name: 'Response Achieved', value: data?.response?.achieved || 0, color: '#10b981' },
-          { name: 'Response Breached', value: data?.response?.breached || 0, color: '#ef4444' },
-          { name: 'Resolution Achieved', value: data?.resolution?.achieved || 0, color: '#3b82f6' },
-          { name: 'Resolution Breached', value: data?.resolution?.breached || 0, color: '#f59e0b' }
-        ];
-
         return (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <h4 className="text-sm font-medium text-muted-foreground mb-4">Response TAT</h4>
-              <div className="h-48">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={responseData.slice(0, 2)}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={40}
-                      outerRadius={80}
-                      dataKey="value"
-                    >
-                      {responseData.slice(0, 2).map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="flex justify-center gap-4 mt-2">
-                <div className="flex items-center gap-1">
-                  <div className="w-3 h-3 bg-green-500 rounded"></div>
-                  <span className="text-xs">Achieved: {data?.response?.achieved || 0}</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <div className="w-3 h-3 bg-red-500 rounded"></div>
-                  <span className="text-xs">Breached: {data?.response?.breached || 0}</span>
-                </div>
-              </div>
+              <div style={{ fontSize: 12.5, fontWeight: 600, marginBottom: 8 }}>Response TAT</div>
+              <AnalyticsDonut
+                data={[
+                  { name: 'Achieved', value: data?.response?.achieved || 0, color: '#5A4BE0' },
+                  { name: 'Breached', value: data?.response?.breached || 0, color: '#2F6FE0' },
+                ]}
+                totalLabel="Responses"
+                emphasis="Breached"
+              />
             </div>
-            
             <div>
-              <h4 className="text-sm font-medium text-muted-foreground mb-4">Resolution TAT</h4>
-              <div className="h-48">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={responseData.slice(2, 4)}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={40}
-                      outerRadius={80}
-                      dataKey="value"
-                    >
-                      {responseData.slice(2, 4).map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="flex justify-center gap-4 mt-2">
-                <div className="flex items-center gap-1">
-                  <div className="w-3 h-3 bg-blue-500 rounded"></div>
-                  <span className="text-xs">Achieved: {data?.resolution?.achieved || 0}</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <div className="w-3 h-3 bg-yellow-500 rounded"></div>
-                  <span className="text-xs">Breached: {data?.resolution?.breached || 0}</span>
-                </div>
-              </div>
+              <div style={{ fontSize: 12.5, fontWeight: 600, marginBottom: 8 }}>Resolution TAT</div>
+              <AnalyticsDonut
+                data={[
+                  { name: 'Achieved', value: data?.resolution?.achieved || 0, color: '#5A4BE0' },
+                  { name: 'Breached', value: data?.resolution?.breached || 0, color: '#2F6FE0' },
+                ]}
+                totalLabel="Resolutions"
+                emphasis="Breached"
+              />
             </div>
           </div>
         );
 
-      case 'tatResolution':
+      case 'tatResolution': {
         const resolutionChartData = data?.response?.categories?.map((category: string, index: number) => ({
           category,
           breached: data.response.breached[index] || 0,
@@ -225,66 +177,54 @@ export const TicketAnalyticsCard: React.FC<TicketAnalyticsCardProps> = ({
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={resolutionChartData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="category" fontSize={10} />
-                  <YAxis fontSize={12} />
-                  <Tooltip 
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(26,26,24,.08)" vertical={false} />
+                  <XAxis dataKey="category" tick={TICK} axisLine={false} tickLine={false} />
+                  <YAxis tick={TICK} axisLine={false} tickLine={false} />
+                  <Tooltip
+                    cursor={{ fill: 'rgba(26,26,24,.04)' }}
+                    contentStyle={TOOLTIP_STYLE}
                     formatter={(value, name) => [
-                      `${value} (${name === 'breached' ? resolutionChartData.find(d => d.category)?.percentage_breached?.toFixed(1) : resolutionChartData.find(d => d.category)?.percentage_achieved?.toFixed(1)}%)`,
+                      `${value} (${name === 'breached' ? resolutionChartData.find((d: any) => d.category)?.percentage_breached?.toFixed(1) : resolutionChartData.find((d: any) => d.category)?.percentage_achieved?.toFixed(1)}%)`,
                       name === 'breached' ? 'Breached' : 'Achieved'
                     ]}
                   />
-                  <Bar dataKey="breached" fill="#ef4444" name="Breached" />
-                  <Bar dataKey="achieved" fill="#10b981" name="Achieved" />
+                  <Bar dataKey="breached" fill="#2F6FE0" name="Breached" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="achieved" fill="#5A4BE0" name="Achieved" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            
-            <div className="grid grid-cols-2 gap-4">
-              {resolutionChartData.map((item: any, index: number) => (
-                <div key={index} className="p-3 border rounded-lg">
-                  <h5 className="font-medium text-sm">{item.category}</h5>
-                  <div className="mt-2 space-y-1">
-                    <div className="flex justify-between text-xs">
-                      <span>Breached:</span>
-                      <span className="text-red-600">{item.breached} ({item.percentage_breached?.toFixed(1)}%)</span>
-                    </div>
-                    <div className="flex justify-between text-xs">
-                      <span>Achieved:</span>
-                      <span className="text-green-600">{item.achieved} ({item.percentage_achieved?.toFixed(1)}%)</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
+
+            <AnalyticsTable
+              storageKey="ticket-analytics-resolution-tat"
+              data={resolutionChartData.map((r: any) => ({ ...r, id: r.category }))}
+              columns={[
+                { key: 'category', label: 'Category' },
+                { key: 'breached', label: 'Breached' },
+                { key: 'achieved', label: 'Achieved' },
+              ]}
+              renderCell={(item: any, key) => {
+                if (key === 'category') return <span className="font-semibold">{item.category}</span>;
+                if (key === 'breached') return <span style={{ color: '#E5484D', fontWeight: 600 }}>{item.breached} ({item.percentage_breached?.toFixed(1)}%)</span>;
+                return <span style={{ color: '#12A150', fontWeight: 600 }}>{item.achieved} ({item.percentage_achieved?.toFixed(1)}%)</span>;
+              }}
+            />
           </div>
         );
+      }
 
       default:
-        return <div className="text-center text-muted-foreground">No data available</div>;
+        return <div className="an-empty">No data available</div>;
     }
   };
 
   return (
-    <Card className={`w-full ${className}`}>
-      <CardHeader className="pb-2 flex flex-row items-center justify-between">
-        <CardTitle className="text-lg font-semibold">{title}</CardTitle>
-        {dateRange && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleDownload}
-            disabled={isDownloading}
-            className="text-muted-foreground hover:text-foreground"
-          >
-            <Download className="w-4 h-4" />
-          </Button>
-        )}
-      </CardHeader>
-      <CardContent>
-        {renderContent()}
-      </CardContent>
-    </Card>
+    <AnalyticsCard
+      title={title}
+      onDownload={dateRange && !isDownloading ? handleDownload : undefined}
+      className={className}
+    >
+      {renderContent()}
+    </AnalyticsCard>
   );
 };
 

@@ -42,11 +42,11 @@ import {
 import { useUtilityEvents } from '@/components/PostHogUtilityEvents';
 
 // ── Same components as IncidentDashboard ──────────────────────────────────────
-import { AssetAnalyticsSelector } from "@/components/AssetAnalyticsSelector";
+import { EnergyChartSelector, EnergySiteWiseChart } from "@/components/EnergyAnalyticsParts";
+import { WaterTimeSeriesKitChart } from "@/components/WaterAnalyticsParts";
+import { AnalyticsCard, AnalyticsKpiCard, AnalyticsKpiGrid } from "@/components/analytics-ui";
 import { AssetAnalyticsFilterDialog } from "@/components/AssetAnalyticsFilterDialog";
 
-import { SiteWisePowerConsumptionChart } from "@/components/charts/SiteWisePowerConsumptionChart";
-import { WaterTimeSeriesChart } from "@/components/charts/WaterTimeSeriesChart";
 
 // ── dnd-kit ───────────────────────────────────────────────────────────────────
 import {
@@ -637,17 +637,17 @@ export const UtilityWaterDashboard = () => {
         </div>
       ) : (
         <Tabs defaultValue="list" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 bg-white border border-gray-200">
+          <TabsList className="inline-flex h-auto w-fit gap-0.5 rounded-xl border-0 bg-[rgba(26,26,24,0.055)] p-[3px]">
             <TabsTrigger
               value="list"
-              className="flex items-center gap-2 data-[state=active]:bg-[#EDEAE3] data-[state=active]:text-[#C72030] data-[state=inactive]:bg-white data-[state=inactive]:text-black border-none font-semibold"
+              className="flex items-center gap-2 rounded-[10px] border-none px-4 py-2 text-[13px] font-medium data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#1A1A18] data-[state=active]:shadow-[0_1px_2px_rgba(26,26,24,0.12)] data-[state=inactive]:bg-transparent data-[state=inactive]:text-[rgba(26,26,24,0.55)]"
             >
               <Droplets className="w-4 h-4" />
               List
             </TabsTrigger>
             <TabsTrigger
               value="analytics"
-              className="flex items-center gap-2 data-[state=active]:bg-[#EDEAE3] data-[state=active]:text-[#C72030] data-[state=inactive]:bg-white data-[state=inactive]:text-black border-none font-semibold"
+              className="flex items-center gap-2 rounded-[10px] border-none px-4 py-2 text-[13px] font-medium data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#1A1A18] data-[state=active]:shadow-[0_1px_2px_rgba(26,26,24,0.12)] data-[state=inactive]:bg-transparent data-[state=inactive]:text-[rgba(26,26,24,0.55)]"
             >
               <BarChart3 className="w-4 h-4" />
               Analytics
@@ -801,80 +801,48 @@ export const UtilityWaterDashboard = () => {
 
           {/* ── Analytics Tab ─────────────────────────────────────────────── */}
           <TabsContent value="analytics" className="space-y-4 mt-6">
-            {/* Filters row */}
-            <div className="flex flex-col sm:flex-row justify-end items-center gap-3 mb-6">
-              {/* Date filter — same as IncidentDashboard */}
+            {/* Toolbar */}
+            <div className="mb-4 flex flex-col items-start justify-end gap-4 sm:flex-row sm:items-center">
               <Button
-                variant="outline"
                 onClick={() => setIsAnalyticsFilterOpen(true)}
-                className="flex items-center justify-between w-full sm:w-[280px] px-4 py-2 bg-white hover:bg-gray-50 border-gray-300"
+                variant="ghost"
+                className="flex h-10 items-center gap-2 rounded-xl border border-[rgba(26,26,24,0.09)] bg-white px-4 text-[13px] font-medium text-[#1A1A18] hover:bg-[#F7F6F2]"
               >
-                <div className="flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-gray-600" />
-                  <span className="text-sm font-medium text-gray-700">
-                    {analyticsDateRange.startDate} -{" "}
-                    {analyticsDateRange.endDate}
-                  </span>
-                </div>
-                <Filter className="w-4 h-4 text-gray-600" />
+                <Calendar className="h-4 w-4 text-[rgba(26,26,24,0.68)]" />
+                <span className="text-[13px] font-medium text-[#1A1A18]">
+                  {analyticsDateRange.startDate} - {analyticsDateRange.endDate}
+                </span>
               </Button>
-
-              {/* Chart selector — SAME AssetAnalyticsSelector as IncidentDashboard */}
-              <div className="w-full sm:w-auto">
-                <AssetAnalyticsSelector
-                  options={WATER_CHART_OPTIONS}
-                  selectedOptions={selectedCharts}
-                  onSelectionChange={setSelectedCharts}
-                  title="Select Water Charts"
-                  buttonLabel="Charts"
-                  dateRange={{
-                    startDate: getDialogDate(analyticsDateRange.startDate),
-                    endDate: getDialogDate(analyticsDateRange.endDate),
-                  }}
-                />
-              </div>
+              <EnergyChartSelector
+                options={WATER_CHART_OPTIONS.map((o) => ({ id: o.id, label: o.label }))}
+                selected={Object.fromEntries(
+                  WATER_CHART_KEYS.map((k) => [k, selectedCharts.includes(k)])
+                )}
+                onToggle={(id) =>
+                  setSelectedCharts((prev) =>
+                    prev.includes(id) ? prev.filter((k) => k !== id) : [...prev, id]
+                  )
+                }
+                title="Select Water Charts"
+              />
             </div>
 
-            {/* Water stats cards — EXACTLY as original, not touched */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4 gap-4 mb-6">
+            <AnalyticsKpiGrid>
               {[
-                {
-                  label: "Total Water Consumption",
-                  value: kpiLoading ? "Loading..." : `${(kpiData?.total_consumption ?? 0).toLocaleString()} kL`,
-                  icon: <Droplets className="w-6 h-6 text-[#C72030]" />,
-                },
-                {
-                  label: "Domestic Total",
-                  value: kpiLoading ? "Loading..." : `${(kpiData?.domestic ?? 0).toLocaleString()} kL`,
-                  icon: <Activity className="w-6 h-6 text-[#C72030]" />,
-                },
-                {
-                  label: "Flushing Total",
-                  value: kpiLoading ? "Loading..." : `${(kpiData?.flushing ?? 0).toLocaleString()} kL`,
-                  icon: <RefreshCw className="w-6 h-6 text-[#C72030]" />,
-                },
-                {
-                  label: "Irrigation Total",
-                  value: kpiLoading ? "Loading..." : `${(kpiData?.irrigation ?? 0).toLocaleString()} kL`,
-                  icon: <RefreshCw className="w-6 h-6 text-[#C72030]" />,
-                },
+                { label: "Total Water Consumption", v: kpiData?.total_consumption, icon: <Droplets size={18} /> },
+                { label: "Domestic Total", v: kpiData?.domestic, icon: <Activity size={18} /> },
+                { label: "Flushing Total", v: kpiData?.flushing, icon: <RefreshCw size={18} /> },
+                { label: "Irrigation Total", v: kpiData?.irrigation, icon: <RefreshCw size={18} /> },
               ].map((item, i) => (
-                <div
-                  key={i}
-                  className="relative bg-[#F6F4EE] p-6 rounded-lg shadow-[0px_1px_8px_rgba(45,45,45,0.05)] flex items-center gap-4 cursor-pointer hover:shadow-lg transition-all duration-300 min-h-[88px]"
-                >
-                  <div className="w-14 h-14 bg-[#C4B89D54] flex items-center justify-center rounded">
-                    {item.icon}
-                  </div>
-                  <div>
-                    <div className="text-xl font-semibold">{item.value}</div>
-                    <div className="text-sm font-medium text-[#1A1A1A]">
-                      {item.label}
-                    </div>
-                  </div>
-                </div>
+                <AnalyticsKpiCard
+                  key={item.label}
+                  label={item.label}
+                  delay={i}
+                  icon={item.icon}
+                  value={kpiLoading ? "Loading..." : `${(item.v ?? 0).toLocaleString()} kL`}
+                />
               ))}
-            </div>
+            </AnalyticsKpiGrid>
 
             {/* ── DndContext ─────────────────────────────────────────────── */}
             <DndContext
@@ -895,32 +863,48 @@ export const UtilityWaterDashboard = () => {
                         if (key === "sourceBreakdown") {
                           return (
                             <SortableChartItem key={key} id={key}>
-                              <SiteWisePowerConsumptionChart
+                              <AnalyticsCard
                                 title="Water Source Consumption"
-                                data={waterSourceData}
-                                bars={[
-                                  { dataKey: "mains", name: "Domestic", fill: "#C72030" },
-                                  { dataKey: "dg", name: "Flushing", fill: "#C6B692" },
-                                  { dataKey: "renewable", name: "Irrigation", fill: "#8B6914" },
-                                ]}
+                                subtitle="Domestic, flushing and irrigation by water source"
                                 onDownload={handleWaterSourceDownload}
-                              />
+                                loading={waterSourceLoading}
+                                className="h-full"
+                              >
+                                <EnergySiteWiseChart
+                                  data={waterSourceData}
+                                  bars={[
+                                  { dataKey: "mains", name: "Domestic" },
+                                  { dataKey: "dg", name: "Flushing" },
+                                  { dataKey: "renewable", name: "Irrigation" },
+                                ]}
+                                  lines={[]}
+                                  xAxisKey="site"
+                                />
+                              </AnalyticsCard>
                             </SortableChartItem>
                           );
                         }
                         if (key === "siteWise") {
                           return (
                             <SortableChartItem key={key} id={key}>
-                              <SiteWisePowerConsumptionChart
+                              <AnalyticsCard
                                 title="Site Wise Domestic Water Consumption"
-                                data={siteWaterApiData}
-                                bars={[
-                                  { dataKey: "mains", name: "Domestic", fill: "#C72030" },
-                                  { dataKey: "dg", name: "Flushing", fill: "#C6B692" },
-                                  { dataKey: "renewable", name: "Irrigation", fill: "#8B6914" },
-                                ]}
+                                subtitle="Domestic, flushing and irrigation by site"
                                 onDownload={handleSiteWiseWaterDownload}
-                              />
+                                loading={siteWaterLoading}
+                                className="h-full"
+                              >
+                                <EnergySiteWiseChart
+                                  data={siteWaterApiData}
+                                  bars={[
+                                  { dataKey: "mains", name: "Domestic" },
+                                  { dataKey: "dg", name: "Flushing" },
+                                  { dataKey: "renewable", name: "Irrigation" },
+                                ]}
+                                  lines={[]}
+                                  xAxisKey="site"
+                                />
+                              </AnalyticsCard>
                             </SortableChartItem>
                           );
                         }
@@ -931,11 +915,14 @@ export const UtilityWaterDashboard = () => {
 
                   {timeSeriesVisible && (
                     <SortableChartItem key="timeSeries" id="timeSeries">
-                      <WaterTimeSeriesChart
+                      <AnalyticsCard
                         title="Water Consumption - Time Series"
-                        data={timeSeriesApiData}
+                        subtitle="Monthly water consumption in kL"
                         onDownload={handleTimeSeriesDownload}
-                      />
+                        loading={timeSeriesLoading}
+                      >
+                        <WaterTimeSeriesKitChart data={timeSeriesApiData} />
+                      </AnalyticsCard>
                     </SortableChartItem>
                   )}
 

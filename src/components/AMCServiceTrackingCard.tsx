@@ -2,6 +2,7 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Download, Calendar, Clock, CheckCircle, AlertTriangle, User, Wrench } from 'lucide-react';
+import { AnalyticsTable } from '@/components/analytics-ui';
 import { AMCServiceTrackingLog } from '@/services/amcAnalyticsAPI';
 
 interface AMCServiceTrackingCardProps {
@@ -139,59 +140,68 @@ export function AMCServiceTrackingCard({ data, onDownload }: AMCServiceTrackingC
             </div>
           ) : (
             <div className="h-full overflow-auto">
-              <table className="w-full text-sm">
-                <thead className="sticky top-0 bg-gray-50 border-b">
-                  <tr>
-                    <th className="text-left p-3 font-medium text-gray-700">AMC Name</th>
-                    <th className="text-left p-3 font-medium text-gray-700">Type</th>
-                    <th className="text-left p-3 font-medium text-gray-700">Technician</th>
-                    <th className="text-left p-3 font-medium text-gray-700">Visit #</th>
-                    <th className="text-left p-3 font-medium text-gray-700">Visit Date</th>
-                    <th className="text-left p-3 font-medium text-gray-700">AMC Period</th>
-                    <th className="text-left p-3 font-medium text-gray-700">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.map((service, index) => (
-                    <tr key={index} className="border-b hover:bg-gray-50">
-                      <td className="p-3">
-                        <div className="font-medium text-gray-900">{service.asset_amc_name}</div>
-                        <div className="text-xs text-gray-500">ID: {service.asset_amc_id}</div>
-                      </td>
-                      <td className="p-3 text-gray-700">{service.type}</td>
-                      <td className="p-3">
+              <AnalyticsTable
+                storageKey="amc-service-tracking"
+                data={data.map((service, index) => ({ ...service, id: `${service.asset_amc_id}-${service.visit_number}-${index}` }))}
+                columns={[
+                  { key: 'asset_amc_name', label: 'AMC Name' },
+                  { key: 'type', label: 'Type' },
+                  { key: 'technician_name', label: 'Technician' },
+                  { key: 'visit_number', label: 'Visit #' },
+                  { key: 'visit_date', label: 'Visit Date' },
+                  { key: 'amc_period', label: 'AMC Period' },
+                  { key: 'status', label: 'Status' },
+                ]}
+                renderCell={(service, key) => {
+                  switch (key) {
+                    case 'asset_amc_name':
+                      return (
+                        <div>
+                          <div className="font-medium text-gray-900">{service.asset_amc_name}</div>
+                          <div className="text-xs text-gray-500">ID: {service.asset_amc_id}</div>
+                        </div>
+                      );
+                    case 'type':
+                      return <span className="text-gray-700">{service.type}</span>;
+                    case 'technician_name':
+                      return (
                         <div className="flex items-center gap-2">
                           <User className="w-4 h-4 text-gray-400" />
                           <span className="text-gray-700">{service.technician_name}</span>
                         </div>
-                      </td>
-                      <td className="p-3">
+                      );
+                    case 'visit_number':
+                      return (
                         <span className="inline-flex items-center gap-1 px-2 py-1 bg-blue-50 text-blue-700 rounded text-xs font-medium">
                           #{service.visit_number}
                         </span>
-                      </td>
-                      <td className="p-3">
+                      );
+                    case 'visit_date':
+                      return (
                         <div className="flex items-center gap-2">
                           <Calendar className="w-4 h-4 text-gray-400" />
                           <span className="text-gray-700">{formatDate(service.visit_date)}</span>
                         </div>
-                      </td>
-                      <td className="p-3 text-gray-700">
-                        <div className="text-xs">
+                      );
+                    case 'amc_period':
+                      return (
+                        <div className="text-xs text-gray-700">
                           <div>{formatDate(service.amc_start_date)}</div>
                           <div className="text-gray-500">to {formatDate(service.amc_end_date)}</div>
                         </div>
-                      </td>
-                      <td className="p-3">
+                      );
+                    case 'status':
+                      return (
                         <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(service.active, service.visit_date)}`}>
                           {getStatusIcon(service.active, service.visit_date)}
                           {getStatusText(service.active, service.visit_date)}
                         </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      );
+                    default:
+                      return null;
+                  }
+                }}
+              />
             </div>
           )}
         </div>

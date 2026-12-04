@@ -1,6 +1,7 @@
 import React from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import type { TicketTypeWiseData } from '@/services/helpdeskAnalyticsAPI';
+import { AnalyticsCard } from '@/components/analytics-ui';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const ALL_TYPES = 'all';
@@ -67,18 +68,20 @@ export const TicketTypeWiseCard: React.FC<TicketTypeWiseCardProps> = ({
 
   const hasTickets = chartData.some((row) => row.open > 0 || row.closed > 0 || row.total > 0);
 
+  const TICK = { fill: 'rgba(26,26,24,.48)', fontSize: 11 };
+  const totalAll = chartData.reduce((sum, row) => sum + row.total, 0);
+
   return (
-    <div className={`bg-white rounded-xl shadow-sm ${className}`}>
-      {/* pr-14 keeps the dropdown clear of the "+" add-to-My-Dashboard button that sits over the card corner. */}
-      <div className="flex items-center justify-between gap-3 pl-5 pr-14 py-4 border-b border-gray-100">
-        <h3 className="text-base font-semibold text-gray-900" style={{ fontFamily: 'Work Sans, sans-serif' }}>
-          {title}
-        </h3>
-        {types.length > 0 && (
+    <AnalyticsCard
+      title={title}
+      subtitle={hasTickets ? `${totalAll.toLocaleString()} tickets across ${chartData.length} ${chartData.length === 1 ? 'type' : 'types'}` : undefined}
+      className={className}
+      actions={
+        types.length > 0 ? (
           // Stop the drag-and-resize grid from treating a click on the dropdown as a card drag.
           <div
             data-no-drag="true"
-            className="no-drag"
+            className="no-drag mr-1"
             onMouseDown={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
             onTouchStart={(e) => e.stopPropagation()}
@@ -97,38 +100,34 @@ export const TicketTypeWiseCard: React.FC<TicketTypeWiseCardProps> = ({
               </SelectContent>
             </Select>
           </div>
+        ) : null
+      }
+    >
+      <div className="w-full overflow-x-auto">
+        {hasTickets ? (
+          <ResponsiveContainer width="100%" height={280} className="min-w-[320px]">
+            <BarChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 10 }} barSize={40}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(26,26,24,.08)" vertical={false} />
+              <XAxis dataKey="name" tick={TICK} axisLine={false} tickLine={false} />
+              <YAxis allowDecimals={false} tick={TICK} axisLine={false} tickLine={false} />
+              <Tooltip
+                cursor={{ fill: 'rgba(26,26,24,.04)' }}
+                contentStyle={{ borderRadius: 10, border: '1px solid rgba(26,26,24,.09)', boxShadow: 'none', fontSize: 12 }}
+                formatter={(value: number, name: string) => [value, name]}
+                labelFormatter={(label, payload) => {
+                  const total = payload?.[0]?.payload?.total;
+                  return total != null ? `${label} (Total: ${total})` : label;
+                }}
+              />
+              <Legend wrapperStyle={{ fontSize: 12 }} iconType="circle" />
+              <Bar dataKey="open" fill="#5A4BE0" name="Open" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="closed" fill="#2F6FE0" name="Closed" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        ) : (
+          <div className="an-empty">No data available for the selected period</div>
         )}
       </div>
-      <div className="p-5">
-        <div className="w-full overflow-x-auto">
-          {hasTickets ? (
-            <ResponsiveContainer width="100%" height={280} className="min-w-[320px]">
-              <BarChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 10 }} barSize={40}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
-                <XAxis dataKey="name" tick={{ fill: '#6B7280', fontSize: 12 }} axisLine={false} tickLine={false} />
-                <YAxis allowDecimals={false} tick={{ fill: '#9CA3AF', fontSize: 10 }} axisLine={false} tickLine={false} />
-                <Tooltip
-                  contentStyle={{ borderRadius: 8, border: '1px solid #e5e7eb', fontSize: 12 }}
-                  formatter={(value: number, name: string) => [value, name]}
-                  labelFormatter={(label, payload) => {
-                    const total = payload?.[0]?.payload?.total;
-                    return total != null ? `${label} (Total: ${total})` : label;
-                  }}
-                />
-                <Legend wrapperStyle={{ fontSize: 12 }} iconType="circle" />
-                <Bar dataKey="open" fill="#E39090" name="Open" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="closed" fill="#76CDC1" name="Closed" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="flex items-center justify-center h-[280px] text-center text-gray-500">
-              {selectedType === ALL_TYPES
-                ? 'No tickets found for the selected sites and date range'
-                : `No ${formatTypeLabel(selectedType)} tickets found for the selected sites and date range`}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+    </AnalyticsCard>
   );
 };

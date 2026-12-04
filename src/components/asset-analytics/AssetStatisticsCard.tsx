@@ -1,6 +1,5 @@
 import React from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { AnalyticsKpiCard, AnalyticsKpiGrid } from "@/components/analytics-ui";
 import {
   Activity,
   AlertTriangle,
@@ -11,12 +10,6 @@ import {
   TrendingUp,
   Wrench,
 } from "lucide-react";
-import {
-  Tooltip as UITooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 
 interface AssetStatisticsCardProps {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -25,6 +18,8 @@ interface AssetStatisticsCardProps {
   metricDownloads?: Partial<
     Record<AssetStatisticsMetricKey, (() => Promise<void>) | undefined>
   >;
+  /** When set, render only this metric's tile (used for separate dashboard cards). */
+  metric?: AssetStatisticsMetricKey;
 }
 
 type AssetStatisticsMetricKey =
@@ -112,6 +107,7 @@ export const AssetStatisticsCard: React.FC<AssetStatisticsCardProps> = ({
   data,
   onDownload,
   metricDownloads,
+  metric: onlyMetric,
 }) => {
   const stats = data?.assets_statistics || data || {};
 
@@ -229,117 +225,70 @@ export const AssetStatisticsCard: React.FC<AssetStatisticsCardProps> = ({
     );
   };
 
-  return (
-    <div className="bg-white rounded-xl shadow-sm w-full">
-      <div className="px-5 py-4 border-b border-gray-100">
-        <h3 className="text-base font-semibold text-gray-900" style={{ fontFamily: 'Work Sans, sans-serif' }}>
-          Asset Statistics Overview
-        </h3>
-      </div>
-      <div className="p-5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-          {metricConfigs.map((metric) => {
-            const Icon = metric.icon;
-            const { bgColor, borderColor, iconBgColor, color } = metric;
-            const value = getMetricValue(metric.key);
-            const infoText = getMetricInfo(metric.key);
-            const downloadHandler = metricDownloads?.[metric.key];
+  const renderTile = (metric: (typeof metricConfigs)[number], idx: number) => {
+        const Icon = metric.icon;
+        const value = getMetricValue(metric.key);
+        const infoText = getMetricInfo(metric.key);
+        const downloadHandler = metricDownloads?.[metric.key];
 
-            if (
-              metric.key === "amc_assets" &&
-              value &&
-              typeof value === "object"
-            ) {
-              const amcData = value as {
-                assets_under_amc?: number;
-                assets_missing_amc?: number;
-                info?: string;
-              };
-              const underAmc = amcData.assets_under_amc ?? 0;
-              const missingAmc = amcData.assets_missing_amc ?? 0;
-              const hasAmcData = underAmc > 0 || missingAmc > 0;
+        if (metric.key === "amc_assets" && (value === null || typeof value === "object")) {
+          const amcData = (value ?? {}) as { assets_under_amc?: number; assets_missing_amc?: number; info?: string };
+          const underAmc = amcData.assets_under_amc ?? 0;
+          const missingAmc = amcData.assets_missing_amc ?? 0;
+          return (
+            <AnalyticsKpiCard
+              key={metric.key}
+              delay={idx}
+              label={metric.label}
+              icon={<Icon className="w-[18px] h-[18px]" />}
+              value={underAmc.toLocaleString()}
+              detail={`Under AMC · ${missingAmc.toLocaleString()} missing AMC`}
+            />
+          );
+        }
 
-              return (
-                <div
-                  key={metric.key}
-                  className={`group relative ${bgColor} rounded-lg border ${borderColor} transition-all duration-200 ${
-                    !hasAmcData ? "opacity-60" : "hover:shadow-md"
-                  }`}
-                >
-                  <div className="p-6 space-y-4">
-                    <div className="flex items-start justify-between">
-                      <div
-                        className={`w-12 h-12 rounded-lg ${iconBgColor} flex items-center justify-center`}
-                      >
-                        <Icon className={`w-6 h-6 ${color}`} />
-                  </div>
-                      <div className="flex items-center gap-1">
-                        {renderInfoButton(infoText || amcData.info)}
-                        {renderDownloadButton(downloadHandler, !hasAmcData)}
-                </div>
-              </div>
-              
-                    <h3 className="text-sm font-medium text-[#6B7280] leading-tight">
-                      {metric.label}
-                    </h3>
+        const displayValue =
+          typeof value === "object" && value !== null
+            ? "N/A"
+            : formatValue(value as number | string | undefined | null);
+        const canDownload = !!downloadHandler && displayValue !== "N/A" && displayValue !== "0";
 
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="border-r border-gray-300 pr-3">
-                        <div className="text-xs text-[#6B7280] mb-1">
-                          Assets Under AMC
-                  </div>
-                        <div className="text-2xl font-semibold text-[#1F2937]">
-                          {underAmc.toLocaleString()}
-                </div>
-              </div>
-                      <div className="pl-3">
-                        <div className="text-xs text-[#6B7280] mb-1">
-                          Assets Missing AMC
-                        </div>
-                        <div className="text-2xl font-semibold text-[#1F2937]">
-                          {missingAmc.toLocaleString()}
-                  </div>
-                </div>
-              </div>
-                  </div>
-                </div>
-              );
+        return (
+          <AnalyticsKpiCard
+            key={metric.key}
+            delay={idx}
+            label={metric.label}
+            icon={<Icon className="w-[18px] h-[18px]" />}
+            value={displayValue}
+            detail={
+              infoText || canDownload ? (
+                <span className="inline-flex items-center gap-2">
+                  {infoText ? <span title={infoText} className="inline-flex"><Info className="w-3.5 h-3.5" /></span> : null}
+                  {canDownload ? (
+                    <button
+                      type="button"
+                      title="Download data"
+                      className="inline-flex"
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={async (e) => {
+                        e.stopPropagation();
+                        try { await downloadHandler!(); } catch (error) { console.error("Failed to download asset statistics metric:", error); }
+                      }}
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                    </button>
+                  ) : null}
+                </span>
+              ) : undefined
             }
+          />
+        );
+  };
 
-            const displayValue =
-              typeof value === "object" && value !== null
-                ? "N/A"
-                : formatValue(value as number | string | undefined | null);
-            const isDataAvailable =
-              displayValue !== "N/A" &&
-              displayValue !== "0" &&
-              displayValue !== "0.00";
+  if (onlyMetric) {
+    const cfg = metricConfigs.find((m) => m.key === onlyMetric);
+    return cfg ? <div className="h-full [&>*]:h-full">{renderTile(cfg, 0)}</div> : null;
+  }
 
-            return (
-              <div
-                key={metric.key}
-                className={`group relative rounded-2xl px-5 py-6 text-center flex flex-col items-center gap-2 ${bgColor} ${!isDataAvailable ? 'opacity-60' : ''}`}
-              >
-                {/* top-right: info + download */}
-                <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  {renderInfoButton(infoText)}
-                  {renderDownloadButton(downloadHandler, !isDataAvailable)}
-                </div>
-                {/* icon */}
-                <div className={`w-10 h-10 rounded-full ${iconBgColor} flex items-center justify-center`}>
-                  <Icon className={`w-5 h-5 ${color}`} />
-                </div>
-                {/* label */}
-                <p className="text-xs text-gray-500 leading-tight">{metric.label}</p>
-                {/* big number */}
-                <div className="text-3xl font-bold leading-none" style={{ color: metric.numColor, fontFamily: 'Work Sans, sans-serif' }}>
-                  {displayValue}
-                </div>
-              </div>
-            );
-          })}
-          </div>
-      </div>
-    </div>
-  );
+  return <AnalyticsKpiGrid columns={3}>{metricConfigs.map(renderTile)}</AnalyticsKpiGrid>;
 };

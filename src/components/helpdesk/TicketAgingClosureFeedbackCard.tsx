@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Download } from 'lucide-react';
+import { AnalyticsCard, AnalyticsBarList, AnalyticsTable } from '@/components/analytics-ui';
 
 // ── Closure Progress Card ────────────────────────────────
 export const ClosureProgressCard: React.FC<{ data: any }> = ({ data }) => {
@@ -12,38 +12,16 @@ export const ClosureProgressCard: React.FC<{ data: any }> = ({ data }) => {
   const openPct = Math.round((open / total) * 100);
 
   return (
-    <div className="bg-white rounded-xl p-5">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-base font-semibold text-gray-900" style={{ fontFamily: 'Work Sans, sans-serif' }}>
-          Closure Progress
-        </h3>
-        <span className="text-xs font-semibold px-2 py-1 rounded-full" style={{ backgroundColor: '#B7DCD4', color: '#2E7D6B' }}>
-          ↑ +12 pts this week
-        </span>
-      </div>
-      <div className="space-y-4">
-        {/* Closed */}
-        <div>
-          <div className="flex justify-between text-sm mb-1">
-            <span className="text-gray-600 font-medium">Closed</span>
-            <span className="font-semibold text-gray-800">{closedPct}%</span>
-          </div>
-          <div className="h-2.5 bg-gray-100 rounded-full overflow-hidden">
-            <div className="h-full rounded-full" style={{ width: `${closedPct}%`, backgroundColor: '#76CDC1' }} />
-          </div>
-        </div>
-        {/* Open */}
-        <div>
-          <div className="flex justify-between text-sm mb-1">
-            <span className="text-gray-600 font-medium">Open</span>
-            <span className="font-semibold text-gray-800">{openPct}%</span>
-          </div>
-          <div className="h-2.5 bg-gray-100 rounded-full overflow-hidden">
-            <div className="h-full rounded-full" style={{ width: `${openPct}%`, backgroundColor: '#E39090' }} />
-          </div>
-        </div>
-      </div>
-    </div>
+    <AnalyticsCard title="Closure Progress" subtitle={`${closed.toLocaleString()} of ${total.toLocaleString()} tickets closed`}>
+      <AnalyticsBarList
+        data={[
+          { name: 'Closed %', value: closedPct },
+          { name: 'Open %', value: openPct, color: '#2F6FE0' },
+        ]}
+        unit="%"
+        fadeRest={false}
+      />
+    </AnalyticsCard>
   );
 };
 
@@ -55,64 +33,41 @@ export const SiteWiseTicketBreakdownCard: React.FC<{ data: any }> = ({ data }) =
     return Array.isArray(arr) ? arr : [];
   }, [data]);
 
+  const rows = sites.map((site: any, i: number) => {
+    const filled = site.filled ?? site.total_tickets ?? 0;
+    const missed = site.missed ?? 0;
+    const total = site.total ?? (filled + missed);
+    const closedN = site.closed ?? site.closed_tickets ?? 0;
+    const openN = site.open ?? site.open_tickets ?? 0;
+    const closureRate = total > 0 ? Math.round((closedN / total) * 100) : (site.closure_rate ?? 0);
+    return {
+      id: i,
+      name: site.site_name ?? site.center_name ?? site.name ?? '-',
+      filled, missed, total, closed: closedN, open: openN, closureRate,
+    };
+  });
+
   return (
-    <div className="bg-white rounded-xl overflow-hidden">
-      <div className="px-5 py-4 border-b border-gray-100">
-        <h3 className="text-base font-semibold text-gray-900" style={{ fontFamily: 'Work Sans, sans-serif' }}>
-          Site-wise Ticket Breakdown
-        </h3>
-      </div>
-      <div className="overflow-x-auto px-4 pb-4">
-        <div className="rounded-xl overflow-hidden border border-gray-200">
-        <table className="w-full text-sm border-collapse">
-          <thead>
-            <tr>
-              {['Site Name', 'Filled', 'Missed', 'Total', 'Closed', 'Open', 'Closure Rate'].map((h) => (
-                <th key={h} className="px-4 py-3 text-white font-semibold whitespace-nowrap analytics-header text-center" style={{ backgroundColor: '#D97655' }}>
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {sites.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="px-4 py-6 text-center text-gray-400 text-sm">No data available</td>
-              </tr>
-            ) : (
-              sites.map((site: any, i: number) => {
-                const name = site.site_name ?? site.center_name ?? site.name ?? '-';
-                const filled = site.filled ?? site.total_tickets ?? 0;
-                const missed = site.missed ?? 0;
-                const total = site.total ?? (filled + missed);
-                const closedN = site.closed ?? site.closed_tickets ?? 0;
-                const openN = site.open ?? site.open_tickets ?? 0;
-                const closureRate = total > 0 ? Math.round((closedN / total) * 100) : (site.closure_rate ?? 0);
-                return (
-                  <tr key={i} style={{ backgroundColor: i % 2 === 0 ? '#ffffff' : '#F6F4EE' }}>
-                    <td className="px-4 py-3 font-medium text-gray-800 border-b border-gray-100 text-left">{name}</td>
-                    <td className="px-4 py-3 text-left font-semibold border-b border-gray-100" style={{ color: '#2E7D6B' }}>{filled}</td>
-                    <td className="px-4 py-3 text-left font-semibold border-b border-gray-100" style={{ color: '#D97655' }}>{missed}</td>
-                    <td className="px-4 py-3 text-left font-bold text-gray-900 border-b border-gray-100">{total}</td>
-                    <td className="px-4 py-3 text-left font-semibold border-b border-gray-100" style={{ color: '#2E7D6B' }}>{closedN}</td>
-                    <td className="px-4 py-3 text-left font-semibold border-b border-gray-100" style={{ color: '#D97655' }}>{openN}</td>
-                    <td className="px-4 py-3 text-left border-b border-gray-100">
-                      <div className="flex items-center gap-2">
-                        <div className="flex-1 bg-gray-100 rounded-full h-2 overflow-hidden min-w-[60px]">
-                          <div className="h-full rounded-full" style={{ width: `${closureRate}%`, backgroundColor: '#76CDC1' }} />
-                        </div>
-                        <span className="text-xs font-medium text-gray-600 whitespace-nowrap">{closureRate}%</span>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-        </div>
-      </div>
-    </div>
+    <AnalyticsCard title="Site-wise Ticket Breakdown" subtitle={rows.length ? `${rows.length} sites` : undefined}>
+      <AnalyticsTable
+        storageKey="helpdesk-site-wise-ticket-breakdown"
+        data={rows}
+        columns={[
+          { key: 'name', label: 'Site Name' },
+          { key: 'filled', label: 'Filled' },
+          { key: 'missed', label: 'Missed' },
+          { key: 'total', label: 'Total' },
+          { key: 'closed', label: 'Closed' },
+          { key: 'open', label: 'Open' },
+          { key: 'closureRate', label: 'Closure Rate' },
+        ]}
+        renderCell={(row, key) => {
+          if (key === 'name') return <span className="font-semibold">{row.name}</span>;
+          if (key === 'closureRate') return `${row.closureRate}%`;
+          return (row as any)[key];
+        }}
+      />
+    </AnalyticsCard>
   );
 };
 
@@ -192,73 +147,38 @@ export const TicketAgingClosureFeedbackCard: React.FC<Props> = ({ agingClosureDa
     ];
   }, [centers]);
 
+  const columns = [
+    { key: 'label', label: 'Site Name' },
+    ...centerNames.map((name: string, i: number) => ({ key: `c${i}`, label: name })),
+  ];
+  const tableRows = centers.length
+    ? rows.map((row, rIdx) => {
+        const r: Record<string, any> = { id: rIdx, label: row.label, shaded: row.shaded };
+        row.values.forEach((v: any, idx: number) => { r[`c${idx}`] = v ?? '-'; });
+        return r;
+      })
+    : [];
+
   return (
-    <div className="bg-white border border-gray-200 rounded-md p-4">
-      <div className="flex items-center justify-between gap-4 mb-6 pb-3 border-b border-gray-200 -mx-4 px-4 pt-3">
-        <h3
-          className="flex-1"
-          style={{
-            fontFamily: 'Work Sans, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial',
-            fontWeight: 600,
-            fontSize: '16px',
-            lineHeight: '100%',
-            letterSpacing: '0%'
-          }}
-        >
-          Ticket Ageing, Closure Efficiency & Feedback Overview by Center
-        </h3>
-        {onDownload && (
-          <Download
-            data-no-drag="true"
-            className="w-5 h-5 flex-shrink-0 cursor-pointer text-[#C72030] hover:text-[#A01829] transition-colors z-50"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onDownload();
-            }}
-            onPointerDown={(e) => {
-              e.stopPropagation();
-            }}
-            onMouseDown={(e) => {
-              e.stopPropagation();
-            }}
-            style={{ pointerEvents: 'auto' }}
-          />
-        )}
-      </div>
-      <div className="rounded-xl overflow-hidden border border-gray-200">
-      <div className="overflow-x-auto">
-      <table className="min-w-full text-sm">
-        <thead>
-          <tr>
-            <th className="px-3 py-2.5 text-center text-white font-semibold analytics-header" style={{ backgroundColor: '#D97655' }}>Site Name</th>
-            {centerNames.map((name, i) => (
-              <th key={i} className="px-3 py-2.5 text-center text-white font-semibold analytics-header" style={{ backgroundColor: '#D97655' }}>{name}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, rIdx) => (
-            <tr key={rIdx} style={{ backgroundColor: row.shaded ? '#EFEFFB' : rIdx % 2 === 0 ? '#ffffff' : '#F6F4EE' }}>
-              <td className="px-3 py-2.5 text-left font-medium border-b border-gray-100">{row.label}</td>
-              {row.values.map((v: any, idx: number) => (
-                <td key={idx} className="px-3 py-2.5 text-left border-b border-gray-100">{v ?? '-'}</td>
-              ))}
-            </tr>
-          ))}
-          {centers.length === 0 && (
-            <tr>
-              <td colSpan={Math.max(1, centerNames.length) + 1} className="px-4 py-6 text-gray-500">No data</td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-      </div>
-      </div>
-      <p className="text-xs mt-2 text-gray-600">
-        <strong>Note</strong> : This chart illustrates the number of tickets closed below or above the average aging time, along with the number of customer responses received. It also reflects the percentage of responded tickets relative to the total tickets raised.
+    <AnalyticsCard
+      title="Ticket Ageing, Closure Efficiency & Feedback Overview by Center"
+      subtitle={centers.length ? `${centers.length} centers` : undefined}
+      onDownload={onDownload}
+    >
+      <AnalyticsTable
+        storageKey="helpdesk-ticket-ageing-closure-feedback"
+        data={tableRows}
+        columns={columns}
+        emptyMessage="No data available for the selected period"
+        renderCell={(row, key) => {
+          const v = row[key];
+          return key === 'label' || row.shaded ? <span className="font-semibold">{v}</span> : v;
+        }}
+      />
+      <p style={{ fontSize: 12, color: 'rgba(26,26,24,.48)', marginTop: 12 }}>
+        Note: This chart illustrates the number of tickets closed below or above the average aging time, along with the number of customer responses received. It also reflects the percentage of responded tickets relative to the total tickets raised.
       </p>
-    </div>
+    </AnalyticsCard>
   );
 };
 

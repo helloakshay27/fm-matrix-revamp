@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Clock, Users, ArrowRight, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import '@/components/analytics-ui/analytics-ui.css';
+import { stickyRailRef } from '@/components/analytics-ui/stickyRail';
 import { ticketManagementAPI } from '../services/ticketManagementAPI';
 import { toast } from 'sonner';
 
@@ -158,23 +158,26 @@ export const RecentSurveysSidebar: React.FC = () => {
         navigate(`/maintenance/survey/response/details/${surveyId}`);
     };
 
+    const pill = (responseCount: number, totalMappings: number): React.CSSProperties => {
+        if (responseCount === 0) return { background: 'rgba(242,163,18,.14)', color: '#9A6400' };
+        if (responseCount < totalMappings) return { background: '#E8EFFE', color: '#2447A8' };
+        return { background: 'rgba(18,161,80,.1)', color: '#0E7A3C' };
+    };
+
     return (
         <div
-            className="bg-white border flex flex-col transition-all duration-300"
+            ref={stickyRailRef} className="an-card an-rail"
             style={{
-                boxShadow: "0px 4px 14.2px 0px #0000001A",
                 width: isCollapsed ? 48 : 350,
                 minWidth: isCollapsed ? 48 : 350,
                 maxWidth: isCollapsed ? 48 : 350,
-                height: "100%",
-                overflow: "hidden",
+                padding: isCollapsed ? '12px 8px' : '18px 18px 8px',
+                alignSelf: 'flex-start',
+                transition: 'width .2s',
             }}
         >
-            {/* Header */}
-            <div className={`flex items-center justify-between px-3 py-3 border-b border-gray-100 flex-shrink-0 ${isCollapsed ? "flex-col gap-2" : ""}`}>
-                {!isCollapsed && (
-                    <h3 className="text-base font-semibold" style={{ color: "#c72030" }}>Recent Responses</h3>
-                )}
+            <div className="flex items-center justify-between" style={{ marginBottom: 4, flexDirection: isCollapsed ? 'column' : 'row', gap: 8 }}>
+                {!isCollapsed && <div className="an-title">Recent Responses</div>}
                 <button
                     onClick={() => setIsCollapsed((v) => {
                         const next = !v;
@@ -182,18 +185,17 @@ export const RecentSurveysSidebar: React.FC = () => {
                         return next;
                     })}
                     title={isCollapsed ? "Expand" : "Collapse"}
-                    className="w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100 text-gray-500"
+                    className="an-gbtn"
                 >
                     {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
                 </button>
             </div>
 
-            {/* Collapsed vertical label */}
             {isCollapsed && (
-                <div className="flex-1 flex items-center justify-center">
+                <div className="flex items-center justify-center" style={{ minHeight: 120 }}>
                     <span
                         className="text-xs font-semibold tracking-widest"
-                        style={{ writingMode: "vertical-rl", color: "#c72030", transform: "rotate(180deg)" }}
+                        style={{ writingMode: "vertical-rl", color: "rgba(26,26,24,.48)", transform: "rotate(180deg)" }}
                     >
                         Recent Responses
                     </span>
@@ -201,85 +203,64 @@ export const RecentSurveysSidebar: React.FC = () => {
             )}
 
             {!isCollapsed && (
-            <div className="flex-1 overflow-y-auto p-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-            {isLoading ? (
-                <div className="space-y-4">
-                    {[...Array(3)].map((_, index) => (
-                        <div key={index} className="animate-pulse bg-[#C4B89D]/20 rounded-lg p-4">
-                            <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
-                            <div className="h-3 bg-gray-200 rounded w-1/2 mb-2"></div>
-                            <div className="h-3 bg-gray-200 rounded w-1/4"></div>
-                        </div>
-                    ))}
-                </div>
-            ) : recentSurveys.length === 0 ? (
-                <div className="text-center py-8 text-gray-500">
-                    <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                    <p className="text-sm">No recent surveys found</p>
-                </div>
-            ) : (
-                <div className="space-y-4">
-                    {recentSurveys.map((survey) => {
-                        const responseCount = getResponseCount(survey);
-                        const totalMappings = getTotalMappings(survey);
-                        const latestResponseDate = getLastResponseDate(survey);
-                        
-                        return (
-                            <div
-                                key={survey.survey_id}
-                                className="bg-[#C4B89D]/20 rounded-lg p-4 shadow-sm border border-[#C4B89D] border-opacity-60 hover:shadow-md transition-shadow cursor-pointer group"
-                            >
-                                <div className="flex items-start justify-between mb-2">
-                                    <h4 className="text-sm font-medium text-gray-900 line-clamp-2 group-hover:text-[#C72030] transition-colors">
-                                        {survey.survey_name}
-                                    </h4>
-                                    <ArrowRight className="w-4 h-4 text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 ml-2" />
-                                </div>
+                <div>
+                    {isLoading ? (
+                        <div className="an-empty">Loading recent responses...</div>
+                    ) : recentSurveys.length === 0 ? (
+                        <div className="an-empty">No recent surveys found</div>
+                    ) : (
+                        recentSurveys.map((survey, i) => {
+                            const responseCount = getResponseCount(survey);
+                            const totalMappings = getTotalMappings(survey);
+                            const latestResponseDate = getLastResponseDate(survey);
 
-                                <div className="flex flex-wrap gap-2 mb-3">
-                                    <Badge 
-                                        variant="outline" 
-                                        className={`text-xs ${getStatusColor(responseCount, totalMappings)}`}
-                                    >
-                                        {getStatusText(responseCount, totalMappings)}
-                                    </Badge>
-                                    <Badge 
-                                        variant="outline" 
-                                        className="text-xs bg-purple-100 text-purple-700 border-purple-200"
-                                    >
-                                        Survey
-                                    </Badge>
-                                </div>
-
-                                <div className="space-y-2 text-xs text-gray-500">
-                                    <div className="flex items-center gap-1">
-                                        <Users className="w-3 h-3" />
-                                        <span>{responseCount} responses from {totalMappings} locations</span>
-                                    </div>
-                                    {latestResponseDate && (
-                                        <div className="flex items-center gap-1">
-                                            <Clock className="w-3 h-3" />
-                                            <span>Last response {formatDate(latestResponseDate)}</span>
+                            return (
+                                <div
+                                    key={survey.survey_id}
+                                    className="cursor-pointer"
+                                    style={{
+                                        padding: '14px 4px',
+                                        borderBottom: i === recentSurveys.length - 1 ? 'none' : '1px solid rgba(26,26,24,.08)',
+                                    }}
+                                    onClick={() => handleViewDetails(survey.survey_id)}
+                                >
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '4px 12px' }}>
+                                        <div style={{ minWidth: 0 }}>
+                                            <div style={{ fontSize: 11, color: 'rgba(26,26,24,.48)', fontVariantNumeric: 'tabular-nums' }}>
+                                                Survey ID: {survey.survey_id}
+                                            </div>
+                                            <div className="line-clamp-2" style={{ fontSize: 13, fontWeight: 500, margin: '2px 0 6px' }}>
+                                                {survey.survey_name}
+                                            </div>
+                                            <div style={{ fontSize: 11.5, color: 'rgba(26,26,24,.68)' }}>
+                                                {responseCount} responses from {totalMappings} locations
+                                            </div>
+                                            {latestResponseDate && (
+                                                <div style={{ fontSize: 11.5, color: 'rgba(26,26,24,.48)', marginTop: 2 }}>
+                                                    Last response {formatDate(latestResponseDate)}
+                                                </div>
+                                            )}
                                         </div>
-                                    )}
-                                    <div className="text-xs text-gray-400">
-                                        Survey ID: {survey.survey_id}
+                                        <div>
+                                            <span style={{ ...pill(responseCount, totalMappings), fontSize: 11.5, fontWeight: 500, padding: '4px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>
+                                                {getStatusText(responseCount, totalMappings)}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div className="flex justify-end" style={{ marginTop: 6 }}>
+                                        <button
+                                            className="text-[12px] font-medium hover:underline"
+                                            style={{ color: '#2F6FE0' }}
+                                            onClick={(e) => { e.stopPropagation(); handleViewDetails(survey.survey_id); }}
+                                        >
+                                            View Details
+                                        </button>
                                     </div>
                                 </div>
-                                <div className="mt-4 pt-3 border-t border-gray-200 border-opacity-60 flex justify-end">
-                                    <button 
-                                        className="text-blue-600 text-sm font-medium underline hover:text-blue-800" 
-                                        onClick={() => handleViewDetails(survey.survey_id)}
-                                    >
-                                        View Details&gt;&gt;
-                                    </button>
-                                </div>
-                            </div>
-                        );
-                    })}
+                            );
+                        })
+                    )}
                 </div>
-            )}
-            </div>
             )}
         </div>
     );

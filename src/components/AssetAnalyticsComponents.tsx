@@ -927,13 +927,13 @@ export const AssetAnalyticsComponents: React.FC<AssetAnalyticsProps> = ({
                             <Button
                                 onClick={() => setIsAnalyticsFilterOpen(true)}
                                 variant="ghost"
-                                className="fm-button-fix fm-button-brand flex items-center gap-2 px-4 py-2"
+                                className="flex h-10 items-center gap-2 rounded-xl border border-[rgba(26,26,24,0.09)] bg-white px-4 text-[13px] font-medium text-[#1A1A18] hover:bg-[#F7F6F2]"
                             >
-                                <CalendarIcon className="w-4 h-4 text-gray-600" />
-                                <span className="text-sm font-medium text-gray-700">
+                                <CalendarIcon className="w-4 h-4 text-[rgba(26,26,24,0.68)]" />
+                                <span className="text-[13px] font-medium text-[#1A1A18]">
                                     {getFormattedDateRange()}
                                 </span>
-                                <Filter className="w-4 h-4 text-gray-600" />
+                                
                             </Button>
                         )}
 

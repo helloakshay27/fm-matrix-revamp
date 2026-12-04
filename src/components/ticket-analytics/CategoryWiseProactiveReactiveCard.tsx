@@ -1,17 +1,20 @@
 import React from 'react';
 
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { Download } from 'lucide-react';
 import { TicketCategoryData } from '@/services/ticketAnalyticsAPI';
 import { ticketAnalyticsDownloadAPI } from '@/services/ticketAnalyticsDownloadAPI';
 import { useToast } from '@/hooks/use-toast';
+import { topRoundedShape, AnalyticsCard, WrappedAxisTick } from '@/components/analytics-ui';
+import './ticket-analytics.css';
 
 const CHART_COLORS = {
-  proactiveOpen: 'var(--ticket-analytics-series-1)',
-  proactiveClosed: 'var(--ticket-analytics-series-2)',
-  reactiveOpen: 'var(--ticket-analytics-series-3)',
-  reactiveClosed: 'var(--ticket-analytics-series-4)',
+  proactiveOpen: '#5A4BE0',
+  proactiveClosed: '#2F6FE0',
+  reactiveOpen: '#12A150',
+  reactiveClosed: 'rgba(18,161,80,.5)',
 };
+
+const TICK = { fill: 'rgba(26,26,24,.48)', fontSize: 11 };
 
 interface CategoryWiseProactiveReactiveCardProps {
   data: TicketCategoryData[];
@@ -56,59 +59,49 @@ export const CategoryWiseProactiveReactiveCard: React.FC<CategoryWiseProactiveRe
     reactiveTotal: (categoryData.reactive?.Open || 0) + (categoryData.reactive?.Closed || 0)
   })) : [];
 
+  const proactiveSum = chartData.reduce((s, d) => s + d.proactiveTotal, 0);
+  const reactiveSum = chartData.reduce((s, d) => s + d.reactiveTotal, 0);
+
   return (
-    <div className={`bg-white rounded-xl shadow-sm ${className}`}>
-      <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-        <h3 className="text-base font-semibold text-gray-900" style={{ fontFamily: 'Work Sans, sans-serif' }}>
-          Category Wise Proactive / Reactive
-        </h3>
-        <Download
-          data-no-drag="true"
-          className="w-4 h-4 cursor-pointer text-gray-400 hover:text-gray-600 transition-colors z-50"
-          onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleDownload(); }}
-          onPointerDown={(e) => { e.stopPropagation(); }}
-          onMouseDown={(e) => { e.stopPropagation(); }}
-          style={{ pointerEvents: 'auto' }}
-        />
-      </div>
-      <div className="p-5">
-        <div className="w-full overflow-x-auto">
-          {chartData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={300} className="min-w-[380px]">
-              <BarChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 55 }} barSize={24}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
-                <XAxis dataKey="category" angle={-35} textAnchor="end" height={65} tick={{ fill: '#9CA3AF', fontSize: 10 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: '#9CA3AF', fontSize: 10 }} axisLine={false} tickLine={false} allowDecimals={false} />
-                <Tooltip contentStyle={{ borderRadius: 8, border: '1px solid #e5e7eb', fontSize: 12 }} />
-                <Bar dataKey="proactiveOpen" stackId="proactive" fill={CHART_COLORS.proactiveOpen} name="Proactive Open" radius={[0, 0, 0, 0]} />
-                <Bar dataKey="proactiveClosed" stackId="proactive" fill={CHART_COLORS.proactiveClosed} name="Proactive Closed" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="reactiveOpen" stackId="reactive" fill={CHART_COLORS.reactiveOpen} name="Reactive Open" radius={[0, 0, 0, 0]} />
-                <Bar dataKey="reactiveClosed" stackId="reactive" fill={CHART_COLORS.reactiveClosed} name="Reactive Closed" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="text-center py-8 text-gray-400 text-sm">
-              No category-wise data available for the selected date range
-            </div>
-          )}
-        </div>
-        {/* Legend */}
-        {chartData.length > 0 && (
-          <div className="flex flex-wrap gap-3 mt-3 justify-center">
-            {[
-              { label: 'Proactive Open', color: CHART_COLORS.proactiveOpen },
-              { label: 'Proactive Closed', color: CHART_COLORS.proactiveClosed },
-              { label: 'Reactive Open', color: CHART_COLORS.reactiveOpen },
-              { label: 'Reactive Closed', color: CHART_COLORS.reactiveClosed },
-            ].map(l => (
-              <div key={l.label} className="flex items-center gap-1.5 text-xs text-gray-500">
-                <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: l.color }} />
-                {l.label}
-              </div>
-            ))}
-          </div>
+    <AnalyticsCard
+      title="Category Wise Proactive / Reactive"
+      subtitle={chartData.length > 0 ? `${proactiveSum.toLocaleString()} proactive and ${reactiveSum.toLocaleString()} reactive tickets across ${chartData.length} categories` : undefined}
+      onDownload={handleDownload}
+      className={className}
+    >
+      <div className="w-full overflow-x-auto">
+        {chartData.length > 0 ? (
+          <ResponsiveContainer width="100%" height={300} className="min-w-[380px]">
+            <BarChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 55 }} barSize={24}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(26,26,24,.08)" vertical={false} />
+              <XAxis tick={<WrappedAxisTick />} interval={0} height={60} dataKey="category" axisLine={false} tickLine={false} />
+              <YAxis tick={TICK} axisLine={false} tickLine={false} allowDecimals={false} />
+              <Tooltip cursor={{ fill: 'rgba(26,26,24,.04)' }} contentStyle={{ borderRadius: 10, border: '1px solid rgba(26,26,24,.09)', boxShadow: 'none', fontSize: 12 }} />
+              <Bar dataKey="proactiveOpen" stackId="category" fill={CHART_COLORS.proactiveOpen} name="Proactive Open" shape={topRoundedShape(['proactiveClosed', 'reactiveOpen', 'reactiveClosed'])} />
+              <Bar dataKey="proactiveClosed" stackId="category" fill={CHART_COLORS.proactiveClosed} name="Proactive Closed" shape={topRoundedShape(['reactiveOpen', 'reactiveClosed'])} />
+              <Bar dataKey="reactiveOpen" stackId="category" fill={CHART_COLORS.reactiveOpen} name="Reactive Open" shape={topRoundedShape(['reactiveClosed'])} />
+              <Bar dataKey="reactiveClosed" stackId="category" fill={CHART_COLORS.reactiveClosed} name="Reactive Closed" shape={topRoundedShape([])} />
+            </BarChart>
+          </ResponsiveContainer>
+        ) : (
+          <div className="an-empty">No category-wise data available for the selected date range</div>
         )}
       </div>
-    </div>
+      {chartData.length > 0 && (
+        <div className="flex flex-wrap gap-4 mt-3 justify-center">
+          {[
+            { label: 'Proactive Open', color: CHART_COLORS.proactiveOpen },
+            { label: 'Proactive Closed', color: CHART_COLORS.proactiveClosed },
+            { label: 'Reactive Open', color: CHART_COLORS.reactiveOpen },
+            { label: 'Reactive Closed', color: CHART_COLORS.reactiveClosed },
+          ].map(l => (
+            <div key={l.label} className="flex items-center gap-1.5" style={{ fontSize: 12, color: 'rgba(26,26,24,.68)' }}>
+              <div className="w-2.5 h-2.5 rounded-[3px]" style={{ backgroundColor: l.color }} />
+              {l.label}
+            </div>
+          ))}
+        </div>
+      )}
+    </AnalyticsCard>
   );
 };

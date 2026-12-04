@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { ChevronDown, Check } from 'lucide-react';
+import { ChevronDown, Check, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Popover,
@@ -67,28 +67,32 @@ export function TicketSelector({ onSelectionChange, customOptions, title }: Tick
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
         <Button
-          className="fm-button-fix fm-button-brand"
+          variant="ghost"
+          className="flex h-10 min-w-[220px] items-center justify-between gap-2 rounded-xl border border-[rgba(26,26,24,0.09)] bg-white px-4 text-[13px] font-medium text-[#1A1A18] hover:bg-[#F7F6F2]"
         >
-          {displayTitle} ({selectedCount})
-          <ChevronDown className="ml-2 h-4 w-4" />
+          <span className="flex items-center gap-2">
+            <SlidersHorizontal className="h-4 w-4 text-[rgba(26,26,24,0.68)]" />
+            {title ? `${displayTitle} (${selectedCount})` : `${selectedCount} Analytics Selected`}
+          </span>
+          <ChevronDown className="h-4 w-4 text-[rgba(26,26,24,0.68)]" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-64 p-0" align="end">
-        <div className="bg-white border border-[hsl(var(--analytics-border))]">
-          <div className="p-3 border-b border-[hsl(var(--analytics-border))]">
-            <h3 className="font-medium text-[hsl(var(--analytics-text))]">{displayTitle}</h3>
+      <PopoverContent className="w-72 rounded-xl border border-[rgba(26,26,24,0.08)] p-1.5 shadow-[0_8px_28px_rgba(26,26,24,0.12)]" align="end" sideOffset={6}>
+        <div className="bg-white">
+          <div className="px-2.5 pb-1 pt-1.5">
+            <h3 className="text-[10.5px] font-bold uppercase tracking-[0.09em] text-[rgba(26,26,24,0.48)]">{displayTitle}</h3>
           </div>
           <div className="max-h-64 overflow-y-auto">
             {options.map((option) => (
               <div
                 key={option.id}
-                className="flex items-center p-3 hover:bg-[hsl(var(--analytics-background))] cursor-pointer"
+                className="flex cursor-pointer items-center rounded-lg px-2.5 py-2 hover:bg-[#F7F6F2]"
                 onClick={() => toggleOption(option.id)}
               >
-                <div className="flex items-center justify-center w-4 h-4 mr-3 border border-[hsl(var(--analytics-border))] bg-white">
-                  {option.checked && <Check className="h-3 w-3 text-[hsl(var(--analytics-text))]" />}
+                <div className={`mr-2.5 flex h-4 w-4 items-center justify-center rounded border ${option.checked ? "border-[#1A1A18] bg-[#1A1A18]" : "border-[rgba(26,26,24,0.28)] bg-white"}`}>
+                  {option.checked && <Check className="h-3 w-3 text-white" />}
                 </div>
-                <span className="text-sm text-[hsl(var(--analytics-text))]">{option.label}</span>
+                <span className="text-[12.5px] font-medium text-[rgba(26,26,24,0.68)]">{option.label}</span>
               </div>
             ))}
           </div>

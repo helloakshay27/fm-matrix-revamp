@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import {
   ChevronDown,
   BarChart3,
+  SlidersHorizontal,
   Activity,
   Calendar,
   Package,
@@ -996,22 +997,22 @@ export const UnifiedAnalyticsSelector: React.FC<
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
         <Button
-          variant="outline"
-          className="h-10 border-analytics-border hover:bg-analytics-secondary/50"
+          variant="ghost"
+          className="flex h-10 items-center gap-2 rounded-xl border border-[rgba(26,26,24,0.09)] bg-white px-4 text-[13px] font-medium text-[#1A1A18] hover:bg-[#F7F6F2] [&_svg]:text-[rgba(26,26,24,0.68)]"
           data-analytics-selector
         >
-          <BarChart3 className="w-4 h-4 mr-2" />
+          <SlidersHorizontal className="h-4 w-4" />
           Analytics ({getTotalSelectedCount()})
-          <ChevronDown className="w-4 h-4 ml-2" />
+          <ChevronDown className="h-4 w-4" />
         </Button>
       </PopoverTrigger>
       <PopoverContent
-        className="w-96 p-0 bg-background border-analytics-border"
+        className="w-72 rounded-xl border border-[rgba(26,26,24,0.08)] bg-white p-0 shadow-[0_8px_28px_rgba(26,26,24,0.12)]"
         align="end"
       >
-        <div className="p-4 border-b border-analytics-border">
-          <h4 className="font-medium text-analytics-text">Select Analytics</h4>
-          <p className="text-sm text-analytics-muted">
+        <div className="border-b border-[rgba(26,26,24,0.08)] p-4">
+          <h4 className="text-[10.5px] font-bold uppercase tracking-[0.09em] text-[rgba(26,26,24,0.48)]">Select Analytics</h4>
+          <p className="mt-1 text-[12px] text-[rgba(26,26,24,0.48)]">
             Choose analytics from different modules
           </p>
         </div>
@@ -1028,11 +1029,8 @@ export const UnifiedAnalyticsSelector: React.FC<
                     {/* Module Header */}
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-2">
-                        <Icon
-                          className="w-4 h-4"
-                          style={{ color: module.color }}
-                        />
-                        <span className="font-medium text-analytics-text">
+                        <Icon className="h-4 w-4 text-[rgba(26,26,24,0.68)]" />
+                        <span className="text-[12.5px] font-semibold text-[#1A1A18]">
                           {module.label}
                         </span>
                       </div>
@@ -1041,11 +1039,7 @@ export const UnifiedAnalyticsSelector: React.FC<
                         onCheckedChange={(checked) =>
                           selectAllForModule(moduleKey, checked as boolean)
                         }
-                        className={
-                          selectionState === "partial"
-                            ? "data-[state=checked]:bg-analytics-accent"
-                            : ""
-                        }
+                        className="data-[state=checked]:border-[#1A1A18] data-[state=checked]:bg-[#1A1A18]"
                       />
                     </div>
 
@@ -1062,10 +1056,11 @@ export const UnifiedAnalyticsSelector: React.FC<
                               toggleAnalytic(moduleKey, option)
                             }
                             id={option.id}
+                            className="data-[state=checked]:border-[#1A1A18] data-[state=checked]:bg-[#1A1A18]"
                           />
                           <Label
                             htmlFor={option.id}
-                            className="text-sm text-analytics-text cursor-pointer flex-1 hover:text-analytics-accent"
+                            className="flex-1 cursor-pointer text-[12.5px] font-medium text-[rgba(26,26,24,0.68)] hover:text-[#1A1A18]"
                           >
                             {option.label}
                           </Label>
@@ -1075,7 +1070,7 @@ export const UnifiedAnalyticsSelector: React.FC<
                   </div>
 
                   {index < Object.entries(analyticsOptions).length - 1 && (
-                    <Separator className="bg-analytics-border" />
+                    <Separator className="bg-[rgba(26,26,24,0.08)]" />
                   )}
                 </div>
               );
@@ -1084,9 +1079,9 @@ export const UnifiedAnalyticsSelector: React.FC<
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-analytics-border bg-analytics-background">
+        <div className="border-t border-[rgba(26,26,24,0.08)] p-3">
           <div className="flex items-center justify-between">
-            <span className="text-sm text-analytics-muted">
+            <span className="text-[12px] text-[rgba(26,26,24,0.48)]">
               {getTotalSelectedCount()} analytics selected
             </span>
             <div className="flex gap-2">
@@ -1094,7 +1089,7 @@ export const UnifiedAnalyticsSelector: React.FC<
                 variant="ghost"
                 size="sm"
                 onClick={selectAllAnalytics}
-                className="text-analytics-muted hover:text-analytics-text"
+                className="h-8 px-2 text-[12px] font-medium text-[rgba(26,26,24,0.68)] hover:bg-[#F7F6F2] hover:text-[#1A1A18]"
               >
                 Select All
               </Button>
@@ -1102,14 +1097,14 @@ export const UnifiedAnalyticsSelector: React.FC<
                 variant="ghost"
                 size="sm"
                 onClick={() => onSelectionChange([])}
-                className="text-analytics-muted hover:text-analytics-text"
+                className="h-8 px-2 text-[12px] font-medium text-[rgba(26,26,24,0.68)] hover:bg-[#F7F6F2] hover:text-[#1A1A18]"
               >
                 Clear All
               </Button>
               <Button
                 size="sm"
                 onClick={() => setIsOpen(false)}
-                className="fm-button-fix fm-button-brand px-4 py-2"
+                className="h-8 rounded-lg bg-[#1A1A18] px-3 text-[12px] font-medium text-white hover:bg-[#1A1A18]/90 hover:text-white"
                 variant="ghost"
               >
                 Apply

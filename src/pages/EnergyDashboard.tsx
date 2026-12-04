@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AssetStats } from "@/components/AssetStats";
 import {
-  Filter,
   Zap,
   Zap as ZapIcon,
   BarChart3,
@@ -12,7 +11,6 @@ import {
   Flame,
   Wind,
   Calendar,
-  Settings,
 } from "lucide-react";
 import { TicketAnalyticsFilterDialog } from "@/components/TicketAnalyticsFilterDialog";
 import {
@@ -42,8 +40,8 @@ const getPageNumbers = (
 };
 import { AssetDataTable } from "@/components/AssetDataTable";
 import type { Asset } from "@/hooks/useAssets";
-import { CumulativePowerWidget } from "@/components/charts/CumulativePowerWidget";
-import { SiteWisePowerConsumptionChart } from "@/components/charts/SiteWisePowerConsumptionChart";
+import { AnalyticsCard, AnalyticsDonut, AnalyticsKpiCard, AnalyticsKpiGrid } from "@/components/analytics-ui";
+import { EnergyChartSelector, EnergySiteWiseChart } from "@/components/EnergyAnalyticsParts";
 import { API_CONFIG } from "@/config/apiConfig";
 import { useUtilityEvents } from '@/components/PostHogUtilityEvents';
 
@@ -536,17 +534,17 @@ export const EnergyDashboard = () => {
   return (
     <div className="p-4 sm:p-6">
       <Tabs defaultValue="list" className="w-full" onValueChange={handleTabChange}>
-        <TabsList className="grid w-full grid-cols-2 bg-white border border-gray-200">
+        <TabsList className="inline-flex h-auto w-fit gap-0.5 rounded-xl border-0 bg-[rgba(26,26,24,0.055)] p-[3px]">
           <TabsTrigger
             value="list"
-            className="flex items-center gap-2 data-[state=active]:bg-[#EDEAE3] data-[state=active]:text-[#C72030] data-[state=inactive]:bg-white data-[state=inactive]:text-black border-none font-semibold"
+            className="flex items-center gap-2 rounded-[10px] border-none px-4 py-2 text-[13px] font-medium data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#1A1A18] data-[state=active]:shadow-[0_1px_2px_rgba(26,26,24,0.12)] data-[state=inactive]:bg-transparent data-[state=inactive]:text-[rgba(26,26,24,0.55)]"
           >
             <Zap className="w-4 h-4" />
             List
           </TabsTrigger>
           <TabsTrigger
             value="analytics"
-            className="flex items-center gap-2 data-[state=active]:bg-[#EDEAE3] data-[state=active]:text-[#C72030] data-[state=inactive]:bg-white data-[state=inactive]:text-black border-none font-semibold"
+            className="flex items-center gap-2 rounded-[10px] border-none px-4 py-2 text-[13px] font-medium data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#1A1A18] data-[state=active]:shadow-[0_1px_2px_rgba(26,26,24,0.12)] data-[state=inactive]:bg-transparent data-[state=inactive]:text-[rgba(26,26,24,0.55)]"
           >
             <BarChart3 className="w-4 h-4" />
             Analytics
@@ -622,122 +620,55 @@ export const EnergyDashboard = () => {
         </TabsContent>
 
         {/* ── Analytics Tab ─────────────────────────────────────────────────── */}
-        <TabsContent value="analytics" className="space-y-4 mt-4">
+        <TabsContent value="analytics" className="space-y-6 mt-5">
 
-          {/* Filters row */}
-          <div className="flex flex-col sm:flex-row justify-end items-center gap-3 mb-6">
-
-            {/* Date filter */}
+          {/* Toolbar */}
+          <div className="mb-4 flex flex-col items-start justify-end gap-4 sm:flex-row sm:items-center">
             <Button
-              variant="outline"
               onClick={() => setIsAnalyticsFilterOpen(true)}
-              className="flex items-center justify-between w-full sm:w-[280px] px-4 py-2 bg-white hover:bg-gray-50 border-gray-300"
+              variant="ghost"
+              className="flex h-10 items-center gap-2 rounded-xl border border-[rgba(26,26,24,0.09)] bg-white px-4 text-[13px] font-medium text-[#1A1A18] hover:bg-[#F7F6F2]"
             >
-              <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-gray-600" />
-                <span className="text-sm font-medium text-gray-700">
-                  {analyticsDateRange.startDate} - {analyticsDateRange.endDate}
-                </span>
-              </div>
-              <Filter className="w-4 h-4 text-gray-600" />
+              <Calendar className="h-4 w-4 text-[rgba(26,26,24,0.68)]" />
+              <span className="text-[13px] font-medium text-[#1A1A18]">
+                {analyticsDateRange.startDate} - {analyticsDateRange.endDate}
+              </span>
             </Button>
-
-            {/* Chart visibility selector */}
-            <div className="relative w-full sm:w-auto">
-              <Button
-                variant="outline"
-                onClick={() => setIsChartSelectorOpen((p) => !p)}
-                className="flex items-center justify-between w-full sm:w-[280px] px-4 py-2 bg-white hover:bg-gray-50 border-gray-300"
-              >
-                <div className="flex items-center gap-2">
-                  <Settings className="w-4 h-4 text-gray-600" />
-                  <span className="text-sm font-medium text-gray-700">
-                    Display Charts
-                  </span>
-                </div>
-              </Button>
-
-              {isChartSelectorOpen && (
-                <div className="absolute right-0 mt-2 w-full sm:w-[280px] bg-white border border-gray-200 rounded-md shadow-lg z-50 p-2">
-                  <div className="text-xs font-semibold text-gray-500 mb-2 px-2 uppercase tracking-wider">
-                    Select Visible Charts
-                  </div>
-                  {ALL_CHART_KEYS.map((key) => (
-                    <label
-                      key={key}
-                      className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded cursor-pointer transition-colors"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={selectedCharts[key]}
-                        onChange={() =>
-                          setSelectedCharts((prev) => ({
-                            ...prev,
-                            [key]: !prev[key],
-                          }))
-                        }
-                        className="w-4 h-4 rounded border-gray-300 text-[#C72030] focus:ring-[#C72030] cursor-pointer"
-                      />
-                      <span className="text-sm font-medium text-gray-700">
-                        {CHART_LABELS[key]}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              )}
-            </div>
+            <EnergyChartSelector
+              options={ALL_CHART_KEYS.map((k) => ({ id: k, label: CHART_LABELS[k] }))}
+              selected={selectedCharts}
+              onToggle={(id) =>
+                setSelectedCharts((prev) => ({ ...prev, [id as ChartKey]: !prev[id as ChartKey] }))
+              }
+            />
           </div>
 
           {/* Metric cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <AnalyticsKpiGrid>
             {[
-              {
-                label: "Power Consumption",
-                value: kpiData?.power_consumption
-                  ? `${Number(kpiData.power_consumption).toLocaleString()} kWh`
-                  : "0 kWh",
-                icon: <ZapIcon className="w-6 h-6 text-[#C72030]" />,
-              },
-              {
-                label: "DG Total",
-                value: kpiData?.dg_total
-                  ? `${Number(kpiData.dg_total).toLocaleString()} kWh`
-                  : "0 kWh",
-                icon: <Flame className="w-6 h-6 text-[#C72030]" />,
-              },
-              {
-                label: "Solar",
-                value: kpiData?.solar
-                  ? `${Number(kpiData.solar).toLocaleString()} kWh`
-                  : "0 kWh",
-                icon: <Wind className="w-6 h-6 text-[#C72030]" />,
-              },
-              {
-                label: "Renewable Total",
-                value: kpiData?.renewable_total
-                  ? `${Number(kpiData.renewable_total).toLocaleString()} kWh`
-                  : "0 kWh",
-                icon: <Droplets className="w-6 h-6 text-[#C72030]" />,
-              },
+              { label: "Power Consumption", v: kpiData?.power_consumption, icon: <ZapIcon size={18} /> },
+              { label: "DG Total", v: kpiData?.dg_total, icon: <Flame size={18} /> },
+              { label: "Solar", v: kpiData?.solar, icon: <Wind size={18} /> },
+              { label: "Renewable Total", v: kpiData?.renewable_total, icon: <Droplets size={18} /> },
             ].map((item, i) => (
-              <div
-                key={i}
-                className="relative bg-[#F6F4EE] p-6 rounded-lg shadow-[0px_1px_8px_rgba(45,45,45,0.05)] flex items-center gap-4 cursor-pointer hover:shadow-lg transition-all duration-300 min-h-[88px]"
-              >
-                <div className="w-14 h-14 bg-[#C4B89D54] flex items-center justify-center rounded">
-                  {item.icon}
-                </div>
-                <div>
-                  <div className="text-xl font-semibold">
-                    {kpiLoading ? "..." : item.value}
-                  </div>
-                  <div className="text-sm font-medium text-[#1A1A1A]">
-                    {item.label}
-                  </div>
-                </div>
-              </div>
+              <AnalyticsKpiCard
+                key={item.label}
+                label={item.label}
+                delay={i}
+                icon={item.icon}
+                value={
+                  kpiLoading ? (
+                    "..."
+                  ) : (
+                    <>
+                      {item.v ? Number(item.v).toLocaleString() : "0"}
+                      <span className="ml-1 text-[13px] font-medium text-[rgba(26,26,24,0.48)]">kWh</span>
+                    </>
+                  )
+                }
+              />
             ))}
-          </div>
+          </AnalyticsKpiGrid>
 
           {/* ── DndContext — same structure as TicketDashboard ─────────────── */}
           <DndContext
@@ -772,36 +703,42 @@ export const EnergyDashboard = () => {
                     }
                     return (
                       <SortableChartItem key={key} id={key}>
-                        <CumulativePowerWidget
-                          sources={pieSources}
+                        <AnalyticsCard
+                          title="Sub Meter Sources"
+                          subtitle="Share of renewable generation by source"
                           onDownload={handleSubMeterDownload}
-                        />
+                          loading={kpiLoading}
+                          className="h-full"
+                        >
+                          <AnalyticsDonut
+                            data={(pieSources ?? []).map(({ name, value }) => ({ name, value }))}
+                            totalLabel="kWh"
+                          />
+                        </AnalyticsCard>
                       </SortableChartItem>
                     );
                   }
                   if (key === "siteWise") {
-                    const bars = [
-                      { dataKey: "mains", name: "Mains", fill: "#C4A882" },
-                      { dataKey: "dg", name: "DG", fill: "#A89078" },
-                      { dataKey: "solar", name: "Solar", fill: "#D8DCDD" },
-                    ];
-                    const lines: { dataKey: string; name: string; stroke: string; yAxisId?: "left" | "right" }[] = [
-                      {
-                        dataKey: "consumptionPerSqFt",
-                        name: "Consumption / Sq. Ft.",
-                        stroke: "#C72030",
-                        yAxisId: "right" as const,
-                      },
-                    ];
                     return (
                       <SortableChartItem key={key} id={key}>
-                        <SiteWisePowerConsumptionChart
-                          data={sitePowerData}
-                          bars={bars}
-                          lines={lines}
-                          xAxisKey="site"
+                        <AnalyticsCard
+                          title="Site Wise Power Consumption"
+                          subtitle="Mains, DG and solar by site, with consumption per sq. ft."
                           onDownload={handleSiteWiseDownload}
-                        />
+                          loading={sitePowerLoading}
+                          className="h-full"
+                        >
+                          <EnergySiteWiseChart
+                            data={sitePowerData}
+                            bars={[
+                              { dataKey: "mains", name: "Mains" },
+                              { dataKey: "dg", name: "DG" },
+                              { dataKey: "solar", name: "Solar" },
+                            ]}
+                            lines={[{ dataKey: "consumptionPerSqFt", name: "Consumption / Sq. Ft." }]}
+                            xAxisKey="site"
+                          />
+                        </AnalyticsCard>
                       </SortableChartItem>
                     );
                   }

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Download } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { AnalyticsTable, WrappedAxisTick } from '@/components/analytics-ui';
 import { useToast } from '@/hooks/use-toast';
 
 interface AMCComplianceReportCardProps {
@@ -23,9 +24,9 @@ interface AMCComplianceReportCardProps {
 }
 
 const RISK_COLORS = {
-  High: '#ef4444',
-  Medium: '#f59e0b', 
-  Low: '#10b981'
+  High: '#E5484D',
+  Medium: '#F2A312',
+  Low: '#12A150'
 };
 
 export const AMCComplianceReportCard: React.FC<AMCComplianceReportCardProps> = ({ data, className, onDownload }) => {
@@ -72,10 +73,10 @@ export const AMCComplianceReportCard: React.FC<AMCComplianceReportCardProps> = (
   return (
     <div className={`bg-white rounded-lg border border-gray-200 p-3 sm:p-6 shadow-sm hover:shadow-lg transition-all duration-200 ${className}`}>
       <div className="flex items-center justify-between mb-4 sm:mb-6">
-        <h3 className="text-base sm:text-lg font-bold text-[#C72030]">AMC Compliance Report</h3>
+        <h3 className="text-base sm:text-lg font-semibold text-[#1A1A18]">AMC Compliance Report</h3>
         {onDownload && (
           <Download
-            className="w-4 h-4 sm:w-5 sm:h-5 cursor-pointer text-[#C72030] hover:text-[#A01828]"
+            className="w-4 h-4 sm:w-5 sm:h-5 cursor-pointer text-gray-400 hover:text-gray-600"
             onClick={handleDownload}
           />
         )}
@@ -104,12 +105,12 @@ export const AMCComplianceReportCard: React.FC<AMCComplianceReportCardProps> = (
                     margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
                   >
                     <CartesianGrid strokeDasharray="3 3" stroke="#e0e4e7" />
-                    <XAxis 
+                    <XAxis tick={<WrappedAxisTick />} interval={0} height={60} 
                       dataKey="category" 
-                      angle={-45}
-                      textAnchor="end"
-                      height={80}
-                      tick={{ fill: '#374151', fontSize: 10 }}
+                     
+                     
+                     
+                     
                     />
                     <YAxis 
                       domain={[0, 100]}
@@ -181,23 +182,30 @@ export const AMCComplianceReportCard: React.FC<AMCComplianceReportCardProps> = (
               {/* Risk Areas List */}
               <div className="space-y-3">
                 <h4 className="text-sm font-semibold text-gray-700">Risk Areas</h4>
-                <div className="space-y-2">
-                  {data.riskAreas.map((risk, index) => (
-                    <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                      <div className="flex items-center gap-3">
-                        <div 
-                          className="w-3 h-3 rounded-full"
-                          style={{ backgroundColor: RISK_COLORS[risk.riskLevel] }}
-                        />
-                        <span className="text-sm font-medium text-gray-700">{risk.area}</span>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-sm font-bold text-gray-900">{risk.count}</div>
-                        <div className="text-xs text-gray-500">{risk.riskLevel} Risk</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <AnalyticsTable
+                  storageKey="amc-compliance-risk-areas"
+                  data={data.riskAreas.map((r, index) => ({ ...r, id: `${r.area}-${index}` }))}
+                  columns={[
+                    { key: 'area', label: 'Area' },
+                    { key: 'count', label: 'Count' },
+                    { key: 'riskLevel', label: 'Risk Level' },
+                  ]}
+                  renderCell={(risk, key) => {
+                    switch (key) {
+                      case 'area':
+                        return (
+                          <div className="flex items-center gap-3">
+                            <div className="w-3 h-3 rounded-full" style={{ backgroundColor: RISK_COLORS[risk.riskLevel] }} />
+                            <span className="text-sm font-medium text-gray-700">{risk.area}</span>
+                          </div>
+                        );
+                      case 'count':
+                        return <span className="text-sm font-bold text-gray-900">{risk.count}</span>;
+                      default:
+                        return <span className="text-xs text-gray-500">{risk.riskLevel} Risk</span>;
+                    }
+                  }}
+                />
               </div>
             </div>
           )}

@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Download } from 'lucide-react';
+import { AnalyticsCard, AnalyticsTable } from '@/components/analytics-ui';
 
 type Props = {
   data: any;
@@ -38,94 +38,38 @@ const TopConsumablesCenterOverviewCard: React.FC<Props> = ({ data, onDownload })
     });
   }, [rows, headers]);
 
+  const columns = [
+    { key: 'site', label: 'Site' },
+    ...headers.map((h, i) => ({ key: `c${i}`, label: h })),
+  ];
+  const tableRows = tableData.map((r, idx) => {
+    const o: Record<string, any> = { id: `${r.site}-${idx}`, site: r.site };
+    r.values.forEach((v, i) => { o[`c${i}`] = v; });
+    return o;
+  });
+
   return (
-    <div className="bg-white rounded-xl p-5">
-      <div className="flex items-center justify-between gap-4 mb-4">
-        <h3
-          className="font-semibold text-base"
-          style={{ fontFamily: 'Work Sans, sans-serif' }}
-        >
-          Top Consumables – Centre-wise Overview
-        </h3>
-        {onDownload && (
-          <Download
-            data-no-drag="true"
-            className="w-5 h-5 flex-shrink-0 cursor-pointer text-[#C72030] hover:text-[#A01829] transition-colors z-50"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onDownload();
-            }}
-            onPointerDown={(e) => {
-              e.stopPropagation();
-            }}
-            onMouseDown={(e) => {
-              e.stopPropagation();
-            }}
-            style={{ pointerEvents: 'auto' }}
-          />
-        )}
-      </div>
+    <AnalyticsCard
+      title="Top Consumables – Centre-wise Overview"
+      subtitle={`Top ${headers.length} consumables across ${tableData.length} site${tableData.length === 1 ? '' : 's'}`}
+      info="Top 10 consumable rate used across each centre. Formula: Total consumable × (Average Sqft (1000) / Site Sqft)"
+      onDownload={onDownload}
+    >
       {headers.length === 0 ? (
-        <div className="text-sm text-gray-500">No data</div>
+        <div className="an-empty">No data available for the selected period</div>
       ) : (
-        <div className="rounded-xl overflow-hidden border border-gray-200">
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm whitespace-nowrap">
-                  <thead>
-                    <tr>
-                      {['Site', ...headers].map((h) => (
-                        <th
-                          key={h}
-                          className={`px-4 py-3 text-white font-semibold text-xs whitespace-nowrap analytics-header text-center`}
-                          style={{ backgroundColor: '#D97655' }}
-                        >
-                          {h}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {tableData.map((row, i) => (
-                      <tr key={row.site} style={{ backgroundColor: i % 2 === 0 ? '#ffffff' : '#F6F4EE' }}>
-                        <td className="px-4 py-3 text-left font-medium text-gray-800 text-xs border-b border-gray-100 whitespace-nowrap">
-                          {row.site}
-                        </td>
-                        {row.values.map((v, idx) => (
-                          <td
-                            key={`${row.site}-${idx}`}
-                            className="px-4 py-3 text-left border-b border-gray-100 tabular-nums"
-                          >
-                            <span className="font-semibold text-xs text-gray-800">
-                              {v.toLocaleString('en-IN')}
-                            </span>
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                    {tableData.length === 0 && (
-                      <tr>
-                        <td colSpan={headers.length + 1} className="px-4 py-6 text-center text-gray-400 text-sm">
-                          No data available
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+        <AnalyticsTable
+          storageKey="dashboard-top-consumables-centre-overview"
+          data={tableRows}
+          columns={columns}
+          renderCell={(row, key) => {
+            const v = (row as any)[key];
+            if (key === 'site') return <span className="font-semibold">{v}</span>;
+            return Number(v).toLocaleString('en-IN');
+          }}
+        />
       )}
-      
-      {/* Note section */}
-      <div className="mt-4 p-3 rounded-md">
-        <p className="text-xs text-gray-700">
-          <span className="font-semibold">Note:</span> This table highlights the top 10 consumable rate used across each centre, helping to monitor usage patterns and manage inventory more effectively.
-        </p>
-        <p className="text-xs text-gray-700 mt-2">
-          <span className="font-semibold">Formula:</span> Total consumable × (Average Sqft (1000) / Site Sqft)
-        </p>
-      </div>
-    </div>
+    </AnalyticsCard>
   );
 };
 

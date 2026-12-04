@@ -36,6 +36,8 @@ interface ModuleSectionProps {
   subTab: string;
   items: SafetyGridItem[];
   visibleKeys?: Set<string>;
+  /** Sub-tab currently selected; when set (and not a My Dashboard preview) only the matching section renders. */
+  activeSection?: string;
   registerRef: (key: string) => (el: HTMLDivElement | null) => void;
 }
 
@@ -47,8 +49,10 @@ export function ModuleSection({
   subTab,
   items,
   visibleKeys,
+  activeSection,
   registerRef,
 }: ModuleSectionProps) {
+  if (activeSection && !visibleKeys && activeSection !== id) return null;
   return (
     <div ref={registerRef(id)} className="scroll-mt-24">
       <SafetyGridSection

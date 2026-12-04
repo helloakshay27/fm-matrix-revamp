@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Download } from 'lucide-react';
+import { AnalyticsCard, AnalyticsTable } from '@/components/analytics-ui';
 
 interface Props { 
 	data: any;
@@ -33,65 +33,33 @@ export const CustomerRatingOverviewCard: React.FC<Props> = ({ data, onDownload }
 		return { headers, rows };
 	}, [data]);
 
-	return (
-			<div className="bg-white border border-gray-200 rounded-md p-4">
-				<div className="flex items-center justify-between mb-6 pb-3 border-b border-gray-200 -mx-4 px-4 pt-3">
-					<h3 className="flex-1"
-						style={{
-							fontFamily: 'Work Sans, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial',
-							fontWeight: 600,
-							fontSize: '16px',
-							lineHeight: '100%',
-							letterSpacing: '0%'
-						}}>Site Performance: Customer Rating Overview</h3>
-					{onDownload && (
-						<Download
-							data-no-drag="true"
-							className="w-5 h-5 cursor-pointer text-[#000000] hover:text-[#333333] transition-colors z-50 flex-shrink-0"
-							onClick={(e) => {
-								e.preventDefault();
-								e.stopPropagation();
-								onDownload();
-							}}
-							onPointerDown={(e) => {
-								e.stopPropagation();
-							}}
-							onMouseDown={(e) => {
-								e.stopPropagation();
-							}}
-							style={{ pointerEvents: 'auto' }}
-						/>
-					)}
-				</div>
+	const columns = [
+		{ key: 'label', label: 'Site Name' },
+		...table.headers.map((h, i) => ({ key: `s${i}`, label: h })),
+	];
+	const tableRows = table.rows.map((r, idx) => {
+		const row: Record<string, any> = { id: idx, label: r.label, isTotal: r.label === 'Total %' };
+		r.values.forEach((v, j) => { row[`s${j}`] = v; });
+		return row;
+	});
 
-				<div className="rounded-xl overflow-hidden border border-gray-200">
-				<div className="overflow-x-auto">
-				<table className="min-w-[600px] w-full text-sm">
-					<thead>
-						<tr>
-							<th className="px-3 py-2.5 text-center w-48 whitespace-nowrap text-white font-semibold analytics-header" style={{ backgroundColor: '#D97655' }}>Site Name</th>
-							{table.headers.map((h, i) => (
-								<th key={i} className="px-3 py-2.5 text-center whitespace-nowrap text-white font-semibold analytics-header" style={{ backgroundColor: '#D97655' }}>{h}</th>
-							))}
-						</tr>
-					</thead>
-					<tbody>
-						{table.rows.map((r, idx) => {
-							const isTotal = r.label === 'Total %';
-							return (
-								<tr key={idx} style={{ backgroundColor: isTotal ? '#EFEFFB' : idx % 2 === 0 ? '#ffffff' : '#F6F4EE' }}>
-									<td className="px-3 py-2.5 font-medium whitespace-nowrap border-b border-gray-100 text-left">{r.label}</td>
-									{r.values.map((v, j) => (
-										<td key={j} className="px-3 py-2.5 text-left whitespace-nowrap border-b border-gray-100">{v}</td>
-									))}
-								</tr>
-							);
-						})}
-					</tbody>
-				</table>
-				</div>
-				</div>
-			</div>
+	return (
+		<AnalyticsCard
+			title="Site Performance: Customer Rating Overview"
+			subtitle={table.headers.length ? `Rating split across ${table.headers.length} sites` : undefined}
+			onDownload={onDownload}
+		>
+			<AnalyticsTable
+				storageKey="helpdesk-customer-rating-overview"
+				data={tableRows}
+				columns={columns}
+				emptyMessage="No data available for the selected period"
+				renderCell={(row, key) => {
+					const v = row[key];
+					return row.isTotal || key === 'label' ? <span className="font-semibold">{v}</span> : v;
+				}}
+			/>
+		</AnalyticsCard>
 	);
 };
 

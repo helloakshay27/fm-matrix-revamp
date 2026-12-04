@@ -418,11 +418,11 @@ export function SecurityPanel({ activeSection, visibleKeys }: SecurityPanelProps
 
   return (
     <div className="space-y-6">
-      <ModuleSection id="Gate Passes" storageKey="securityGateGrid" moduleKey="security" subTab="Gate Passes" items={gateItems} visibleKeys={visibleKeys} registerRef={registerRef} />
-      <ModuleSection id="Patrol" storageKey="securityPatrolGrid" moduleKey="security" subTab="Patrol" items={patrolItems} visibleKeys={visibleKeys} registerRef={registerRef} />
-      <ModuleSection id="Visitors" storageKey="securityVisitorGrid" moduleKey="security" subTab="Visitors" items={visitorItems} visibleKeys={visibleKeys} registerRef={registerRef} />
-      <ModuleSection id="Vehicles" storageKey="securityVehicleGrid" moduleKey="security" subTab="Vehicles" items={vehicleItems} visibleKeys={visibleKeys} registerRef={registerRef} />
-      <ModuleSection id="Staff" storageKey="securityStaffGrid" moduleKey="security" subTab="Staff" items={staffItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="Gate Passes" storageKey="securityGateGrid" moduleKey="security" subTab="Gate Passes" items={gateItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="Patrol" storageKey="securityPatrolGrid" moduleKey="security" subTab="Patrol" items={patrolItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="Visitors" storageKey="securityVisitorGrid" moduleKey="security" subTab="Visitors" items={visitorItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="Vehicles" storageKey="securityVehicleGrid" moduleKey="security" subTab="Vehicles" items={vehicleItems} visibleKeys={visibleKeys} registerRef={registerRef} />
+      <ModuleSection activeSection={activeSection} id="Staff" storageKey="securityStaffGrid" moduleKey="security" subTab="Staff" items={staffItems} visibleKeys={visibleKeys} registerRef={registerRef} />
     </div>
   );
 }

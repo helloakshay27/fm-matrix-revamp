@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { MaterialDatePicker } from '@/components/ui/material-date-picker';
+import { AnalyticsDateFilterDialog } from '@/components/analytics-ui';
 import { format, parse } from 'date-fns';
 
 interface TaskAnalyticsFilterDialogProps {
@@ -68,51 +66,26 @@ export const TaskAnalyticsFilterDialog: React.FC<TaskAnalyticsFilterDialogProps>
     setEndDate('');
   };
 
+  // State stays DD/MM/YYYY; the shared dialog works in YYYY-MM-DD.
+  const toInputDate = (d: string) => {
+    const [day, month, year] = d.split('/');
+    return day && month && year ? `${year}-${month}-${day}` : '';
+  };
+  const fromInputDate = (d: string) => {
+    const [year, month, day] = d.split('-');
+    return day && month && year ? `${day}/${month}/${year}` : '';
+  };
+
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[425px]">
-        <DialogHeader>
-          <DialogTitle>Filter Task Analytics</DialogTitle>
-        </DialogHeader>
-        <div className="grid gap-4 py-4">
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Start Date</label>
-            <MaterialDatePicker
-              value={startDate}
-              onChange={setStartDate}
-            />
-          </div>
-          <div className="space-y-2">
-            <label className="text-sm font-medium">End Date</label>
-            <MaterialDatePicker
-              value={endDate}
-              onChange={setEndDate}
-            />
-          </div>
-        </div>
-        <div className="flex flex-col sm:flex-row gap-4 pt-6">
-          <Button 
-            onClick={handleSubmit}
-            className="flex-1 h-11"
-          >
-            Apply Filters
-          </Button>
-          <Button 
-            variant="outline" 
-            onClick={onClose}
-            className="flex-1 h-11"
-          >
-            Cancel
-          </Button>
-          <Button 
-            variant="outline" 
-            onClick={handleReset}
-            className="flex-1 h-11"
-          >
-            Reset
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <AnalyticsDateFilterDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      startDate={toInputDate(startDate)}
+      endDate={toInputDate(endDate)}
+      onStartDateChange={(v) => setStartDate(fromInputDate(v))}
+      onEndDateChange={(v) => setEndDate(fromInputDate(v))}
+      onApply={handleSubmit}
+      onReset={handleReset}
+    />
   );
 };

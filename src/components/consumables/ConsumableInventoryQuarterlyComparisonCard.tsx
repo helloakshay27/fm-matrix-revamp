@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Download } from 'lucide-react';
+import { AnalyticsCard, WrappedAxisTick } from '@/components/analytics-ui';
 import { getPeriodLabels } from '@/lib/periodLabel';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 
@@ -51,88 +51,55 @@ const ConsumableInventoryQuarterlyComparisonCard: React.FC<Props> = ({ data, dat
     dateRange?.endDate ?? new Date()
   );
 
+  const TICK = { fill: 'rgba(26,26,24,.48)', fontSize: 11 };
+  const hasData = rows.some((r) => r.lastQuarter > 0 || r.currentQuarter > 0);
+
   return (
-    <div className="h-full flex flex-col bg-white rounded-xl shadow-sm">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 flex-shrink-0">
-        <h3 className="text-base font-semibold text-gray-900" style={{ fontFamily: 'Work Sans, sans-serif' }}>
-          Consumable Inventory Value – {periodUnit}ly Comparison
-        </h3>
-        {onDownload && (
-          <Download
-            data-no-drag="true"
-            className="w-4 h-4 cursor-pointer text-gray-400 hover:text-gray-600 transition-colors z-50"
-            onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDownload(); }}
-            onPointerDown={(e) => { e.stopPropagation(); }}
-            onMouseDown={(e) => { e.stopPropagation(); }}
-            style={{ pointerEvents: 'auto' }}
-          />
-        )}
-      </div>
-
-      <div className="flex-1 p-5 overflow-auto">
-        {rows.length === 0 ? (
-          <div className="h-full flex items-center justify-center text-gray-400">
-            No data available
+    <AnalyticsCard
+      title={`Consumable Inventory Value – ${periodUnit}ly Comparison`}
+      subtitle={`${rows.length} site${rows.length === 1 ? '' : 's'}, ${lastLabel} vs ${currentLabel}`}
+      info="This graph illustrates total consumable inventory usage with a comparison to the previous quarter, highlighting trends in consumption."
+      onDownload={onDownload}
+      className="h-full"
+    >
+      {!hasData ? (
+        <div className="an-empty">No data available for the selected period</div>
+      ) : (
+        <>
+          <div className="flex items-center justify-end gap-4 mb-3 flex-wrap">
+            <div className="flex items-center gap-2">
+              <div className="w-2.5 h-2.5 rounded-[3px]" style={{ backgroundColor: '#5A4BE0' }} />
+              <span style={{ fontSize: 11, color: 'rgba(26,26,24,.68)' }}>{lastLabel}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-2.5 h-2.5 rounded-[3px]" style={{ backgroundColor: '#2F6FE0' }} />
+              <span style={{ fontSize: 11, color: 'rgba(26,26,24,.68)' }}>{currentLabel}</span>
+            </div>
           </div>
-        ) : (
-          <>
-            {/* Legend */}
-            <div className="flex items-center justify-end gap-4 mb-4 text-sm flex-wrap">
-              <div className="flex items-center gap-2">
-                <div className="w-4 h-4 rounded" style={{ backgroundColor: '#DA7756' }} />
-                <span className="text-xs">{lastLabel}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-4 h-4 rounded" style={{ backgroundColor: '#9EC8BA' }} />
-                <span className="text-xs">{currentLabel}</span>
-              </div>
-            </div>
-
-            {/* Chart */}
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart
-                data={rows}
-                margin={{ top: 10, right: 10, left: 0, bottom: 60 }}
-                barSize={28}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
-                <XAxis
-                  dataKey="site"
-                  angle={-45}
-                  textAnchor="end"
-                  height={65}
-                  tick={{ fill: '#9CA3AF', fontSize: 10 }}
-                  axisLine={false}
-                  tickLine={false}
-                  interval={0}
-                />
-                <YAxis
-                  domain={[0, consumableMaxRaw || 0]}
-                  ticks={consumableTicks}
-                  tickFormatter={(v) => formatToK(v)}
-                  tick={{ fill: '#9CA3AF', fontSize: 10 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  contentStyle={{ borderRadius: 8, border: '1px solid #e5e7eb', fontSize: 12 }}
-                  formatter={(val: any) => [formatToK(val), '']}
-                />
-                <Bar dataKey="lastQuarter" fill="#DA7756" name={lastLabel} radius={[4, 4, 0, 0]} />
-                <Bar dataKey="currentQuarter" fill="#9EC8BA" name={currentLabel} radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-
-            {/* Note section */}
-            <div className="p-3 rounded-md">
-              <p className="text-xs text-gray-700">
-                <span className="font-semibold">Note:</span> This graph illustrates total consumable inventory usage with a comparison to the previous quarter, highlighting trends in consumption.
-              </p>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={rows} margin={{ top: 10, right: 10, left: 0, bottom: 60 }} barSize={28}>
+              <CartesianGrid strokeDasharray="0" stroke="rgba(26,26,24,.08)" vertical={false} />
+              <XAxis tick={<WrappedAxisTick />} interval={0} height={60} dataKey="site" axisLine={false} tickLine={false} />
+              <YAxis
+                domain={[0, consumableMaxRaw || 0]}
+                ticks={consumableTicks}
+                tickFormatter={(v) => formatToK(v)}
+                tick={TICK}
+                axisLine={false}
+                tickLine={false}
+              />
+              <Tooltip
+                cursor={{ fill: 'rgba(26,26,24,.04)' }}
+                contentStyle={{ borderRadius: 12, border: '1px solid rgba(26,26,24,.09)', fontSize: 12, boxShadow: '0 4px 16px rgba(26,26,24,.08)' }}
+                formatter={(val: any, name: any) => [formatToK(val), name]}
+              />
+              <Bar dataKey="lastQuarter" fill="#5A4BE0" name={lastLabel} radius={[6, 6, 0, 0]} />
+              <Bar dataKey="currentQuarter" fill="#2F6FE0" name={currentLabel} radius={[6, 6, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </>
+      )}
+    </AnalyticsCard>
   );
 };
 

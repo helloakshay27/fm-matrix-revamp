@@ -203,6 +203,7 @@ export function SafetyPanel({
     el?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [activeSection]);
 
+  const show = (id: string) => !activeSection || !!visibleKeys || activeSection === id;
   const registerRef = (key: string) => (el: HTMLDivElement | null) => {
     sectionRefs.current[key] = el;
   };
@@ -472,7 +473,7 @@ export function SafetyPanel({
     */
     {
       key: "sohi-zero",
-      layout: { x: 0, y: 0, w: 4, h: 3, minW: 2, minH: 3 },
+      layout: { x: 0, y: 0, w: 3, h: 3, minW: 2, minH: 3 },
       content: (
         <StatHeroCard
           tone="teal"
@@ -502,7 +503,7 @@ export function SafetyPanel({
     */
     {
       key: "sohi-permit",
-      layout: { x: 4, y: 0, w: 4, h: 3, minW: 2, minH: 3 },
+      layout: { x: 3, y: 0, w: 3, h: 3, minW: 2, minH: 3 },
       content: (
         <StatHeroCard
           tone="blue"
@@ -523,7 +524,7 @@ export function SafetyPanel({
     },
     {
       key: "sohi-contradiction",
-      layout: { x: 8, y: 0, w: 4, h: 3, minW: 2, minH: 3 },
+      layout: { x: 9, y: 0, w: 3, h: 3, minW: 2, minH: 3 },
       content: (
         <div className="rounded-xl bg-white border border-brand-border p-4 h-full overflow-auto">
           <div className="pr-10">
@@ -556,7 +557,7 @@ export function SafetyPanel({
     },
     {
       key: "sohi-incident-trend",
-      layout: { x: 0, y: 3, w: 6, h: 6, minW: 4, minH: 4 },
+      layout: { x: 0, y: 3, w: 12, h: 6, minW: 4, minH: 4 },
       content: incidentTrendData.length ? (
         <IncidentTrendChartCard
           title="Incident Trend"
@@ -576,40 +577,29 @@ export function SafetyPanel({
     },
     {
       key: "sohi-incident-support",
-      layout: { x: 6, y: 3, w: 6, h: 6, minW: 4, minH: 4 },
+      layout: { x: 6, y: 0, w: 3, h: 3, minW: 2, minH: 3 },
       content: (
-        <div className="bg-white border border-brand-border rounded-lg flex flex-col p-5 h-full">
-          <div className="pr-10">
-            <div className="text-brand-body-3 font-bold text-brand-text">External support required</div>
-            <div className="text-brand-body-5 text-brand-text-light mt-0.5">
-              Share of incidents that needed outside help
-            </div>
-          </div>
-          <div className="flex flex-1 flex-col items-center justify-center text-center">
-          <div className="text-4xl font-bold text-brand">
-            {typeof externalSupport?.percent === "number"
+        <StatHeroCard
+          tone="peach"
+          label="External support required"
+          value={
+            typeof externalSupport?.percent === "number"
               ? `${externalSupport.percent}%`
               : incidentsLoading
                 ? incidentsLoadingLabel
-                : "—"}
-          </div>
-          <div className="text-brand-body-5 text-brand-text-light mt-1 max-w-[240px]">
-            {typeof externalSupport?.count === "number" && typeof externalSupport.total === "number"
-              ? `${externalSupport.count} of ${externalSupport.total} incidents need external support`
+                : "—"
+          }
+          accent="warning"
+          subtitle={
+            typeof externalSupport?.count === "number" && typeof externalSupport.total === "number"
+              ? `${externalSupport.count} of ${externalSupport.total} incidents needed outside help`
               : incidentsLoading
                 ? "Loading…"
-                : "External support data not available for this period."}
-          </div>
-          {typeof externalSupport?.percent === "number" && (
-            <div className="mt-4 h-2 w-full max-w-[260px] overflow-hidden rounded-full bg-white">
-              <div
-                className="h-full rounded-full"
-                style={{ width: `${Math.min(100, Math.max(0, externalSupport.percent))}%`, backgroundColor: "#F2A312" }}
-              />
-            </div>
-          )}
-          </div>
-        </div>
+                : "External support data not available for this period."
+          }
+          progress={typeof externalSupport?.percent === "number" ? externalSupport.percent : undefined}
+          className="h-full"
+        />
       ),
     },
   ];
@@ -617,7 +607,7 @@ export function SafetyPanel({
   const incidentsItems: SafetyGridItem[] = [
     {
       key: "inc-total",
-      layout: { x: 0, y: 0, w: 3, h: 3, minW: 2, minH: 3 },
+      layout: { x: 0, y: 0, w: 2, h: 3, minW: 2, minH: 3 },
       content: (
         <StatHeroCard
           tone="purple"
@@ -631,7 +621,7 @@ export function SafetyPanel({
     },
     {
       key: "inc-sqft",
-      layout: { x: 3, y: 0, w: 3, h: 3, minW: 2, minH: 3 },
+      layout: { x: 2, y: 0, w: 2, h: 3, minW: 2, minH: 3 },
       content: (
         <StatHeroCard
           tone="teal"
@@ -663,7 +653,7 @@ export function SafetyPanel({
     */
     {
       key: "inc-action-count",
-      layout: { x: 6, y: 0, w: 3, h: 3, minW: 2, minH: 3 },
+      layout: { x: 4, y: 0, w: 3, h: 3, minW: 2, minH: 3 },
       content: (
         <StatHeroCard
           tone="blue"
@@ -679,7 +669,7 @@ export function SafetyPanel({
     },
     {
       key: "inc-severity",
-      layout: { x: 0, y: 3, w: 4, h: 7, minW: 3, minH: 4 },
+      layout: { x: 0, y: 3, w: 6, h: 7, minW: 3, minH: 4 },
       content: severityDistData.length ? (
         <PieChartCard
           title="Severity Distribution"
@@ -699,7 +689,7 @@ export function SafetyPanel({
     },
     {
       key: "inc-closure-rate",
-      layout: { x: 4, y: 3, w: 4, h: 7, minW: 3, minH: 4 },
+      layout: { x: 9, y: 0, w: 3, h: 3, minW: 2, minH: 3 },
       content: (
         <StatHeroCard
           tone="teal"
@@ -715,13 +705,13 @@ export function SafetyPanel({
                 }`
               : "Closed ÷ Total × 100"
           }
-          className="h-full flex flex-col justify-center"
+          className="h-full"
         />
       ),
     },
     {
       key: "inc-rootcause",
-      layout: { x: 8, y: 3, w: 4, h: 7, minW: 3, minH: 4 },
+      layout: { x: 6, y: 3, w: 6, h: 7, minW: 3, minH: 4 },
       content: rootCauseData.length ? (
         <PieChartCard
           title="Primary Root Cause"
@@ -750,7 +740,7 @@ export function SafetyPanel({
     },
     {
       key: "inc-compliance",
-      layout: { x: 9, y: 0, w: 3, h: 3, minW: 2, minH: 3 },
+      layout: { x: 7, y: 0, w: 2, h: 3, minW: 2, minH: 3 },
       content: (
         <StatHeroCard
           tone="teal"
@@ -1186,9 +1176,9 @@ export function SafetyPanel({
               : "Permits with multiple extensions"}
           </div>
           {permitRepeatExtensions.length ? (
-            <div className="space-y-2">
+            <div className="divide-y divide-brand-border">
               {permitRepeatExtensions.map((row, index) => (
-                <div key={row.pms_permit_id ?? index} className="flex items-center justify-between text-brand-body-5">
+                <div key={row.pms_permit_id ?? index} className="flex items-center justify-between py-2.5 first:pt-0 last:pb-0 text-brand-body-5">
                   <span className="text-brand-text">
                     {row.reference_number ?? `Permit ${index + 1}`} · {row.permit_type ?? "—"}
                   </span>
@@ -1354,28 +1344,35 @@ export function SafetyPanel({
         </div>
       </div>
 
+      {show("SOHI") && (
       <div ref={registerRef("SOHI")} className={cn("scroll-mt-24", (incidentsLoading || permitsLoading) && "veda-loading")}>
         <SafetyGridSection
-          storageKey="safetySohiGridLayout-v2"
+          storageKey="safetySohiGridLayout-v3"
           items={sohiItems}
+          equalGroups={[["sohi-zero", "sohi-permit", "sohi-incident-support", "sohi-contradiction"]]}
           responsive
           moduleKey="safety"
           subTab="SOHI"
           visibleKeys={visibleKeys}
         />
       </div>
+      )}
 
+      {show("Incidents") && (
       <div ref={registerRef("Incidents")} className={cn("scroll-mt-24", incidentsLoading && "veda-loading")}>
         <SafetyGridSection
-          storageKey="safetyIncidentsGridLayout-v2"
+          storageKey="safetyIncidentsGridLayout-v3"
           items={incidentsItems}
+          equalGroups={[["inc-total", "inc-sqft", "inc-action-count", "inc-compliance", "inc-closure-rate"], ["inc-severity", "inc-rootcause"]]}
           responsive
           moduleKey="safety"
           subTab="Incidents"
           visibleKeys={visibleKeys}
         />
       </div>
+      )}
 
+      {show("Permits") && (
       <div ref={registerRef("Permits")} className={cn("scroll-mt-24", permitsLoading && "veda-loading")}>
         <SafetyGridSection
           storageKey="safetyPermitsGridLayout"
@@ -1386,6 +1383,7 @@ export function SafetyPanel({
           visibleKeys={visibleKeys}
         />
       </div>
+      )}
 
       {/* Fire & Emergency Compliance KPI section is not currently data-backed.
       <div ref={registerRef("Emergency")} className="scroll-mt-24">

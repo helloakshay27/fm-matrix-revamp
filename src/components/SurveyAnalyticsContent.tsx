@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
-import { Filter } from 'lucide-react';
+import { Filter, ClipboardList, MessageSquare, Percent, AlertTriangle } from 'lucide-react';
+import { AnalyticsCard, AnalyticsKpiCard, AnalyticsKpiGrid } from '@/components/analytics-ui';
 import { SurveyAnalyticsCard } from './SurveyAnalyticsCard';
 import SatisfactionBreakdownCard, { SatisfactionItem } from '@/components/SatisfactionBreakdownCard';
 import { SurveyAnalyticsFilterDialog } from './SurveyAnalyticsFilterDialog';
@@ -175,9 +176,9 @@ export const SurveyAnalyticsContent = () => {
     
     const { positive_responses, negative_responses, neutral_responses } = surveyAnalyticsData.analytics;
     return [
-      { name: 'Positive', value: positive_responses, color: '#22C55E' },
-      { name: 'Negative', value: negative_responses, color: '#EF4444' },
-      { name: 'Neutral', value: neutral_responses, color: '#F59E0B' }
+      { name: 'Positive', value: positive_responses, color: '#12A150' },
+      { name: 'Negative', value: negative_responses, color: '#E5484D' },
+      { name: 'Neutral', value: neutral_responses, color: '#F2A312' }
     ];
   };
 
@@ -225,7 +226,7 @@ export const SurveyAnalyticsContent = () => {
   };
 
   const getTypeWiseData = () => {
-    const colors = ['#C72030', '#c6b692', '#d8dcdd', '#8B5CF6', '#10B981', '#22C55E', '#F59E0B', '#3B82F6'];
+    const colors = ['#5A4BE0', '#2F6FE0', '#12A150', 'rgba(90,75,224,.5)', 'rgba(47,111,224,.5)', 'rgba(18,161,80,.5)', 'rgba(26,26,24,.28)'];
 
     const a = surveyAnalyticsData?.analytics;
     if (!a) return [];
@@ -295,7 +296,7 @@ export const SurveyAnalyticsContent = () => {
         return (
           <SurveyStatusOverviewCard
             dateRange={commonDateRange}
-            className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-lg transition-all duration-200"
+           
           />
         );
       case 'statusWise':
@@ -305,13 +306,11 @@ export const SurveyAnalyticsContent = () => {
               title="Survey Status Distribution"
               data={getStatusWiseData()}
               type="statusDistribution"
-              className="bg-white border border-gray-200 rounded-lg shadow-sm"
               dateRange={commonDateRange}
             />
             <SatisfactionBreakdownCard
               title="Satisfaction Breakdown"
               items={getSatisfactionItems()}
-              className="border border-gray-200 rounded-lg shadow-sm"
             />
           </div>
         );
@@ -321,7 +320,6 @@ export const SurveyAnalyticsContent = () => {
             title="Top Surveys"
             data={getTypeWiseData()}
             type="surveyDistributions"
-            className="bg-white border border-gray-200 rounded-lg shadow-sm"
             dateRange={commonDateRange}
             // onDownload={() => {
             //   console.log('Download type distribution');
@@ -336,37 +334,24 @@ export const SurveyAnalyticsContent = () => {
         const summaryData = getSummaryData();
         if (!summaryData) {
           return (
-            <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm hover:shadow-lg transition-all duration-200">
-              <h3 className="text-lg font-bold text-[#C72030] mb-4">Survey Summary</h3>
-              <div className="text-center py-8 text-gray-500">
-                {apiLoading ? 'Loading survey data...' : 'No survey data available'}
-              </div>
-            </div>
+            <AnalyticsCard title="Survey Summary">
+              <div className="an-empty">{apiLoading ? 'Loading survey data...' : 'No survey data available'}</div>
+            </AnalyticsCard>
           );
         }
-        
+
         return (
-          <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm hover:shadow-lg transition-all duration-200">
-            <h3 className="text-lg font-bold text-[#C72030] mb-4">Survey Summary</h3>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-              <div className="text-center p-4 bg-blue-50 rounded-lg border border-blue-200">
-                <div className="text-xl font-bold text-blue-600">{summaryData.total_surveys}</div>
-                <div className="text-sm text-blue-700 font-medium">Total Surveys</div>
-              </div>
-              <div className="text-center p-4 bg-green-50 rounded-lg border border-green-200">
-                <div className="text-xl font-bold text-green-600">{summaryData.total_responses}</div>
-                <div className="text-sm text-green-700 font-medium">Total Responses</div>
-              </div>
-              <div className="text-center p-4 bg-purple-50 rounded-lg border border-purple-200">
-                <div className="text-xl font-bold text-purple-600">{summaryData.response_rate}</div>
-                <div className="text-sm text-purple-700 font-medium">Response Rate</div>
-              </div>
-              <div className="text-center p-4 bg-red-50 rounded-lg border border-red-200">
-                <div className="text-xl font-bold text-red-600">{summaryData.complaints_count}</div>
-                <div className="text-sm text-red-700 font-medium">Complaints</div>
-              </div>
-            </div>
-          </div>
+          <AnalyticsCard
+            title="Survey Summary"
+            subtitle={`${summaryData.total_responses} responses across ${summaryData.total_surveys} surveys`}
+          >
+            <AnalyticsKpiGrid>
+              <AnalyticsKpiCard label="Total Surveys" value={summaryData.total_surveys} icon={<ClipboardList className="w-[18px] h-[18px]" />} delay={0} />
+              <AnalyticsKpiCard label="Total Responses" value={summaryData.total_responses} icon={<MessageSquare className="w-[18px] h-[18px]" />} delay={1} />
+              <AnalyticsKpiCard label="Response Rate" value={summaryData.response_rate} icon={<Percent className="w-[18px] h-[18px]" />} delay={2} />
+              <AnalyticsKpiCard label="Complaints" value={summaryData.complaints_count} icon={<AlertTriangle className="w-[18px] h-[18px]" style={{ color: '#E5484D' }} />} delay={3} />
+            </AnalyticsKpiGrid>
+          </AnalyticsCard>
         );
       }
       default:

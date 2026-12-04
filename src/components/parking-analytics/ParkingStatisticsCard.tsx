@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { AnalyticsCard, AnalyticsKpiCard, AnalyticsKpiGrid } from "@/components/analytics-ui";
 import { Button } from "@/components/ui/button";
 import {
   Car,
@@ -476,141 +476,102 @@ export const ParkingStatisticsCard: React.FC<ParkingStatisticsCardProps> = ({
   ) => {
     if (!handler) return null;
     return (
-      <div title={disabled ? "No data to download" : "Download data"}>
-        <Download
-          data-no-drag="true"
-          className={`w-5 h-5 flex-shrink-0 cursor-pointer transition-all z-50 ${
-            disabled
-              ? "text-white/40 cursor-not-allowed"
-              : "text-white hover:text-white/80 opacity-0 group-hover:opacity-100"
-          }`}
-          onClick={async (e) => {
-            if (disabled) return;
-            e.preventDefault();
-            e.stopPropagation();
-            try {
-              await handler();
-            } catch (error) {
-              console.error("Failed to download parking statistics metric:", error);
-            }
-          }}
-          onPointerDown={(e) => {
-            e.stopPropagation();
-          }}
-          onMouseDown={(e) => {
-            e.stopPropagation();
-          }}
-          style={{ pointerEvents: disabled ? "none" : "auto" }}
-        />
-      </div>
+      <button
+        type="button"
+        data-no-drag="true"
+        title={disabled ? "No data to download" : "Download data"}
+        aria-label="Download data"
+        disabled={disabled}
+        className="absolute bottom-3 right-3 w-8 h-8 grid place-items-center rounded-lg text-[rgba(26,26,24,.48)] hover:bg-white hover:text-[#1A1A18] disabled:opacity-30 disabled:cursor-not-allowed opacity-0 group-hover:opacity-100 transition"
+        onPointerDown={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+        onClick={async (e) => {
+          if (disabled) return;
+          e.preventDefault();
+          e.stopPropagation();
+          try {
+            await handler();
+          } catch (error) {
+            console.error("Failed to download parking statistics metric:", error);
+          }
+        }}
+      >
+        <Download size={16} />
+      </button>
     );
   };
 
+  const subtitleText = undefined as string | undefined;
+
   return (
-    <Card className="w-full border border-gray-200 shadow-sm bg-white">
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <div className="flex items-center gap-2">
-          <h3 className="text-lg font-bold text-[#1A1A1A]">Parking Statistics Overview</h3>
-          {loading && <div className="h-4 w-4 rounded-full border-2 border-gray-300 border-t-gray-600 animate-spin" />}
+    <AnalyticsCard
+      title="Parking Statistics Overview"
+      subtitle={subtitleText}
+      loading={loading}
+      className="w-full"
+    >
+      <button
+        type="button"
+        className="an-gbtn"
+        style={{ position: "absolute", top: 18, right: 20 }}
+        title="Refresh"
+        aria-label="Refresh"
+        onClick={handleRefresh}
+      >
+        <RefreshCw size={16} className={loading ? "animate-spin opacity-50" : ""} />
+      </button>
+      {error && (
+        <div className="mb-4 p-3 rounded-xl bg-[#E5484D]/10 text-[#E5484D] text-[12.5px]">
+          {error}
         </div>
-        <div className="flex items-center gap-2">
-          <RefreshCw
-            className={`w-5 h-5 text-[#000000] hover:text-[#333333] cursor-pointer transition-colors ${loading ? 'animate-spin opacity-50' : ''}`}
-            onClick={handleRefresh}
-          />
-        </div>
-      </CardHeader>
-      <CardContent className="pt-0">
-        {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-            {error}
-          </div>
-        )}
-        <div className="grid grid-cols-6 gap-3">
-          {metricConfigs.map((metric) => {
-            const Icon = metric.icon;
-            const { bgColor, borderColor, iconBgColor, color, textColor } = metric;
-            const value = getMetricValue(metric.key);
-            const downloadHandler = metricDownloads?.[metric.key];
+      )}
+      <AnalyticsKpiGrid columns={3}>
+        {metricConfigs.map((metric, mi) => {
+          const Icon = metric.icon;
+          const value = getMetricValue(metric.key);
+          const downloadHandler = metricDownloads?.[metric.key];
+          const isUtil = metric.key === "utilization";
 
-            const displayValue =
-              metric.key === "utilization"
-                ? `${value.total}%`
-                : formatValue(value.total);
-            const isDataAvailable =
-              displayValue !== "N/A" &&
-              displayValue !== "0" &&
-              displayValue !== "0%" &&
-              displayValue !== "0.00";
+          const displayValue = isUtil ? `${value.total}%` : formatValue(value.total);
+          const isDataAvailable =
+            displayValue !== "N/A" &&
+            displayValue !== "0" &&
+            displayValue !== "0%" &&
+            displayValue !== "0.00";
 
-            // Calculate percentage change vs last year
-            const percentageChange = value.lastYear !== undefined && value.lastYear !== null && value.total !== undefined && value.total !== null
-              ? value.lastYear !== 0
-                ? ((value.total - value.lastYear) / value.lastYear * 100).toFixed(1)
-                : value.total !== 0 ? '100.0' : null
-              : null;
-            const isPositive = percentageChange ? parseFloat(percentageChange) > 0 : false;
+          // Percentage change vs last year
+          const percentageChange = value.lastYear !== undefined && value.lastYear !== null && value.total !== undefined && value.total !== null
+            ? value.lastYear !== 0
+              ? ((value.total - value.lastYear) / value.lastYear * 100).toFixed(1)
+              : value.total !== 0 ? '100.0' : null
+            : null;
+          const isPositive = percentageChange ? parseFloat(percentageChange) > 0 : false;
 
-            return (
-              <div
-                key={metric.key}
-                className={`group relative ${bgColor} rounded-lg border ${borderColor} transition-all duration-200 hover:shadow-lg`}
-              >
-                <div className="p-4 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`w-10 h-10 rounded-lg ${iconBgColor} flex items-center justify-center`}
-                      >
-                        <Icon className={`w-5 h-5 ${color}`} />
-                      </div>
-                      <div className="flex flex-col">
-                        <h3 className={`text-xs font-medium ${textColor} opacity-90 leading-tight`}>
-                          {metric.label}
-                        </h3>
-                        <div className={`text-2xl font-bold ${textColor} leading-tight`}>
-                          {displayValue}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      {renderDownloadButton(downloadHandler, !isDataAvailable)}
-                    </div>
-                  </div>
-
-                  {/* Sub-metrics for 2W, 4W and EV */}
-                  {metric.subMetrics && (
-                    <div className={`flex items-center gap-2 text-xs ${textColor} opacity-90 pt-1 flex-wrap`}>
-                      <div className="flex items-center gap-1">
-                        <Bike className="w-3 h-3" />
-                        <span>{metric.subMetrics.twoWheeler}: {metric.key === "utilization" ? `${value.twoWheeler}%` : value.twoWheeler}</span>
-                      </div>
-                      <span className="opacity-50">|</span>
-                      <div className="flex items-center gap-1">
-                        <Car className="w-3 h-3" />
-                        <span>{metric.subMetrics.fourWheeler}: {metric.key === "utilization" ? `${value.fourWheeler}%` : value.fourWheeler}</span>
-                      </div>
-                      <span className="opacity-50">|</span>
-                      <div className="flex items-center gap-1">
-                        <Zap className="w-3 h-3" />
-                        <span>{metric.subMetrics.electricVehicle}: {metric.key === "utilization" ? `${value.electricVehicle}%` : value.electricVehicle}</span>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Percentage change indicator - always show if calculable */}
-                  {percentageChange !== null && (
-                    <div className={`flex items-center gap-1 text-xs ${textColor} font-medium pt-1`}>
-                      <TrendingUp className={`w-3 h-3 ${isPositive ? '' : 'rotate-180'}`} />
-                      <span>{isPositive ? '+' : ''}{percentageChange}% </span>
-                    </div>
-                  )}
-                </div>
-              </div>
+          const parts: string[] = [];
+          if (metric.subMetrics) {
+            const sfx = isUtil ? "%" : "";
+            parts.push(
+              `${metric.subMetrics.twoWheeler} ${value.twoWheeler}${sfx}`,
+              `${metric.subMetrics.fourWheeler} ${value.fourWheeler}${sfx}`,
+              `${metric.subMetrics.electricVehicle} ${value.electricVehicle}${sfx}`
             );
-          })}
-        </div>
-      </CardContent>
-    </Card>
+          }
+          if (percentageChange !== null) parts.push(`${isPositive ? '+' : ''}${percentageChange}% vs last year`);
+
+          return (
+            <div key={metric.key} className="group relative">
+              <AnalyticsKpiCard
+                label={metric.label}
+                value={displayValue}
+                detail={parts.length ? parts.join(' · ') : undefined}
+                icon={<Icon size={18} />}
+                delay={mi}
+              />
+              {renderDownloadButton(downloadHandler, !isDataAvailable)}
+            </div>
+          );
+        })}
+      </AnalyticsKpiGrid>
+    </AnalyticsCard>
   );
 };

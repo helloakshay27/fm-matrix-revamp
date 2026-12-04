@@ -16,6 +16,7 @@ import {
 import { assetAnalyticsAPI } from '@/services/assetAnalyticsAPI';
 import { assetAnalyticsDownloadAPI } from '@/services/assetAnalyticsDownloadAPI';
 import { toast } from 'sonner';
+import { AnalyticsKpiCard, AnalyticsKpiGrid } from '@/components/analytics-ui';
 
 interface AssetStatistics {
   total_assets?: {
@@ -366,236 +367,56 @@ export const AssetStatisticsSelector: React.FC<AssetStatisticsSelectorProps> = (
     const displayValue = formatValue(metric.id, value);
     const isDataAvailable = displayValue !== 'N/A' && displayValue !== '0';
 
-    // Special rendering for AMC Assets card with two values
+    const infoText: string | undefined =
+      metric.id === 'total_assets_count' ? (statistics.total_assets?.assets_total_count_info || statistics.total_assets_count?.info)
+      : metric.id === 'assets_in_use' ? statistics.assets_in_use?.assets_in_use_info
+      : metric.id === 'assets_in_breakdown' ? statistics.assets_in_breakdown?.assets_in_breakdown_info
+      : metric.id === 'critical_assets_in_breakdown' ? statistics.critical_assets_breakdown?.critical_assets_breakdown_info
+      : metric.id === 'ppm_conduct_assets_count' ? (statistics.ppm_overdue_assets?.ppm_conduct_assets_info?.info || statistics.ppm_conduct_assets_count?.ppm_conduct_assets_info)
+      : metric.id === 'amc_assets' && value && typeof value === 'object' ? (value as { info?: string }).info
+      : undefined;
+
+    let shownValue: React.ReactNode = displayValue;
+    let detail: string | undefined;
+    let canDownload = isDataAvailable;
     if (metric.id === 'amc_assets' && value && typeof value === 'object') {
-      const amcData = value as { assets_under_amc?: number; assets_missing_amc?: number; info?: string };
+      const amcData = value as { assets_under_amc?: number; assets_missing_amc?: number };
       const underAmc = amcData.assets_under_amc ?? 0;
       const missingAmc = amcData.assets_missing_amc ?? 0;
-      const hasData = underAmc > 0 || missingAmc > 0;
-
-      return (
-        <div
-          key={metric.id}
-          className={`group relative bg-[#F6F4EE] rounded-lg border border-[#E5E5E5] hover:shadow-md transition-all duration-200 overflow-hidden ${
-            !hasData ? 'opacity-60' : ''
-          }`}
-        >
-          <div className="p-6">
-            {/* Icon and Actions Row */}
-            <div className="flex items-start justify-between mb-4">
-              <div className="w-12 h-12 rounded-lg bg-[#C4B89D54] flex items-center justify-center">
-                <Icon className="w-6 h-6 text-[#C72030]" />
-              </div>
-              <div className="flex items-center gap-1">
-                {amcData.info && (
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="w-8 h-8 p-0 opacity-0 group-hover:opacity-100 hover:bg-white/50"
-                        >
-                          <Info className="w-4 h-4 text-[#6B7280]" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent className="bg-gray-900 text-white border-gray-700 max-w-xs">
-                        <p className="text-sm font-medium">{amcData.info}</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                )}
-                {hasDownload && showDownload && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDownload(metric.downloadType);
-                    }}
-                    className="w-8 h-8 p-0 opacity-0 group-hover:opacity-100 hover:bg-white/50"
-                    title={`Download ${metric.label} data`}
-                    disabled={!hasData}
-                  >
-                    <Download className="w-4 h-4 text-[#C72030]" />
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            {/* Title */}
-            <h3 className="text-sm font-medium text-[#6B7280] leading-tight mb-4">
-              {metric.label}
-            </h3>
-
-            {/* Two-part divided display */}
-            <div className="grid grid-cols-2 gap-3">
-              {/* Assets Under AMC */}
-              <div className="border-r border-gray-300 pr-3">
-                <div className="text-xs text-[#6B7280] mb-1">Assets Under AMC</div>
-                <div className="text-2xl font-semibold text-[#1F2937]">
-                  {underAmc.toLocaleString()}
-                </div>
-              </div>
-              {/* Assets Missing AMC */}
-              <div className="pl-3">
-                <div className="text-xs text-[#6B7280] mb-1">Assets Missing AMC</div>
-                <div className="text-2xl font-semibold text-[#1F2937]">
-                  {missingAmc.toLocaleString()}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      );
+      shownValue = underAmc.toLocaleString();
+      detail = `Under AMC · ${missingAmc.toLocaleString()} missing AMC`;
+      canDownload = underAmc > 0 || missingAmc > 0;
     }
 
     return (
-      <div
+      <AnalyticsKpiCard
         key={metric.id}
-        className={`group relative bg-[#F6F4EE] rounded-lg border border-[#E5E5E5] hover:shadow-md transition-all duration-200 overflow-hidden ${
-          !isDataAvailable ? 'opacity-60' : ''
-        }`}
-      >
-        {/* Card Content */}
-        <div className="p-6">
-          {/* Icon and Actions Row */}
-          <div className="flex items-start justify-between mb-4">
-            <div className="w-12 h-12 rounded-lg bg-[#C4B89D54] flex items-center justify-center">
-              <Icon className="w-6 h-6 text-[#C72030]" />
-            </div>
-            <div className="flex items-center gap-1">
-              {/* Info tooltip for each metric */}
-              {metric.id === 'total_assets_count' && statistics.total_assets?.assets_total_count_info && (
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="w-8 h-8 p-0 opacity-0 group-hover:opacity-100 hover:bg-white/50"
-                      >
-                        <Info className="w-4 h-4 text-[#6B7280]" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent className="bg-gray-900 text-white border-gray-700 max-w-xs">
-                      <p className="text-sm font-medium">
-                        {statistics.total_assets.assets_total_count_info}
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              )}
-              {metric.id === 'assets_in_use' && statistics.assets_in_use?.assets_in_use_info && (
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="w-8 h-8 p-0 opacity-0 group-hover:opacity-100 hover:bg-white/50"
-                      >
-                        <Info className="w-4 h-4 text-[#6B7280]" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent className="bg-gray-900 text-white border-gray-700 max-w-xs">
-                      <p className="text-sm font-medium">
-                        {statistics.assets_in_use.assets_in_use_info}
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              )}
-              {metric.id === 'assets_in_breakdown' && statistics.assets_in_breakdown?.assets_in_breakdown_info && (
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="w-8 h-8 p-0 opacity-0 group-hover:opacity-100 hover:bg-white/50"
-                      >
-                        <Info className="w-4 h-4 text-[#6B7280]" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent className="bg-gray-900 text-white border-gray-700 max-w-xs">
-                      <p className="text-sm font-medium">
-                        {statistics.assets_in_breakdown.assets_in_breakdown_info}
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              )}
-              {metric.id === 'critical_assets_in_breakdown' && statistics.critical_assets_breakdown?.critical_assets_breakdown_info && (
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="w-8 h-8 p-0 opacity-0 group-hover:opacity-100 hover:bg-white/50"
-                      >
-                        <Info className="w-4 h-4 text-[#6B7280]" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent className="bg-gray-900 text-white border-gray-700 max-w-xs">
-                      <p className="text-sm font-medium">
-                        {statistics.critical_assets_breakdown.critical_assets_breakdown_info}
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              )}
-              {metric.id === 'ppm_conduct_assets_count' && (statistics.ppm_overdue_assets?.ppm_conduct_assets_info?.info || statistics.ppm_conduct_assets_count?.ppm_conduct_assets_info) && (
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="w-8 h-8 p-0 opacity-0 group-hover:opacity-100 hover:bg-white/50"
-                      >
-                        <Info className="w-4 h-4 text-[#6B7280]" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent className="bg-gray-900 text-white border-gray-700 max-w-xs">
-                      <p className="text-sm font-medium">
-                        {statistics.ppm_overdue_assets?.ppm_conduct_assets_info?.info || statistics.ppm_conduct_assets_count?.ppm_conduct_assets_info}
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              )}
-              {hasDownload && showDownload && (
-                <Button
-                  variant="ghost"
-                  size="sm"
+        label={metric.label}
+        icon={<Icon className="w-[18px] h-[18px]" />}
+        value={shownValue}
+        detail={
+          detail || infoText || (hasDownload && showDownload) ? (
+            <span className="inline-flex items-center gap-2">
+              {detail}
+              {infoText ? <span title={infoText} className="inline-flex"><Info className="w-3.5 h-3.5" /></span> : null}
+              {hasDownload && showDownload ? (
+                <button
+                  type="button"
+                  className="inline-flex disabled:opacity-40"
+                  title={`Download ${metric.label} data`}
+                  disabled={!canDownload}
                   onClick={(e) => {
                     e.stopPropagation();
                     handleDownload(metric.downloadType);
                   }}
-                  className="w-8 h-8 p-0 opacity-0 group-hover:opacity-100 hover:bg-white/50"
-                  title={`Download ${metric.label} data`}
-                  disabled={!isDataAvailable}
                 >
-                  <Download className="w-4 h-4 text-[#C72030]" />
-                </Button>
-              )}
-            </div>
-          </div>
-          
-          {/* Title and Value */}
-          <div className="space-y-1">
-            <h3 className="text-sm font-medium text-[#6B7280] leading-tight">
-              {metric.label}
-            </h3>
-            <div className="text-3xl font-semibold text-[#1F2937]">
-              {displayValue}
-            </div>
-          
-          </div>
-        </div>
-      </div>
+                  <Download className="w-3.5 h-3.5" />
+                </button>
+              ) : null}
+            </span>
+          ) : undefined
+        }
+      />
     );
   };
 
@@ -622,9 +443,9 @@ export const AssetStatisticsSelector: React.FC<AssetStatisticsSelectorProps> = (
 
     // Default grid layout - responsive grid for 6 cards
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 min-h-[300px]">
+      <AnalyticsKpiGrid columns={3}>
         {allMetrics.map(renderMetricCard)}
-      </div>
+      </AnalyticsKpiGrid>
     );
   };
 

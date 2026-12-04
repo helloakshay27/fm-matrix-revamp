@@ -5,7 +5,8 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { buildReturnToPath } from '@/utils/listBackNavigation';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Eye, Trash2, BarChart3, Download, Loader2 } from 'lucide-react';
+import { Eye, Trash2, BarChart3, Download, Loader2, Calendar as CalendarIcon } from 'lucide-react';
+import { AnalyticsCard, AnalyticsDonut, AnalyticsBarList, AnalyticsTable } from '@/components/analytics-ui';
 import { EnhancedTable } from '@/components/enhanced-table/EnhancedTable';
 import { ColumnConfig } from '@/hooks/useEnhancedTable';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
@@ -247,6 +248,13 @@ export const AttendanceDashboard = () => {
 
 
   // Utility: Format date for API
+  // Shows either YYYY-MM-DD or DD/MM/YYYY as DD/MM/YYYY.
+  function toDisplayDate(dateStr: string) {
+    if (!dateStr) return '';
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : dateStr;
+  }
+
   function formatDateForApi(dateStr: string) {
     if (!dateStr) return '';
     if (/\d{4}-\d{2}-\d{2}/.test(dateStr)) return dateStr;
@@ -738,7 +746,7 @@ export const AttendanceDashboard = () => {
     }
   };
   return (
-    <div className="p-2 sm:p-4 lg:p-6 max-w-full overflow-x-hidden">
+    <div className="p-2 sm:p-4 lg:p-6 max-w-full overflow-x-clip">
       {error && (
         <div className="flex justify-center items-center py-8">
           <div className="text-red-600">Error: {error}</div>
@@ -776,10 +784,10 @@ export const AttendanceDashboard = () => {
       {/* Always render content; table handles its own loading state so analytics don't disappear during search */}
       <>
         <Tabs value={activeTab} onValueChange={setActiveTab} defaultValue="attendancelist" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 bg-white border border-gray-200">
+          <TabsList className="inline-flex h-auto w-fit gap-0.5 rounded-xl border-0 bg-[rgba(26,26,24,0.055)] p-[3px]">
             <TabsTrigger
               value="attendancelist"
-              className="flex items-center gap-2 data-[state=active]:bg-[#EDEAE3] data-[state=active]:text-[#C72030] data-[state=inactive]:bg-white data-[state=inactive]:text-black border-none font-semibold"
+              className="flex items-center gap-2 rounded-[10px] border-none px-4 py-2 text-[13px] font-medium data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#1A1A18] data-[state=active]:shadow-[0_1px_2px_rgba(26,26,24,0.12)] data-[state=inactive]:bg-transparent data-[state=inactive]:text-[rgba(26,26,24,0.55)]"
             >
               <svg
                 width="18"
@@ -801,16 +809,37 @@ export const AttendanceDashboard = () => {
 
             <TabsTrigger
               value="analytics"
-              className="flex items-center gap-2 data-[state=active]:bg-[#EDEAE3] data-[state=active]:text-[#C72030] data-[state=inactive]:bg-white data-[state=inactive]:text-black border-none font-semibold"
+              className="flex items-center gap-2 rounded-[10px] border-none px-4 py-2 text-[13px] font-medium data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#1A1A18] data-[state=active]:shadow-[0_1px_2px_rgba(26,26,24,0.12)] data-[state=inactive]:bg-transparent data-[state=inactive]:text-[rgba(26,26,24,0.55)]"
             >
               <BarChart3 className="w-4 h-4" />
               Analytics
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="analytics" className="space-y-4 sm:space-y-6 mt-4 sm:mt-6">
-            <div className="flex justify-end">
+          <TabsContent value="analytics" className="space-y-6 mt-5">
+            <div className="flex flex-col sm:flex-row justify-end items-start sm:items-center gap-4">
+              <Button
+                variant="ghost"
+                onClick={() => setIsChartFilterOpen(true)}
+                className="flex h-10 items-center gap-2 rounded-xl border border-[rgba(26,26,24,0.09)] bg-white px-4 text-[13px] font-medium text-[#1A1A18] hover:bg-[#F7F6F2]"
+              >
+                <CalendarIcon className="w-4 h-4 text-[rgba(26,26,24,0.68)]" />
+                <span className="text-[13px] font-medium text-[#1A1A18]">
+                  {toDisplayDate(fromDate)} - {toDisplayDate(toDate)}
+                </span>
+              </Button>
               <AttendanceSelector onSelectionChange={handleSelectionChange} />
+              <AMCAnalyticsFilterDialog
+                isOpen={isChartFilterOpen}
+                onClose={() => setIsChartFilterOpen(false)}
+                currentStartDate={toDisplayDate(fromDate)}
+                currentEndDate={toDisplayDate(toDate)}
+                onApplyFilters={({ startDate, endDate }) => {
+                  setFromDate(startDate);
+                  setToDate(endDate);
+                  setIsChartFilterOpen(false);
+                }}
+              />
             </div>
             <div className="flex flex-col xl:flex-row gap-4 sm:gap-6 min-h-[calc(100vh-200px)]">
               <div className="flex-1 min-w-0 space-y-4 sm:space-y-6">
@@ -821,171 +850,38 @@ export const AttendanceDashboard = () => {
                 >
                   <SortableContext items={chartOrder} strategy={rectSortingStrategy}>
                     <div className="space-y-4 sm:space-y-6">
-                      <div className="flex justify-end mb-2">
-                        <Button
-                          size="sm"
-                          className="fm-button-fix fm-button-brand text-xs"
-                          onClick={() => setIsChartFilterOpen(true)}
-                        >
-                          <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" className="inline-block mr-1"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707l-6.414 6.414A1 1 0 0013 13.414V19a1 1 0 01-1.447.894l-2-1A1 1 0 009 18v-4.586a1 1 0 00-.293-.707L2.293 6.707A1 1 0 012 6V4z" /></svg>
-                          Filter
-                        </Button>
-                        <AMCAnalyticsFilterDialog
-                          isOpen={isChartFilterOpen}
-                          onClose={() => setIsChartFilterOpen(false)}
-                          onApplyFilters={({ startDate, endDate }) => {
-                            setFromDate(startDate);
-                            setToDate(endDate);
-                            setIsChartFilterOpen(false);
-                          }}
-                        />
-                      </div>
                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
                         {chartOrder.filter(id => ['statusChart', 'trendsChart'].includes(id)).map((chartId) => {
                           if (chartId === 'statusChart' && visibleSections.includes('statusChart')) {
+                            const statusTotal = statusData.reduce((sum, item) => sum + item.value, 0);
+                            const topStatus = [...statusData].sort((a, b) => b.value - a.value)[0];
                             return (
                               <SortableChartItem key={chartId} id={chartId}>
-                                <div
-                                  className="relative bg-white rounded-lg border border-gray-200 p-3 sm:p-6 shadow-sm min-h-[340px] h-[340px] flex flex-col"
+                                <AnalyticsCard
+                                  title="Attendance Status"
+                                  subtitle={statusTotal > 0 ? `${topStatus.name} accounts for ${topStatus.value} of ${statusTotal} records` : undefined}
+                                  onDownload={handleAttendanceStatusCardClick}
+                                  loading={chartsLoading || statusExporting}
                                 >
-                                  <div className="flex items-center justify-between mb-4 sm:mb-6">
-                                    <h3 className="text-base sm:text-lg font-bold text-[#C72030]">Attendance Status</h3>
-                                    <div
-                                      onClick={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        handleAttendanceStatusCardClick();
-                                      }}
-                                      onPointerDown={(e) => e.stopPropagation()}
-                                      onMouseDown={(e) => e.stopPropagation()}
-                                      className="p-1 rounded hover:bg-gray-100 transition-colors"
-                                    >
-                                      <Download
-                                        className="w-4 h-4 sm:w-5 sm:h-5 text-[#C72030] cursor-pointer hover:text-[#A01828] transition-colors"
-                                      />
-                                    </div>
-                                  </div>
-                                  <div className="relative flex items-center justify-center min-h-[220px]">
-                                    {chartsLoading ? (
-                                      <div className="text-gray-400">Loading...</div>
-                                    ) : (
-                                      <ResponsiveContainer width="100%" height={200} className="sm:h-[250px]">
-                                        <PieChart>
-                                          <Pie
-                                            data={statusData}
-                                            cx="50%"
-                                            cy="50%"
-                                            innerRadius={40}
-                                            outerRadius={80}
-                                            paddingAngle={2}
-                                            dataKey="value"
-                                            label={({ value }) => value}
-                                            labelLine={false}
-                                            startAngle={90}
-                                            endAngle={-270}
-                                          >
-                                            {statusData.map((entry, index) => (
-                                              <Cell key={`cell-${index}`} fill={entry.color} />
-                                            ))}
-                                          </Pie>
-                                          <Tooltip />
-                                        </PieChart>
-                                      </ResponsiveContainer>
-                                    )}
-                                    <div className="absolute inset-0 flex items-center justify-center">
-                                      <div className="text-center">
-                                        <div className="text-sm sm:text-lg font-semibold text-gray-700">
-                                          Total: {statusData.reduce((sum, item) => sum + item.value, 0)}
-                                        </div>
-                                      </div>
-                                    </div>
-                                  </div>
-                                  <div className="flex justify-center gap-3 sm:gap-6 mt-4 flex-wrap">
-                                    {statusData.map((item, index) => (
-                                      <div key={index} className="flex items-center gap-2">
-                                        <div className="w-3 h-3 sm:w-4 sm:h-4 rounded-sm" style={{ backgroundColor: item.color }}></div>
-                                        <span className="text-xs sm:text-sm font-medium text-gray-700">{item.name}</span>
-                                      </div>
-                                    ))}
-                                  </div>
-                                  {statusExporting && (
-                                    <div className="absolute inset-0 bg-white/80 backdrop-blur-[1px] flex items-center justify-center rounded-lg">
-                                      <div className="flex items-center gap-3 text-[#C72030] bg-white px-4 py-2 rounded-lg shadow-lg">
-                                        <Loader2 className="w-5 h-5 animate-spin" />
-                                        <span className="text-sm font-medium">Exporting...</span>
-                                      </div>
-                                    </div>
-                                  )}
-                                </div>
+                                  <AnalyticsDonut data={statusData.map(({ name, value }) => ({ name, value }))} />
+                                </AnalyticsCard>
                               </SortableChartItem>
                             );
                           }
 
                           if (chartId === 'trendsChart' && visibleSections.includes('trendsChart')) {
+                            const trendsTotal = trendsData.reduce((sum, item) => sum + item.value, 0);
+                            const overtime = trendsData.find(d => d.name === 'Overtime')?.value ?? 0;
                             return (
                               <SortableChartItem key={chartId} id={chartId}>
-                                <div className="bg-white rounded-lg border border-gray-200 p-3 sm:p-6 shadow-sm min-h-[340px] h-[340px] flex flex-col">
-                                  <div className="flex items-center justify-between mb-4 sm:mb-6">
-                                    <h3 className="text-sm sm:text-lg font-bold text-[#C72030] leading-tight">Regular vs Overtime</h3>
-                                    <div
-                                      className="p-1 rounded hover:bg-gray-100 transition-colors cursor-pointer"
-                                      onClick={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        handleRegularOvertimeCardClick();
-                                      }}
-                                      onPointerDown={(e) => e.stopPropagation()}
-                                      onMouseDown={(e) => e.stopPropagation()}
-                                    >
-                                      <Download className="w-4 h-4 sm:w-5 sm:h-5 text-[#C72030]" />
-                                    </div>
-                                  </div>
-                                  <div className="relative flex items-center justify-center">
-                                    <ResponsiveContainer width="100%" height={200} className="sm:h-[250px]">
-                                      <PieChart>
-                                        <Pie
-                                          data={trendsData}
-                                          cx="50%"
-                                          cy="50%"
-                                          innerRadius={40}
-                                          outerRadius={80}
-                                          paddingAngle={2}
-                                          dataKey="value"
-                                          label={({ value }) => value}
-                                          labelLine={false}
-                                          startAngle={90}
-                                          endAngle={-270}
-                                        >
-                                          {trendsData.map((entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={entry.color} />
-                                          ))}
-                                        </Pie>
-                                        <Tooltip />
-                                      </PieChart>
-                                    </ResponsiveContainer>
-                                    <div className="absolute inset-0 flex items-center justify-center">
-                                      <div className="text-center">
-                                        <div className="text-sm sm:text-lg font-semibold text-gray-700">Total: {trendsData.reduce((sum, item) => sum + item.value, 0)}</div>
-                                      </div>
-                                    </div>
-                                  </div>
-                                  <div className="flex justify-center gap-3 sm:gap-6 mt-4 flex-wrap">
-                                    {trendsData.map((item, index) => (
-                                      <div key={index} className="flex items-center gap-2">
-                                        <div className="w-3 h-3 sm:w-4 sm:h-4 rounded-sm" style={{ backgroundColor: item.color }}></div>
-                                        <span className="text-xs sm:text-sm font-medium text-gray-700">{item.name}</span>
-                                      </div>
-                                    ))}
-                                  </div>
-                                  {trendsExporting && (
-                                    <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center z-10 rounded-lg">
-                                      <div className="flex flex-col items-center gap-3 text-white">
-                                        <Loader2 className="w-8 h-8 animate-spin" />
-                                        <span className="text-sm font-medium">Exporting...</span>
-                                      </div>
-                                    </div>
-                                  )}
-                                </div>
+                                <AnalyticsCard
+                                  title="Regular vs Overtime"
+                                  subtitle={trendsTotal > 0 ? `${overtime} of ${trendsTotal} shifts include overtime` : undefined}
+                                  onDownload={handleRegularOvertimeCardClick}
+                                  loading={trendsExporting}
+                                >
+                                  <AnalyticsDonut data={trendsData.map(({ name, value }) => ({ name, value }))} />
+                                </AnalyticsCard>
                               </SortableChartItem>
                             );
                           }
@@ -996,51 +892,17 @@ export const AttendanceDashboard = () => {
 
                       {chartOrder.filter(id => ['departmentChart', 'matrixChart'].includes(id)).map((chartId) => {
                         if (chartId === 'departmentChart' && visibleSections.includes('departmentChart')) {
+                          const sortedDepts = [...departmentChartData].sort((a, b) => b.value - a.value);
                           return (
                             <SortableChartItem key={chartId} id={chartId}>
-                              <div className="relative bg-white border border-gray-200 p-3 sm:p-6 rounded-lg">
-                                <div className="flex items-center justify-between mb-4">
-                                  <h3 className="text-base sm:text-lg font-bold" style={{ color: '#C72030' }}>Department-wise Attendance</h3>
-                                  <div
-                                    className="p-1 rounded hover:bg-gray-100 transition-colors cursor-pointer"
-                                    onClick={(e) => {
-                                      e.preventDefault();
-                                      e.stopPropagation();
-                                      handleDepartmentWiseCardClick();
-                                    }}
-                                    onPointerDown={(e) => e.stopPropagation()}
-                                    onMouseDown={(e) => e.stopPropagation()}
-                                  >
-                                    <Download className="w-4 h-4 sm:w-4 sm:h-4 cursor-pointer hover:text-blue-600" style={{ color: '#C72030' }} />
-                                  </div>
-                                </div>
-                                <div className="w-full overflow-x-auto">
-                                  <ResponsiveContainer width="100%" height={200} className="sm:h-[250px] min-w-[400px]">
-                                    <BarChart data={departmentChartData}>
-                                      <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                                      <XAxis
-                                        dataKey="name"
-                                        angle={-45}
-                                        textAnchor="end"
-                                        height={80}
-                                        tick={{ fill: '#6b7280', fontSize: 10 }}
-                                        className="text-xs"
-                                      />
-                                      <YAxis tick={{ fill: '#6b7280', fontSize: 10 }} />
-                                      <Tooltip />
-                                      <Bar dataKey="value" fill={getSeriesColor(0)} />
-                                    </BarChart>
-                                  </ResponsiveContainer>
-                                </div>
-                                {departmentExporting && (
-                                  <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center z-10 rounded-lg">
-                                    <div className="flex flex-col items-center gap-3 text-white">
-                                      <Loader2 className="w-8 h-8 animate-spin" />
-                                      <span className="text-sm font-medium">Exporting...</span>
-                                    </div>
-                                  </div>
-                                )}
-                              </div>
+                              <AnalyticsCard
+                                title="Department-wise Attendance"
+                                subtitle={sortedDepts.length && sortedDepts[0].value > 0 ? `${sortedDepts[0].name} has the highest attendance (${sortedDepts[0].value})` : undefined}
+                                onDownload={handleDepartmentWiseCardClick}
+                                loading={departmentExporting}
+                              >
+                                <AnalyticsBarList data={sortedDepts} unit="present" />
+                              </AnalyticsCard>
                             </SortableChartItem>
                           );
                         }
@@ -1048,63 +910,25 @@ export const AttendanceDashboard = () => {
                         if (chartId === 'matrixChart' && visibleSections.includes('matrixChart')) {
                           return (
                             <SortableChartItem key={chartId} id={chartId}>
-                              <div className="relative bg-white border border-gray-200 rounded-lg p-3 sm:p-6">
-                                <div className="flex items-center justify-between mb-4 sm:mb-6">
-                                  <h3 className="text-base sm:text-lg font-bold" style={{ color: '#C72030' }}>Attendance Matrix</h3>
-                                  <div
-                                    className="p-1 rounded hover:bg-gray-100 transition-colors cursor-pointer"
-                                    onClick={(e) => {
-                                      e.preventDefault();
-                                      e.stopPropagation();
-                                      handleAttendanceMatrixCardClick();
-                                    }}
-                                    onPointerDown={(e) => e.stopPropagation()}
-                                    onMouseDown={(e) => e.stopPropagation()}
-                                  >
-                                    <Download className="w-4 h-4 sm:w-5 sm:h-5 cursor-pointer hover:text-blue-600" style={{ color: '#C72030' }} />
-                                  </div>
-                                </div>
-                                <div className="space-y-4 sm:space-y-6">
-                                  <div className="overflow-x-auto -mx-3 sm:mx-0">
-                                    <div className="min-w-[500px] px-3 sm:px-0">
-                                      <table className="w-full border-collapse border border-gray-300">
-                                        <thead>
-                                          <tr style={{ backgroundColor: '#EDE4D8' }}>
-                                            <th className="border border-gray-300 p-2 sm:p-3 text-left text-xs sm:text-sm font-medium text-black">Shift</th>
-                                            <th colSpan={4} className="border border-gray-300 p-2 sm:p-3 text-center text-xs sm:text-sm font-medium text-black">Attendance Status</th>
-                                          </tr>
-                                          <tr style={{ backgroundColor: '#EDE4D8' }}>
-                                            <th className="border border-gray-300 p-2 sm:p-3"></th>
-                                            <th className="border border-gray-300 p-2 sm:p-3 text-center text-xs sm:text-sm font-medium text-black">Present</th>
-                                            <th className="border border-gray-300 p-2 sm:p-3 text-center text-xs sm:text-sm font-medium text-black">Late</th>
-                                            <th className="border border-gray-300 p-2 sm:p-3 text-center text-xs sm:text-sm font-medium text-black">Absent</th>
-                                            <th className="border border-gray-300 p-2 sm:p-3 text-center text-xs sm:text-sm font-medium text-black">Leave</th>
-                                          </tr>
-                                        </thead>
-                                        <tbody>
-                                          {matrixData.map((row, index) => (
-                                            <tr key={index} className="bg-white">
-                                              <td className="border border-gray-300 p-2 sm:p-3 font-medium text-black text-xs sm:text-sm">{row.shift}</td>
-                                              <td className="border border-gray-300 p-2 sm:p-3 text-center text-black text-xs sm:text-sm">{row.present}</td>
-                                              <td className="border border-gray-300 p-2 sm:p-3 text-center text-black text-xs sm:text-sm">{row.late}</td>
-                                              <td className="border border-gray-300 p-2 sm:p-3 text-center text-black text-xs sm:text-sm">{row.absent}</td>
-                                              <td className="border border-gray-300 p-2 sm:p-3 text-center text-black text-xs sm:text-sm">{row.leave}</td>
-                                            </tr>
-                                          ))}
-                                        </tbody>
-                                      </table>
-                                    </div>
-                                  </div>
-                                </div>
-                                {matrixExporting && (
-                                  <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center z-10 rounded-lg">
-                                    <div className="flex flex-col items-center gap-3 text-white">
-                                      <Loader2 className="w-8 h-8 animate-spin" />
-                                      <span className="text-sm font-medium">Exporting...</span>
-                                    </div>
-                                  </div>
-                                )}
-                              </div>
+                              <AnalyticsCard
+                                title="Attendance Matrix"
+                                subtitle="Attendance status by shift"
+                                onDownload={handleAttendanceMatrixCardClick}
+                                loading={matrixExporting}
+                              >
+                                <AnalyticsTable
+                                  data={matrixData.map((row, index) => ({ id: index, ...row }))}
+                                  storageKey="attendance-matrix-table"
+                                  columns={[
+                                    { key: 'shift', label: 'Shift' },
+                                    { key: 'present', label: 'Present' },
+                                    { key: 'late', label: 'Late' },
+                                    { key: 'absent', label: 'Absent' },
+                                    { key: 'leave', label: 'Leave' },
+                                  ]}
+                                  emptyMessage="No attendance matrix data available"
+                                />
+                              </AnalyticsCard>
                             </SortableChartItem>
                           );
                         }

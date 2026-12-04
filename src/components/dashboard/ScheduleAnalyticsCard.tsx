@@ -1,10 +1,10 @@
 // new comment //
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from 'recharts';
-import { GripVertical, Calendar, Clock, Users } from 'lucide-react';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts';
+import { GripVertical } from 'lucide-react';
+import { AnalyticsCard, AnalyticsDonut, AnalyticsBarList } from '@/components/analytics-ui';
 
 interface ScheduleAnalyticsCardProps {
   title: string;
@@ -12,7 +12,13 @@ interface ScheduleAnalyticsCardProps {
   type: 'schedule_overview' | 'schedule_completion' | 'resource_utilization';
 }
 
-const COLORS = ['#76CDC1', '#E39090', '#CDCAF5', '#9EC8BA', '#EDC488', '#8E7BE0'];
+const TICK = { fill: 'rgba(26,26,24,.48)', fontSize: 11 };
+const TOOLTIP_STYLE = { borderRadius: 10, border: '1px solid rgba(26,26,24,.09)', boxShadow: 'none', fontSize: 12 };
+const GRID = 'rgba(26,26,24,.08)';
+const EMPTY = <div className="an-empty">No data available for the selected period</div>;
+const SubHead: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div style={{ fontSize: 12, fontWeight: 600, color: 'rgba(26,26,24,.68)', marginBottom: 8 }}>{children}</div>
+);
 
 export const ScheduleAnalyticsCard: React.FC<ScheduleAnalyticsCardProps> = ({ title, data, type }) => {
   const {
@@ -31,97 +37,40 @@ export const ScheduleAnalyticsCard: React.FC<ScheduleAnalyticsCardProps> = ({ ti
   };
 
   const renderContent = () => {
-    if (!data) {
-      return <div className="text-center text-analytics-muted py-8">No data available</div>;
-    }
+    if (!data) return EMPTY;
 
     switch (type) {
       case 'schedule_overview':
         if (data.total_schedules !== undefined) {
           const overviewData = [
-            { name: 'Completed', value: data.completed_schedules || 0, color: '#9EC8BA' },
-            { name: 'Pending', value: data.pending_schedules || 0, color: '#EDC488' },
-            { name: 'Overdue', value: data.overdue_schedules || 0, color: '#DA7756' }
+            { name: 'Completed', value: data.completed_schedules || 0 },
+            { name: 'Pending', value: data.pending_schedules || 0 },
+            { name: 'Overdue', value: data.overdue_schedules || 0 },
           ];
 
           const scheduleBreakdown = data.schedule_breakdown ? [
             { name: 'Daily', value: data.schedule_breakdown.daily || 0 },
             { name: 'Weekly', value: data.schedule_breakdown.weekly || 0 },
             { name: 'Monthly', value: data.schedule_breakdown.monthly || 0 },
-            { name: 'Yearly', value: data.schedule_breakdown.yearly || 0 }
+            { name: 'Yearly', value: data.schedule_breakdown.yearly || 0 },
           ] : [];
-
-          const overviewTotal = overviewData.reduce((sum, item) => sum + (item.value || 0), 0);
 
           return (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="relative">
-                  <ResponsiveContainer width="100%" height={200}>
-                    <PieChart>
-                      <Pie
-                        data={overviewData}
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={40}
-                        outerRadius={80}
-                        paddingAngle={5}
-                        dataKey="value"
-                      >
-                        {overviewData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.color} />
-                        ))}
-                      </Pie>
-                      <Tooltip />
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className="text-center">
-                      <div className="text-xl font-bold text-analytics-text">{overviewTotal.toLocaleString()}</div>
-                      <div className="text-[10px] text-analytics-muted">Total</div>
-                    </div>
-                  </div>
-                </div>
-                
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-primary" />
-                    <span className="font-medium text-analytics-text">Schedule Status</span>
-                  </div>
-                  {overviewData.map((item, index) => (
-                    <div key={index} className="flex justify-between items-center">
-                      <div className="flex items-center gap-2">
-                        <div 
-                          className="w-3 h-3 rounded-full" 
-                          style={{ backgroundColor: item.color }}
-                        />
-                        <span className="text-sm text-analytics-text">{item.name}</span>
-                      </div>
-                      <span className="font-medium text-analytics-text">{item.value}</span>
-                    </div>
-                  ))}
-                  
-                  <div className="pt-2 border-t border-analytics-border">
-                    <div className="flex justify-between">
-                      <span className="text-sm text-analytics-muted">Completion Rate</span>
-                      <span className="font-medium text-green-600">
-                        {Math.round(data.completion_rate || 0)}%
-                      </span>
-                    </div>
-                  </div>
-                </div>
+              <AnalyticsDonut data={overviewData} totalLabel="Total" />
+              <div style={{ fontSize: 12, color: 'rgba(26,26,24,.68)' }}>
+                Completion rate: <span style={{ fontWeight: 600, color: '#1A1A18' }}>{Math.round(data.completion_rate || 0)}%</span>
               </div>
-              
-              {scheduleBreakdown.length > 0 && (
+              {scheduleBreakdown.some((d) => d.value > 0) && (
                 <div>
-                  <h4 className="font-medium text-analytics-text mb-2">Schedule Frequency</h4>
+                  <SubHead>Schedule Frequency</SubHead>
                   <ResponsiveContainer width="100%" height={150}>
-                    <BarChart data={scheduleBreakdown}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                      <YAxis tick={{ fontSize: 12 }} />
-                      <Tooltip />
-                      <Bar dataKey="value" fill="#9EC8BA" />
+                    <BarChart data={scheduleBreakdown} barSize={28}>
+                      <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
+                      <XAxis dataKey="name" tick={TICK} axisLine={false} tickLine={false} />
+                      <YAxis tick={TICK} axisLine={false} tickLine={false} />
+                      <Tooltip cursor={{ fill: 'rgba(26,26,24,.04)' }} contentStyle={TOOLTIP_STYLE} />
+                      <Bar dataKey="value" fill="#5A4BE0" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -135,38 +84,36 @@ export const ScheduleAnalyticsCard: React.FC<ScheduleAnalyticsCardProps> = ({ ti
         if (data.completion_trend || data.monthly_completion) {
           const trendData = data.completion_trend || [];
           const monthlyData = data.monthly_completion || [];
+          if (!trendData.length && !monthlyData.length) return EMPTY;
 
           return (
             <div className="space-y-4">
               {trendData.length > 0 && (
                 <div>
-                  <h4 className="font-medium text-analytics-text mb-2 flex items-center gap-2">
-                    <Clock className="w-4 h-4" />
-                    Completion Trend
-                  </h4>
+                  <SubHead>Completion Trend</SubHead>
                   <ResponsiveContainer width="100%" height={200}>
                     <LineChart data={trendData}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="date" tick={{ fontSize: 12 }} />
-                      <YAxis tick={{ fontSize: 12 }} />
-                      <Tooltip />
-                      <Line type="monotone" dataKey="completed" stroke="#9EC8BA" strokeWidth={2} name="Completed" />
-                      <Line type="monotone" dataKey="pending" stroke="#EDC488" strokeWidth={2} name="Pending" />
+                      <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
+                      <XAxis dataKey="date" tick={TICK} axisLine={false} tickLine={false} />
+                      <YAxis tick={TICK} axisLine={false} tickLine={false} />
+                      <Tooltip contentStyle={TOOLTIP_STYLE} />
+                      <Line type="monotone" dataKey="completed" stroke="#5A4BE0" strokeWidth={2} dot={false} name="Completed" />
+                      <Line type="monotone" dataKey="pending" stroke="#2F6FE0" strokeWidth={2} dot={false} name="Pending" />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
               )}
-              
+
               {monthlyData.length > 0 && (
                 <div>
-                  <h4 className="font-medium text-analytics-text mb-2">Monthly Performance</h4>
+                  <SubHead>Monthly Performance</SubHead>
                   <ResponsiveContainer width="100%" height={200}>
-                    <BarChart data={monthlyData}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-                      <YAxis tick={{ fontSize: 12 }} />
-                      <Tooltip />
-                      <Bar dataKey="completion_rate" fill="#DA7756" name="Completion %" />
+                    <BarChart data={monthlyData} barSize={28}>
+                      <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
+                      <XAxis dataKey="month" tick={TICK} axisLine={false} tickLine={false} />
+                      <YAxis tick={TICK} axisLine={false} tickLine={false} />
+                      <Tooltip cursor={{ fill: 'rgba(26,26,24,.04)' }} contentStyle={TOOLTIP_STYLE} />
+                      <Bar dataKey="completion_rate" fill="#5A4BE0" name="Completion %" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -180,50 +127,33 @@ export const ScheduleAnalyticsCard: React.FC<ScheduleAnalyticsCardProps> = ({ ti
         if (data.resource_allocation || data.department_wise) {
           const resourceData = data.resource_allocation || [];
           const departmentData = data.department_wise || [];
+          if (!resourceData.length && !departmentData.length) return EMPTY;
 
           return (
             <div className="space-y-4">
               {resourceData.length > 0 && (
                 <div>
-                  <h4 className="font-medium text-analytics-text mb-2 flex items-center gap-2">
-                    <Users className="w-4 h-4" />
-                    Resource Allocation
-                  </h4>
-                  <div className="space-y-2 max-h-48 overflow-y-auto">
-                    {resourceData.slice(0, 5).map((resource: any, index: number) => (
-                      <div key={index} className="flex justify-between items-center p-2 bg-analytics-background rounded">
-                        <div>
-                          <div className="font-medium text-analytics-text text-sm">
-                            {resource.resource_name || 'Unknown Resource'}
-                          </div>
-                          <div className="text-xs text-analytics-muted">
-                            {resource.allocated_schedules || 0} schedules
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <div className="text-sm font-medium text-green-600">
-                            {Math.round(resource.utilization_rate || 0)}%
-                          </div>
-                          <div className="text-xs text-analytics-muted">
-                            {resource.completed_schedules || 0} completed
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                  <SubHead>Resource Allocation (utilization %)</SubHead>
+                  <AnalyticsBarList
+                    data={resourceData.slice(0, 5).map((resource: any) => ({
+                      name: resource.resource_name || 'Unknown Resource',
+                      value: Math.round(resource.utilization_rate || 0),
+                    }))}
+                    unit="%"
+                  />
                 </div>
               )}
-              
+
               {departmentData.length > 0 && (
                 <div>
-                  <h4 className="font-medium text-analytics-text mb-2">Department Efficiency</h4>
+                  <SubHead>Department Efficiency</SubHead>
                   <ResponsiveContainer width="100%" height={200}>
-                    <BarChart data={departmentData}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="department" tick={{ fontSize: 12 }} />
-                      <YAxis tick={{ fontSize: 12 }} />
-                      <Tooltip />
-                      <Bar dataKey="efficiency_rate" fill="#8E7BE0" name="Efficiency %" />
+                    <BarChart data={departmentData} barSize={28}>
+                      <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
+                      <XAxis dataKey="department" tick={TICK} axisLine={false} tickLine={false} />
+                      <YAxis tick={TICK} axisLine={false} tickLine={false} />
+                      <Tooltip cursor={{ fill: 'rgba(26,26,24,.04)' }} contentStyle={TOOLTIP_STYLE} />
+                      <Bar dataKey="efficiency_rate" fill="#2F6FE0" name="Efficiency %" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -234,25 +164,25 @@ export const ScheduleAnalyticsCard: React.FC<ScheduleAnalyticsCardProps> = ({ ti
         break;
 
       default:
-        return <div className="text-center text-analytics-muted py-8">Chart type not supported</div>;
+        return EMPTY;
     }
 
-    return <div className="text-center text-analytics-muted py-8">Invalid data format</div>;
+    return EMPTY;
   };
 
   return (
-    <div ref={setNodeRef} style={style} {...attributes}>
-      <Card className="bg-background border-analytics-border hover:shadow-lg transition-shadow h-full">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-base font-medium text-analytics-text">{title}</CardTitle>
-          <div {...listeners} className="cursor-grab hover:cursor-grabbing">
-            <GripVertical className="w-4 h-4 text-analytics-muted" />
+    <div ref={setNodeRef} style={style} {...attributes} className="h-full">
+      <AnalyticsCard
+        title={title}
+        className="h-full"
+        actions={
+          <div {...listeners} className="an-gbtn cursor-grab hover:cursor-grabbing">
+            <GripVertical className="w-4 h-4" />
           </div>
-        </CardHeader>
-        <CardContent className="pt-2">
-          {renderContent()}
-        </CardContent>
-      </Card>
+        }
+      >
+        {renderContent()}
+      </AnalyticsCard>
     </div>
   );
 };

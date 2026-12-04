@@ -1,22 +1,7 @@
 import React, { useState, useEffect } from "react";
-import {
-  Star,
-  MessageSquare,
-  Flag,
-  ChevronRight,
-  ChevronLeft,
-  Building2,
-  User,
-  Globe,
-  RotateCcw,
-  Eye,
-  Building2Icon,
-  EyeIcon,
-  Activity,
-  Plus,
-  RefreshCw,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Star, MessageSquare, Flag, ChevronRight, ChevronLeft } from "lucide-react";
+import "@/components/analytics-ui/analytics-ui.css";
+import { stickyRailRef } from '@/components/analytics-ui/stickyRail';
 import { AddCommentModal } from "./AddCommentModal";
 import { useNavigate } from "react-router-dom";
 import { recentUpdatedApi } from "@/services/recentUpdatedApi";
@@ -412,492 +397,215 @@ export const RecentUpdatedSidebar: React.FC<RecentTicketsSidebarProps> = ({
       navigate(`/maintenance/inventory/details/${id}`);
     }
   };
+  const pillStyle = (status: string): React.CSSProperties => {
+    switch ((status || "").toLowerCase()) {
+      case "in_use":
+      case "in use":
+      case "closed":
+      case "completed":
+        return { background: "#E0F7EA", color: "#0B6B36" };
+      case "breakdown":
+      case "overdue":
+        return { background: "#FDE3E4", color: "#A32126" };
+      case "in_storage":
+      case "in storage":
+      case "in store":
+      case "open":
+      case "pending":
+        return { background: "#E8EFFE", color: "#2447A8" };
+      default:
+        return { background: "#F5F4F0", color: "rgba(26,26,24,.68)" };
+    }
+  };
+
+  // Normalise each mapped item into: id line, title, one-line summary, status pill.
+  const describe = (ticket: any) => {
+    if (ticket.type === "ticket") {
+      return {
+        idLine: ticket.ticketNumber,
+        title: ticket.title,
+        summary: [ticket.category, ticket.subCategory].filter((v) => v && v !== "-").join(" / ") +
+          (ticket.site ? ` · ${ticket.site}` : ""),
+        pill: ticket.priority || ticket.status,
+      };
+    }
+    if (ticket.type === "asset") {
+      return {
+        idLine: ticket.id,
+        title: ticket.name,
+        summary: `TAT ${ticket.tat}${ticket.site ? ` · ${ticket.site}` : ""}`,
+        pill: ticket.status,
+      };
+    }
+    if (ticket.type === "task") {
+      return {
+        idLine: ticket.ticketNumber,
+        title: ticket.title,
+        summary: `TAT ${ticket.tat}${ticket.site ? ` · ${ticket.site}` : ""}`,
+        pill: ticket.status,
+      };
+    }
+    return {
+      idLine: ticket.id,
+      title: ticket.inventoryName,
+      summary: [ticket.moveType, ticket.updatedBy, ticket.site].filter(Boolean).join(" · "),
+      pill: ticket.moveType ? "" : "",
+    };
+  };
+
   return (
     <>
       <div
-        className="bg-white border flex flex-col transition-all duration-300"
+        ref={stickyRailRef} className="an-card an-rail"
         style={{
-          boxShadow: "0px 4px 14.2px 0px #0000001A",
-          width: isCollapsed ? 48 : 350,
-          minWidth: isCollapsed ? 48 : 350,
-          maxWidth: isCollapsed ? 48 : 350,
-          height: "100%",
+          width: isCollapsed ? 48 : 300,
+          minWidth: isCollapsed ? 48 : 300,
+          maxWidth: isCollapsed ? 48 : 300,
+          padding: isCollapsed ? "12px 8px" : "18px 18px 8px",
+          alignSelf: "flex-start",
+          position: "sticky",
+          top: 0,
+          maxHeight: "calc(100vh - 120px)",
           overflow: "hidden",
+          transition: "width .2s",
         }}
       >
-        {/* Header */}
-        <div className={`flex items-center justify-between px-3 py-3 border-b border-gray-100 flex-shrink-0 ${isCollapsed ? "flex-col gap-2" : ""}`}>
-          {!isCollapsed && (
-            <h2 className="text-base font-semibold" style={{ color: "#c72030" }}>
-              Recent Updates
-            </h2>
-          )}
-          <div className={`flex items-center gap-1 ${isCollapsed ? "flex-col" : ""}`}>
-            {/* {!isCollapsed && (
-              <>
-                <button
-                  onClick={fetchRecentTickets}
-                  title="Refresh"
-                  className="w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100 text-gray-500"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  onClick={() => navigate("/maintenance/ticket/create")}
-                  title="Add new ticket"
-                  className="w-7 h-7 flex items-center justify-center rounded bg-[#C72030] hover:bg-[#a01828] text-white"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                </button>
-              </>
-            )} */}
-            <button
-              onClick={() => setIsCollapsed((v) => {
+        <div
+          className="flex items-center justify-between"
+          style={{ marginBottom: 4, flexDirection: isCollapsed ? "column" : "row", gap: 8 }}
+        >
+          {!isCollapsed && <div className="an-title">Recent Updates</div>}
+          <button
+            className="an-gbtn"
+            onClick={() =>
+              setIsCollapsed((v) => {
                 const next = !v;
                 try { localStorage.setItem("sidebarCollapsed", String(next)); } catch {}
                 return next;
-              })}
-              title={isCollapsed ? "Expand" : "Collapse"}
-              className="w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100 text-gray-500"
-            >
-              {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-            </button>
-          </div>
+              })
+            }
+            title={isCollapsed ? "Expand" : "Collapse"}
+            aria-label={isCollapsed ? "Show recent updates" : "Hide recent updates"}
+          >
+            {isCollapsed ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+          </button>
         </div>
 
-        {/* Collapsed vertical label */}
         {isCollapsed && (
-          <div className="flex-1 flex items-center justify-center">
+          <div className="flex flex-1 items-center justify-center">
             <span
               className="text-xs font-semibold tracking-widest"
-              style={{ writingMode: "vertical-rl", color: "#c72030", transform: "rotate(180deg)" }}
+              style={{ writingMode: "vertical-rl", color: "rgba(26,26,24,.48)", transform: "rotate(180deg)" }}
             >
               Recent Updates
             </span>
           </div>
         )}
 
-        {/* Tickets List */}
         {!isCollapsed && (
-        <div className="flex-1 space-y-4 overflow-y-auto p-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-          {loading ? (
-            <div className="flex items-center justify-center h-full">
-              <div className="text-center py-12">
-                <div className="h-8 w-8 rounded-full border-2 border-gray-300 border-t-gray-600 animate-spin mx-auto mb-4" />
-                <p className="text-sm text-gray-500">Loading recent updates...</p>
-              </div>
-            </div>
-          ) : recentTickets.length === 0 ? (
-            <div className="flex items-center justify-center h-full">
-              <div className="text-center py-12">
-                <p className="text-sm text-gray-500 font-medium">No recent update data is available</p>
-              </div>
-            </div>
-          ) : (
-            recentTickets.map((ticket, index) => {
-              // Debug logging for each ticket
-              const isCurrentlyFlagged = flaggedTickets.has(ticket.id.toString());
-              const isCurrentlyGolden = goldenTickets.has(ticket.id.toString());
-              // Render based on type
-            if (ticket.type === "ticket") {
-              return (
-                <div
-                  key={`${ticket.id}-${index}`}
-                  className="bg-[#fff] rounded-lg p-4 shadow-sm border border-[#C4B89D] border-opacity-60"
-                  style={{ borderWidth: "0.6px" }}
-                >
-                  {/* Header with ID, Star, and Priority */}
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-semibold text-gray-400 text-xs leading-[10px] tracking-[0px]">
-                      {ticket.ticketNumber}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          handleGoldenTicket(ticket.id);
+          <div className="overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+            {loading && <div className="an-empty">Loading recent updates...</div>}
+            {!loading && recentTickets.length === 0 && (
+              <div className="an-empty">No recent update data is available</div>
+            )}
+            {!loading &&
+              recentTickets.map((ticket, index) => {
+                if (!["ticket", "asset", "task", "inventory"].includes(ticket.type)) return null;
+                const d = describe(ticket);
+                const idStr = ticket.id.toString();
+                const isGolden = goldenTickets.has(idStr);
+                const isFlagged = flaggedTickets.has(idStr);
+                return (
+                  <div
+                    key={`${ticket.id}-${index}`}
+                    onClick={() => handleViewDetails(ticket)}
+                    className="cursor-pointer"
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "minmax(0,1fr) auto",
+                      gap: "4px 12px",
+                      padding: "14px 4px",
+                      borderBottom:
+                        index === recentTickets.length - 1 ? "none" : "1px solid rgba(26,26,24,.08)",
+                    }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 11, color: "rgba(26,26,24,.48)", fontVariantNumeric: "tabular-nums" }}>
+                        {d.idLine}
+                      </div>
+                      <div style={{ fontSize: 13, fontWeight: 500, margin: "2px 0 6px" }}>{d.title}</div>
+                      <div
+                        style={{
+                          fontSize: 11.5,
+                          color: "rgba(26,26,24,.68)",
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
                         }}
-                        className="transition-all duration-200 hover:scale-110 active:scale-95"
+                        title={d.summary}
                       >
-                        <Star
-                          className={`h-5 w-5 cursor-pointer transition-all duration-200 hover:opacity-80 ${
-                            goldenTickets.has(ticket.id.toString())
-                              ? "text-yellow-500 fill-yellow-500 drop-shadow-sm"
-                              : "text-gray-400 hover:text-yellow-500"
-                          }`}
-                        />
-                      </button>
-                      <span
-                        className="text-pink-800 px-6 py-1 rounded-full text-xs font-medium"
-                        style={{ backgroundColor: "#FFCFCF" }}
-                      >
-                        {ticket.priority}
-                      </span>
-                    </div>
-                  </div>
-                  {/* Title and TAT */}
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="font-semibold text-gray-900 text-base">
-                      {ticket.title}
-                    </h3>
-                  </div>
-                  {/* Details */}
-                  <div className="space-y-3 mb-4">
-                    <div className="flex items-center gap-3">
-                      <Building2 className="h-4 w-4 text-red-500" />
-                      <span className="text-sm font-medium text-gray-700 min-w-[100px]">
-                        Category
-                      </span>
-                      <span className="text-sm text-gray-700">:</span>
-                      <span className="text-sm text-gray-900">
-                        {ticket.category}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Building2 className="h-4 w-4 text-red-500" />
-                      <span className="text-sm font-medium text-gray-700 min-w-[100px]">
-                        Sub-Category
-                      </span>
-                      <span className="text-sm text-gray-700">:</span>
-                      <span className="text-sm text-gray-900">
-                        {ticket.subCategory}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Building2 className="h-4 w-4 text-red-500" />
-                      <span className="text-sm font-medium text-gray-700 min-w-[100px]">
-                        TAT :
-                      </span>
-                      <span className="text-sm text-gray-700">:</span>
-                      <span className="text-sm text-gray-900">
-                        {ticket.tat}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <User className="h-4 w-4 text-red-500" />
-                      <span className="text-sm font-medium text-gray-700 min-w-[100px]">
-                        Assignee Name
-                      </span>
-                      <span className="text-sm text-gray-700">:</span>
-                      <span className="text-sm text-gray-900">
-                        {ticket.assigneeName}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <RotateCcw className="h-4 w-4 text-red-500" />
-                      <span className="text-sm font-medium text-gray-700 min-w-[100px]">
-                        Status
-                      </span>
-                      <span className="text-sm text-gray-700">:</span>
-                      <div className="flex items-center gap-2 text-sm">
-                        <span className="italic text-gray-600">
-                          {formatStatus(ticket.status)}
-                        </span>
+                        {d.summary}
                       </div>
                     </div>
-                    <div className="flex items-center gap-3">
-                      <Globe className="h-4 w-4 text-red-500" />
-                      <span className="text-sm font-medium text-gray-700 min-w-[100px]">
-                        Site
-                      </span>
-                      <span className="text-sm text-gray-700">:</span>
-                      <span className="text-sm text-gray-900">
-                        {ticket.site}
-                      </span>
-                    </div>
-                    <div className="text-sm text-gray-600 ml-7">
-                      (Handled By {ticket.handledBy})
-                    </div>
-                  </div>
-                  <div className="flex items-center w-full">
-                    <div className="flex items-center gap-3 ml-auto">
-                      <button
-                        type="button"
-                        className={`flex items-center text-black text-sm font-medium transition-all duration-200 hover:opacity-80 hover:scale-105 active:scale-95 ${
-                          flaggedTickets.has(ticket.id.toString())
-                            ? "opacity-75"
-                            : ""
-                        }`}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          handleFlag(ticket.id);
-                        }}
-                      >
-                        <Flag
-                          className={`h-5 w-5 transition-all duration-200 ${
-                            flaggedTickets.has(ticket.id.toString())
-                              ? "text-red-600 fill-red-600 drop-shadow-sm"
-                              : "text-red-500 hover:text-red-600 hover:fill-red-100"
-                          }`}
-                        />
-                      </button>
-                      <button
-                        className="flex items-center gap-2 text-black text-sm font-medium hover:opacity-80"
-                        onClick={() => handleAddComment(ticket.id)}
-                      >
-                        <MessageSquare
-                          className="h-5 w-5 "
-                          style={{ color: "#c72030" }}
-                        />
-                      </button>
-                      <button
-                        className="hover:opacity-80"
-                        onClick={() => handleViewDetails(ticket)}
-                      >
-                        <Eye className="w-5 h-5" style={{ color: "#c72030" }} />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            } else if (ticket.type === "asset") {
-              return (
-                <div
-                  key={ticket.id}
-                  className="bg-[#fff] rounded-lg p-4 shadow-sm border border-[#C4B89D] border-opacity-60"
-                  style={{ borderWidth: "0.6px" }}
-                >
-                  {/* Header with ID and Status */}
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-semibold text-gray-400 text-xs leading-[10px] tracking-[0px]">
-                      {ticket.id}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="text-blue-800 px-6 py-1 rounded-full text-xs font-medium"
-                        style={{ backgroundColor: "#E0F2FE" }}
-                      >
-                        {formatStatus(ticket.status)}
-                      </span>
-                    </div>
-                  </div>
-                  {/* Title */}
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="font-semibold text-gray-900 text-base">
-                      {ticket.name}
-                    </h3>
-                  </div>
-                  {/* Details */}
-                  <div className="space-y-3 mb-4">
-                    <div className="flex items-center gap-3">
-                      <Building2Icon className="h-4 w-4 text-red-500" />
-                      <span className="text-sm font-medium text-gray-700 min-w-[100px]">
-                        TAT
-                      </span>
-                      <span className="text-sm text-gray-700">:</span>
-                      <span className="text-sm text-gray-900">
-                        {ticket.tat}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <Activity className="h-4 w-4 text-red-500" />
-                      <span className="text-sm font-medium text-gray-700 min-w-[100px]">
-                        Status
-                      </span>
-                      <span className="text-sm text-gray-700">:</span>
-                      <span className="text-sm text-gray-900">
-                        {formatStatus(ticket.status)}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Globe className="h-4 w-4 text-red-500" />
-                      <span className="text-sm font-medium text-gray-700 min-w-[100px]">
-                        Site
-                      </span>
-                      <span className="text-sm text-gray-700">:</span>
-                      <span className="text-sm text-gray-900">
-                        {ticket.site}
-                      </span>
-                    </div>
-                  </div>
-                  {/* Action Buttons */}
-                  <div className="flex items-center w-full">
-                    <div className="flex items-center gap-3 ml-auto">
-                      <button
-                        className="hover:opacity-80"
-                        onClick={() => handleViewDetails(ticket)}
-                      >
-                        <Eye className="w-5 h-5" style={{ color: "#c72030" }} />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            } else if (ticket.type === "task") {
-              return (
-                <div
-                  key={`${ticket.id}-${index}`}
-                  className="bg-[#fff] rounded-lg p-4 shadow-sm border border-[#C4B89D] border-opacity-60"
-                  style={{ borderWidth: "0.6px" }}
-                >
-                  {/* Header with ID and Priority */}
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-semibold text-gray-400 text-xs leading-[10px] tracking-[0px]">
-                      {ticket.ticketNumber}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="text-pink-800 px-6 py-1 rounded-full text-xs font-medium"
-                        style={{ backgroundColor: "#FFCFCF" }}
-                      >
-                        {ticket.priority}
-                      </span>
-                    </div>
-                  </div>
-                  {/* Title and TAT */}
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="font-semibold text-gray-900 text-base">
-                      {ticket.title}
-                    </h3>
-                  </div>
-                  {/* Details */}
-                  <div className="space-y-3 mb-4">
-                    <div className="flex items-center gap-3">
-                      <Building2 className="h-4 w-4 text-red-500" />
-                      <span className="text-sm font-medium text-gray-700 min-w-[100px]">
-                        TAT
-                      </span>
-                      <span className="text-sm text-gray-700">:</span>
-                      <span className="text-sm text-gray-900">
-                        {ticket.tat}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <RotateCcw className="h-4 w-4 text-red-500" />
-                      <span className="text-sm font-medium text-gray-700 min-w-[100px]">
-                        Status
-                      </span>
-                      <span className="text-sm text-gray-700">:</span>
-                      <div className="flex items-center gap-2 text-sm">
-                        <span className="italic text-gray-600">
-                          {formatStatus(ticket.status)}
+                    <div className="flex flex-col items-end gap-2">
+                      {d.pill ? (
+                        <span
+                          style={{
+                            ...pillStyle(d.pill),
+                            fontSize: 11.5,
+                            fontWeight: 500,
+                            padding: "4px 10px",
+                            borderRadius: 999,
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {formatStatus(d.pill)}
                         </span>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Globe className="h-4 w-4 text-red-500" />
-                      <span className="text-sm font-medium text-gray-700 min-w-[100px]">
-                        Site
-                      </span>
-                      <span className="text-sm text-gray-700">:</span>
-                      <span className="text-sm text-gray-900">
-                        {ticket.site}
-                      </span>
-                    </div>
-                    <div className="text-sm text-gray-600 ">
-                      (Handled By {ticket.handledBy})
-                    </div>
-                  </div>
-                  <div className="flex items-center w-full">
-                    <div className="flex items-center gap-3 ml-auto">
-                      <button
-                        className="hover:opacity-80"
-                        onClick={() => handleViewDetails(ticket)}
-                      >
-                        <Eye className="w-5 h-5" style={{ color: "#c72030" }} />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            } else if (ticket.type === "inventory") {
-              return (
-                <div
-                  key={`${ticket.id}-${index}`}
-                  className="bg-[#fff] rounded-lg p-4 shadow-sm border border-[#C4B89D] border-opacity-60"
-                  style={{ borderWidth: "0.6px" }}
-                >
-                  {/* Header with Inventory Name and Move/Wastage Type */}
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-semibold text-gray-400 text-xs leading-[10px] tracking-[0px]">
-                      {ticket.id}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      {/* <span
-                        className="text-pink-800 px-6 py-1 rounded-full text-xs font-medium"
-                        style={{ backgroundColor: "#FFCFCF" }}
-                      >
-                        {ticket.priority}
-                      </span> */}
+                      ) : null}
+                      {ticket.type === "ticket" && (
+                        <div className="flex items-center" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            className="an-gbtn"
+                            title="Golden ticket"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              handleGoldenTicket(ticket.id);
+                            }}
+                          >
+                            <Star size={15} className={isGolden ? "fill-[#1A1A18] text-[#1A1A18]" : ""} />
+                          </button>
+                          <button
+                            type="button"
+                            className="an-gbtn"
+                            title="Flag"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              handleFlag(ticket.id);
+                            }}
+                          >
+                            <Flag size={15} className={isFlagged ? "fill-[#1A1A18] text-[#1A1A18]" : ""} />
+                          </button>
+                          <button
+                            type="button"
+                            className="an-gbtn"
+                            title="Add comment"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleAddComment(ticket.id);
+                            }}
+                          >
+                            <MessageSquare size={15} />
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
-                  {/* Title and TAT */}
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="font-semibold text-gray-900 text-base">
-                      {ticket.inventoryName}
-                    </h3>
-                  </div>
-                  {/* Details */}
-                  <div className="space-y-3 mb-4">
-                    <div className="flex items-center gap-3">
-                      <Building2 className="h-4 w-4 text-red-500" />
-                      <span className="text-sm font-medium text-gray-700 min-w-[100px]">
-                        Move Type
-                      </span>
-                      <span className="text-sm text-gray-700">:</span>
-                      <span className="text-sm text-gray-900">
-                        {ticket.moveType}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <User className="h-4 w-4 text-red-500" />
-                      <span className="text-sm font-medium text-gray-700 min-w-[100px]">
-                        Updated By
-                      </span>
-                      <span className="text-sm text-gray-700">:</span>
-                      <span className="text-sm text-gray-900">
-                        {ticket.updatedBy}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <RotateCcw className="h-4 w-4 text-red-500" />
-                      <span className="text-sm font-medium text-gray-700 min-w-[100px]">
-                        Updated At
-                      </span>
-                      <span className="text-sm text-gray-700">:</span>
-                      <span className="text-sm text-gray-900">
-                        {ticket.updatedAt
-                          ? new Date(ticket.updatedAt).toLocaleString()
-                          : "-"}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Building2 className="h-4 w-4 text-red-500" />
-                      <span className="text-sm font-medium text-gray-700 min-w-[100px]">
-                        Site
-                      </span>
-                      <span className="text-sm text-gray-700">:</span>
-                      <span className="text-sm text-gray-900">
-                        {ticket.site}
-                      </span>
-                    </div>
-                  </div>
-                  {/* Action Buttons (View only) */}
-                  <div className="flex items-center w-full">
-                    <div className="flex items-center gap-3 ml-auto">
-                      <button
-                        className="hover:opacity-80"
-                        onClick={() => handleViewDetails(ticket)}
-                      >
-                        <Eye className="w-5 h-5 text-red-500" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-              } else {
-                // fallback for unknown type
-                return null;
-              }
-            })
-          )}
-        </div>
+                );
+              })}
+          </div>
         )}
       </div>
 

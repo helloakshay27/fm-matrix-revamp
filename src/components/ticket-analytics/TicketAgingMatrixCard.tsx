@@ -1,9 +1,10 @@
 import React from 'react';
 
-import { Download } from 'lucide-react';
 import { TicketAgingMatrix } from '@/services/ticketAnalyticsAPI';
 import { ticketAnalyticsDownloadAPI } from '@/services/ticketAnalyticsDownloadAPI';
 import { useToast } from '@/hooks/use-toast';
+import { AnalyticsCard, AnalyticsTable } from '@/components/analytics-ui';
+import './ticket-analytics.css';
 
 interface TicketAgingMatrixCardProps {
   data: TicketAgingMatrix | null;
@@ -48,69 +49,30 @@ export const TicketAgingMatrixCard: React.FC<TicketAgingMatrixCardProps> = ({
   };
 
   return (
-    <div className={`bg-white rounded-xl shadow-sm overflow-hidden ${className}`}>
-      <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-        <h3 className="text-base font-semibold text-gray-900" style={{ fontFamily: 'Work Sans, sans-serif' }}>
-          Tickets Ageing Matrix
-        </h3>
-        <Download
-          data-no-drag="true"
-          className="w-4 h-4 cursor-pointer text-gray-400 hover:text-gray-600 transition-colors z-50"
-          onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleDownload(); }}
-          onPointerDown={(e) => { e.stopPropagation(); }}
-          onMouseDown={(e) => { e.stopPropagation(); }}
-          style={{ pointerEvents: 'auto' }}
-        />
+    <AnalyticsCard
+      title="Tickets Ageing Matrix"
+      subtitle={`Average ${data?.average_days || 0} days to resolve a ticket`}
+      onDownload={handleDownload}
+      className={className}
+    >
+      <AnalyticsTable
+        storageKey="ticket-ageing-matrix"
+        data={agingMatrixData.map((r) => ({ ...r, id: r.priority }))}
+        columns={[
+          { key: 'priority', label: 'Priority' },
+          { key: 'T1', label: '0-10' },
+          { key: 'T2', label: '11-20' },
+          { key: 'T3', label: '21-30' },
+          { key: 'T4', label: '31-40' },
+          { key: 'T5', label: '41-50' },
+        ]}
+        columnGroups={[{ label: 'No. of Days', columnKeys: ['T1', 'T2', 'T3', 'T4', 'T5'] }]}
+        renderCell={(row, key) => (key === 'priority' ? <span className="font-semibold">{row.priority}</span> : (row as any)[key])}
+      />
+      <div style={{ marginTop: 16, padding: '16px 20px', borderRadius: 16, background: '#F5F4F0' }}>
+        <div style={{ fontSize: 24, fontWeight: 600, lineHeight: 1, color: '#1A1A18' }}>{data?.average_days || 0} Days</div>
+        <div style={{ fontSize: 11, fontWeight: 500, marginTop: 6, color: 'rgba(26,26,24,.68)' }}>Average Time Taken To Resolve A Ticket</div>
       </div>
-
-      <div className="px-4 pt-4 pb-2">
-        <div className="ticket-analytics-table-clip">
-        <div className="overflow-x-auto">
-          <table className="ticket-analytics-table ticket-aging-matrix-table">
-            <thead>
-              <tr>
-                <th rowSpan={2} className="ticket-analytics-table-header text-left">
-                  Priority
-                </th>
-                <th colSpan={5} className="ticket-analytics-table-header">
-                  No. of Days
-                </th>
-              </tr>
-              <tr>
-                {['0-10', '11-20', '21-30', '31-40', '41-50'].map(label => (
-                  <th key={label} className="ticket-analytics-table-header">
-                    {label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {agingMatrixData.map((row, index) => (
-                <tr key={index} className="ticket-analytics-table-row">
-                  <td className="ticket-analytics-table-cell text-left font-medium">{row.priority}</td>
-                  <td className="ticket-analytics-table-cell">{row.T1}</td>
-                  <td className="ticket-analytics-table-cell">{row.T2}</td>
-                  <td className="ticket-analytics-table-cell">{row.T3}</td>
-                  <td className="ticket-analytics-table-cell">{row.T4}</td>
-                  <td className="ticket-analytics-table-cell">{row.T5}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        </div>
-      </div>
-
-      <div className="px-4 pb-4 pt-2">
-        <div className="ticket-aging-average">
-          <div className="ticket-aging-average-value">
-            {data?.average_days || 0} Days
-          </div>
-          <div className="ticket-aging-average-label">
-            Average Time Taken To Resolve A Ticket
-          </div>
-        </div>
-      </div>
-    </div>
+    </AnalyticsCard>
   );
 };

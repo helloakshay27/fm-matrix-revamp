@@ -32,9 +32,9 @@ interface ComparisonResponse {
 }
 
 const SERIES = [
-  { key: "actual_consumption", name: "Actual Consumption", color: "#6B9BCC" },
-  { key: "renewable_power_purchased", name: "Renewable Power Purchased", color: "#798C5E" },
-  { key: "renewable_purchase_obligation", name: "Renewable Purchase Obligation", color: "#DA7756" },
+  { key: "actual_consumption", name: "Actual Consumption", color: "#5A4BE0" },
+  { key: "renewable_power_purchased", name: "Renewable Power Purchased", color: "#12A150" },
+  { key: "renewable_purchase_obligation", name: "Renewable Purchase Obligation", color: "#2F6FE0" },
 ] as const;
 
 const RenewableEnergyComparisonCard: React.FC<RenewableEnergyCardProps> = ({
@@ -68,15 +68,15 @@ const RenewableEnergyComparisonCard: React.FC<RenewableEnergyCardProps> = ({
       ) : (
         <ResponsiveContainer width="100%" height={320}>
           <LineChart data={rows} margin={{ top: 20, right: 24, left: 8, bottom: 8 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border-subtle)" />
-            <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 11 }} />
+            <CartesianGrid vertical={false} stroke="rgba(26,26,24,.08)" />
+            <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "rgba(26,26,24,.48)" }} />
             <YAxis
               axisLine={false}
               tickLine={false}
-              tick={{ fontSize: 11 }}
+              tick={{ fontSize: 11, fill: "rgba(26,26,24,.48)" }}
               label={{ value: unit, angle: -90, position: "insideLeft", fontSize: 11 }}
             />
-            <Tooltip formatter={(value: number) => `${value} ${unit}`} />
+            <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid rgba(26,26,24,.09)", fontSize: 12, boxShadow: "0 4px 16px rgba(26,26,24,.08)" }} formatter={(value: number) => `${value} ${unit}`} />
             <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
             {SERIES.map((s) => (
               <Line
@@ -88,7 +88,7 @@ const RenewableEnergyComparisonCard: React.FC<RenewableEnergyCardProps> = ({
                 strokeWidth={2}
                 dot={{ r: 3, fill: s.color }}
               >
-                <LabelList dataKey={s.key} position="top" fontSize={10} formatter={(v: number) => `${v}M`} />
+                <LabelList dataKey={s.key} position="top" fontSize={10} fill="rgba(26,26,24,.48)" formatter={(v: number) => `${v}M`} />
               </Line>
             ))}
           </LineChart>

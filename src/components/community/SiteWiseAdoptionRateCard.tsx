@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { AnalyticsCard, AnalyticsTable } from '@/components/analytics-ui';
 
 interface Props {
   data: any;
@@ -9,94 +10,58 @@ const parsePct = (val: unknown): number => {
   return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0;
 };
 
-const getPctColor = (pct: number): string => {
-  if (pct >= 80) return '#2E7D6B';
-  if (pct >= 60) return '#D97655';
-  return '#C72030';
-};
-
 export const SiteWiseAdoptionRateCard: React.FC<Props> = ({ data }) => {
   const rows: any[] = useMemo(() => {
     const arr = data?.data?.adoption_rates ?? data?.adoption_rates ?? [];
     return Array.isArray(arr) ? arr : [];
   }, [data]);
 
-  const headers = ['Site Name', 'Helpdesk', 'Assets', 'Checklist Tech', 'Checklist Non-Tech', 'Inventory', 'Meeting Room'];
+  const columns = [
+    { key: 'site_name', label: 'Site Name' },
+    { key: 'helpdesk', label: 'Helpdesk' },
+    { key: 'assets', label: 'Assets' },
+    { key: 'checklist_tech', label: 'Checklist Tech' },
+    { key: 'checklist_non_tech', label: 'Checklist Non-Tech' },
+    { key: 'inventory', label: 'Inventory' },
+    { key: 'meeting_room', label: 'Meeting Room' },
+  ];
+
+  const tableRows = useMemo(
+    () =>
+      rows.map((row: Record<string, unknown>) => ({
+        site_name: String(row.site_name || row.site || '-'),
+        helpdesk: row.helpdesk ?? '0%',
+        assets: row.assets ?? '0%',
+        checklist_tech: row.checklist_tech ?? '0%',
+        checklist_non_tech: row.checklist_nontech ?? row.checklist_non_tech ?? '0%',
+        inventory: row.inventory ?? '0%',
+        meeting_room: row.meeting_room ?? '0%',
+      })),
+    [rows]
+  );
 
   return (
-    <div className="bg-white rounded-xl p-5">
-      <h3
-        className="font-semibold text-base mb-4"
-        style={{ fontFamily: 'Work Sans, sans-serif' }}
-      >
-        Site Wise Adoption Rate
-      </h3>
-      <div className="rounded-xl overflow-hidden border border-gray-200">
-          <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr>
-                {headers.map((h, i) => (
-                  <th
-                    key={h}
-                    className={`px-4 py-3 text-white font-semibold text-xs whitespace-nowrap analytics-header text-center`}
-                    style={{ backgroundColor: '#D97655' }}
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row: Record<string, unknown>, i: number) => {
-                const cells = [
-                  row.site_name || row.site || '-',
-                  row.helpdesk ?? '0%',
-                  row.assets ?? '0%',
-                  row.checklist_tech ?? '0%',
-                  row.checklist_nontech ?? row.checklist_non_tech ?? '0%',
-                  row.inventory ?? '0%',
-                  row.meeting_room ?? '0%',
-                ];
-                return (
-                  <tr key={i} style={{ backgroundColor: i % 2 === 0 ? '#ffffff' : '#F6F4EE' }}>
-                    <td className="px-4 py-3 text-left font-medium text-gray-800 text-xs border-b border-gray-100 whitespace-nowrap">
-                      {String(cells[0])}
-                    </td>
-                    {cells.slice(1).map((val: unknown, idx: number) => {
-                      const pct = parsePct(val);
-                      const color = getPctColor(pct);
-                      return (
-                        <td key={idx} className="px-4 py-3 text-left border-b border-gray-100">
-                          <div className="flex items-center gap-2 justify-start">
-                            <div className="flex-1 bg-gray-100 rounded-full h-2 overflow-hidden min-w-[50px]">
-                              <div
-                                className="h-full rounded-full"
-                                style={{ width: `${pct}%`, backgroundColor: '#76CDC1' }}
-                              />
-                            </div>
-                            <span className="text-xs font-semibold whitespace-nowrap" style={{ color }}>
-                              {String(val)}
-                            </span>
-                          </div>
-                        </td>
-                      );
-                    })}
-                  </tr>
-                );
-              })}
-              {rows.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="px-4 py-6 text-center text-gray-400 text-sm">
-                    No data available
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-          </div>
-      </div>
-    </div>
+    <AnalyticsCard title="Site Wise Adoption Rate" subtitle={rows.length ? `${rows.length} sites` : undefined}>
+      <AnalyticsTable
+        storageKey="exec-site-wise-adoption-rate"
+        data={tableRows}
+        columns={columns}
+        emptyMessage="No data available for the selected period"
+        renderCell={(row, key) => {
+          if (key === 'site_name') return <span className="font-semibold">{row.site_name}</span>;
+          const val = row[key];
+          const pct = parsePct(val);
+          return (
+            <div className="flex items-center gap-2">
+              <div className="flex-1 h-2 rounded-full overflow-hidden min-w-[50px]" style={{ background: 'rgba(26,26,24,.05)' }}>
+                <div className="h-full rounded-full" style={{ width: `${pct}%`, background: '#5A4BE0' }} />
+              </div>
+              <span className="text-xs font-semibold whitespace-nowrap">{String(val)}</span>
+            </div>
+          );
+        }}
+      />
+    </AnalyticsCard>
   );
 };
 

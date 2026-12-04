@@ -1,4 +1,5 @@
 import React from 'react';
+import { AnalyticsCard, AnalyticsTable } from '@/components/analytics-ui';
 
 export interface CenterPerformanceRow {
   site_name?: string;
@@ -20,85 +21,42 @@ export interface CenterPerformanceOverviewCardProps {
   rows: CenterPerformanceRow[];
 }
 
-const Arrow: React.FC<{ up?: boolean | null }>
-  = ({ up }) => {
-  if (up === undefined || up === null) return null;
-  if (up === true) return <span className="text-green-600 ml-1">↑</span>;
-  if (up === false) return <span className="text-red-600 ml-1">↓</span>;
-  return <span className="text-gray-500 ml-1">-</span>;
-};
+const trendMark = (t: string | null | undefined) => (t === '↑' || t === '↓' ? ` ${t}` : '');
 
 export const CenterPerformanceOverviewCard: React.FC<CenterPerformanceOverviewCardProps> = ({
   title = 'Center Wise - Meeting Room Performance Overview',
   rows,
 }) => {
-  const thCls = 'px-4 py-3 text-white font-semibold text-xs whitespace-nowrap analytics-header';
-  const tdCls = 'px-4 py-3 text-center text-sm border-b border-gray-100';
+  const tableRows = (rows || []).map((row, idx) => {
+    const m = (row.meeting_room || row.meeting || {}) as Record<string, any>;
+    return {
+      id: `${row.site_name || row.site || 'site'}-${idx}`,
+      site: row.site_name || row.site || '-',
+      util: `${m.utilization_rate ?? '-'}${trendMark(m.utilization_trend)}`,
+      cancel: `${m.cancellation_rate ?? '-'}${trendMark(m.cancellation_trend)}`,
+      revenue: `${m.revenue ?? '-'}${trendMark(m.revenue_trend)}`,
+    } as Record<string, any>;
+  });
 
   return (
-    <div className="bg-white rounded-xl p-5">
-      <h3
-        className="font-semibold text-base mb-4"
-        style={{ fontFamily: 'Work Sans, sans-serif' }}
-      >
-        {title}
-      </h3>
-      <div className="rounded-xl overflow-hidden border border-gray-200">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm border-collapse">
-              <thead>
-                <tr>
-                  <th rowSpan={2} className={`${thCls} text-left`} style={{ backgroundColor: '#D97655', color: '#ffffff' }}>
-                    Site Name
-                  </th>
-                  <th colSpan={3} className={`${thCls}`} style={{ backgroundColor: '#D97655', color: '#ffffff' }}>
-                    Meeting Room
-                  </th>
-                </tr>
-                <tr style={{ borderTop: '1px solid rgba(255,255,255,0.4)' }}>
-                  <th className={`${thCls}`} style={{ backgroundColor: '#D97655', color: '#ffffff' }}>Utilization<br />Rate (in %)</th>
-                  <th className={`${thCls}`} style={{ backgroundColor: '#D97655', color: '#ffffff' }}>Cancellation<br />Rate (in %)</th>
-                  <th className={`${thCls}`} style={{ backgroundColor: '#D97655', color: '#ffffff' }}>Revenue<br />(in ₹)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows && rows.length > 0 ? rows.map((row, idx) => {
-                  const meeting = (row.meeting_room || row.meeting || {}) as {
-                    utilization_rate?: string | number;
-                    cancellation_rate?: string | number;
-                    revenue?: string | number;
-                    utilization_trend?: string | null;
-                    cancellation_trend?: string | null;
-                    revenue_trend?: string | null;
-                  };
-                  const utilTrend = meeting.utilization_trend ?? null;
-                  const cancelTrend = meeting.cancellation_trend ?? null;
-                  const revenueTrend = meeting.revenue_trend ?? null;
-                  const siteLabel = row.site_name || row.site || '-';
-                  return (
-                    <tr key={idx} style={{ backgroundColor: ['#F6F4EE', '#E3909026', '#EFEFFB'][idx % 3] }}>
-                      <td className={`${tdCls} text-left font-medium text-gray-800`}>{siteLabel}</td>
-                      <td className={tdCls}>
-                        {meeting.utilization_rate ?? '-'} <Arrow up={utilTrend === '↑' ? true : utilTrend === '↓' ? false : null} />
-                      </td>
-                      <td className={tdCls}>
-                        {meeting.cancellation_rate ?? '-'} <Arrow up={cancelTrend === '↑' ? true : cancelTrend === '↓' ? false : null} />
-                      </td>
-                      <td className={tdCls}>
-                        {meeting.revenue ?? '-'} <Arrow up={revenueTrend === '↑' ? true : revenueTrend === '↓' ? false : null} />
-                      </td>
-                    </tr>
-                  );
-                }) : (
-                  <tr>
-                    <td className="px-4 py-6 text-center text-gray-400 text-sm" colSpan={4}>No data</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-      </div>
-    </div>
+    <AnalyticsCard title={title} subtitle={`${tableRows.length} site${tableRows.length === 1 ? '' : 's'}`}>
+      <AnalyticsTable
+        storageKey="dashboard-meeting-room-center-performance"
+        data={tableRows}
+        emptyMessage="No data available for the selected period"
+        columnGroups={[
+          { label: '', columns: ['site'] },
+          { label: 'Meeting Room', columns: ['util', 'cancel', 'revenue'] },
+        ]}
+        columns={[
+          { key: 'site', label: 'Site Name' },
+          { key: 'util', label: 'Utilization Rate (in %)' },
+          { key: 'cancel', label: 'Cancellation Rate (in %)' },
+          { key: 'revenue', label: 'Revenue (in ₹)' },
+        ]}
+        renderCell={(r, key) => (key === 'site' ? <span className="font-semibold">{r.site}</span> : r[key])}
+      />
+    </AnalyticsCard>
   );
 };
 

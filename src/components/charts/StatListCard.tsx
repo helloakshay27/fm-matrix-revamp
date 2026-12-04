@@ -15,6 +15,8 @@ export interface StatListCardProps {
   subtitle?: string;
   rows: StatListRow[];
   note?: string;
+  /** Cap the list to this many rows and scroll the rest inside the card. */
+  maxRows?: number;
   borderTone?: "error" | "warning";
   className?: string;
 }
@@ -25,7 +27,7 @@ export interface StatListCardProps {
  * aged, Godrej Living distress, By User/Department/Tenant, Repeat
  * extensions, etc). No existing chart card covered this shape.
  */
-export function StatListCard({ title, subtitle, rows, note, borderTone, className }: StatListCardProps) {
+export function StatListCard({ title, subtitle, rows, note, maxRows, borderTone, className }: StatListCardProps) {
   return (
     <Card
       className={cn(
@@ -40,7 +42,10 @@ export function StatListCard({ title, subtitle, rows, note, borderTone, classNam
         {subtitle && <p className="text-brand-body-5 text-brand-text-light">{subtitle}</p>}
       </CardHeader>
       <CardContent>
-        <div className="divide-y divide-brand-border">
+        <div
+          className={cn("divide-y divide-brand-border", maxRows && "no-drag overflow-y-auto pr-1")}
+          style={maxRows ? { maxHeight: maxRows * 37 } : undefined}
+        >
           {rows.map((row) => (
             <div
               key={row.label}

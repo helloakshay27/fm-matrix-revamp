@@ -1861,10 +1861,10 @@ export const AMCDashboard = () => {
           defaultValue="amclist"
           className="w-full"
         >
-          <TabsList className="grid w-full grid-cols-2 bg-white border border-gray-200">
+          <TabsList className="inline-flex h-auto w-fit gap-0.5 rounded-xl border-0 bg-[rgba(26,26,24,0.055)] p-[3px]">
             <TabsTrigger
               value="amclist"
-              className="flex items-center gap-2 data-[state=active]:bg-[#EDEAE3] data-[state=active]:text-[#C72030] data-[state=inactive]:bg-white data-[state=inactive]:text-black border-none font-semibold"
+              className="flex items-center gap-2 rounded-[10px] border-none px-4 py-2 text-[13px] font-medium data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#1A1A18] data-[state=active]:shadow-[0_1px_2px_rgba(26,26,24,0.12)] data-[state=inactive]:bg-transparent data-[state=inactive]:text-[rgba(26,26,24,0.55)]"
             >
               <svg
                 width="18"
@@ -1885,7 +1885,7 @@ export const AMCDashboard = () => {
             </TabsTrigger>
             {/* <TabsTrigger
               value="analytics"
-              className="flex items-center gap-2 data-[state=active]:bg-[#EDEAE3] data-[state=active]:text-[#C72030] data-[state=inactive]:bg-white data-[state=inactive]:text-black border-none font-semibold"
+              className="flex items-center gap-2 rounded-[10px] border-none px-4 py-2 text-[13px] font-medium data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#1A1A18] data-[state=active]:shadow-[0_1px_2px_rgba(26,26,24,0.12)] data-[state=inactive]:bg-transparent data-[state=inactive]:text-[rgba(26,26,24,0.55)]"
             >
               <BarChart3 className="w-4 h-4" />
               Analytics
@@ -1899,11 +1899,11 @@ export const AMCDashboard = () => {
             <div className="flex flex-col sm:flex-row justify-end items-start sm:items-center gap-4">
               <div className="flex items-center gap-2">
                 <Button
-                  variant="outline"
+                  variant="ghost"
                   onClick={() => setIsAnalyticsFilterOpen(true)}
-                  className="flex items-center gap-2 bg-white border-gray-300 hover:bg-gray-50"
+                  className="flex h-10 items-center gap-2 rounded-xl border border-[rgba(26,26,24,0.09)] bg-white px-4 text-[13px] font-medium text-[#1A1A18] hover:bg-[#F7F6F2]"
                 >
-                  <Filter className="w-4 h-4" />
+                  <Filter className="w-4 h-4 text-[rgba(26,26,24,0.68)]" />
                 </Button>
                 <AMCAnalyticsSelector
                   onSelectionChange={handleAnalyticsSelectionChange}

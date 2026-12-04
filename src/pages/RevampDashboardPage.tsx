@@ -1,5 +1,6 @@
 import { isValidElement, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import GridLayout, { Responsive, WidthProvider } from "react-grid-layout";
+import { useAutoFitGrid, fromFine, FINE_ROW_HEIGHT } from "@/hooks/useAutoFitGrid";
 import {
   RefreshCw,
   Wrench,
@@ -111,7 +112,7 @@ import {
 } from "@/hooks/useFmDashboardData";
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
-const TICKETS_GRID_STORAGE_KEY = "revampTicketsGridLayout-v2";
+const TICKETS_GRID_STORAGE_KEY = "revampTicketsGridLayout-v3";
 
 const DEFAULT_TICKETS_LAYOUT: GridLayout.Layout[] = [
   { i: "hero-sla", x: 0, y: 0, w: 4, h: 3, minW: 3, minH: 3 },
@@ -170,12 +171,12 @@ const DEFAULT_TICKETS_LAYOUT: GridLayout.Layout[] = [
 
   // Maintenance › Audit
   { i: "audit-section-label", x: 0, y: 166, w: 12, h: 1, minW: 6, minH: 1 },
-  { i: "audit-open-observations", x: 0, y: 167, w: 6, h: 3, minW: 3, minH: 3 },
-  { i: "audit-score", x: 6, y: 167, w: 6, h: 3, minW: 3, minH: 3 },
-  { i: "audit-asset-completion-pct", x: 0, y: 170, w: 6, h: 3, minW: 3, minH: 3 },
-  { i: "audit-missing-assets", x: 6, y: 170, w: 6, h: 3, minW: 3, minH: 3 },
-  { i: "audit-missing-docs", x: 0, y: 173, w: 6, h: 3, minW: 3, minH: 3 },
-  { i: "audit-qr-compliance", x: 6, y: 173, w: 6, h: 3, minW: 3, minH: 3 },
+  { i: "audit-open-observations", x: 0, y: 167, w: 2, h: 3, minW: 2, minH: 3 },
+  { i: "audit-score", x: 2, y: 167, w: 2, h: 3, minW: 2, minH: 3 },
+  { i: "audit-asset-completion-pct", x: 4, y: 167, w: 2, h: 3, minW: 2, minH: 3 },
+  { i: "audit-missing-assets", x: 6, y: 167, w: 2, h: 3, minW: 2, minH: 3 },
+  { i: "audit-missing-docs", x: 8, y: 167, w: 2, h: 3, minW: 2, minH: 3 },
+  { i: "audit-qr-compliance", x: 10, y: 167, w: 2, h: 3, minW: 2, minH: 3 },
   { i: "audit-unauthorized-movement", x: 0, y: 176, w: 12, h: 5, minW: 6, minH: 4 },
   { i: "audit-status-overview", x: 0, y: 181, w: 12, h: 7, minW: 6, minH: 5 },
   { i: "audit-kpi-table", x: 0, y: 188, w: 12, h: 8, minW: 6, minH: 6 },
@@ -1713,7 +1714,14 @@ export default function RevampDashboardPage() {
     localStorage.setItem(TICKETS_GRID_STORAGE_KEY, JSON.stringify(layout));
   };
 
+  const ticketsGridRootRef = useRef<HTMLDivElement | null>(null);
+  const { applyFit: applyTicketsFit, markManual: markTicketsManual, clearManual: clearTicketsManual } = useAutoFitGrid(
+    ticketsGridRootRef,
+    { storageKey: TICKETS_GRID_STORAGE_KEY, equalGroups: [["audit-open-observations", "audit-score", "audit-asset-completion-pct", "audit-missing-assets", "audit-missing-docs", "audit-qr-compliance"], ["asset-hero-total", "asset-hero-good", "asset-hero-fair", "asset-hero-bad", "asset-hero-health", "asset-hero-replacement"], ["hero-sla", "hero-customer", "hero-internal"], ["csat", "escalation"], ["by-user", "by-dept", "by-tenant"]], resetKey: `${activeModule}-${activeSubTab}` }
+  );
+
   const resetTicketsLayout = () => {
+    clearTicketsManual();
     localStorage.removeItem(TICKETS_GRID_STORAGE_KEY);
     setTicketsLayout(DEFAULT_TICKETS_LAYOUT);
   };
@@ -3546,6 +3554,7 @@ export default function RevampDashboardPage() {
           {/* veda-loading: while any Maintenance data is loading, every card shows as a soft shimmering
               placeholder (see veda-dashboard.css) instead of "—" / "Loading…" / "No data" text. */}
           <div
+            ref={ticketsGridRootRef}
             className={cn(
               "veda-grid relative w-full",
               (sitesLoading || ticketsLoading || assetsLoading || auditLoading || amcLoading || checklistsLoading || inventoryLoading || wasteLoading || attendanceLoading || surveyLoading || vendorLoading) && "veda-loading"
@@ -3569,12 +3578,12 @@ export default function RevampDashboardPage() {
               // previous card set's internal layout, which collapses the new cards to 1x1.
               key={isMyDashboardModule ? "my-dashboard" : `maintenance-${activeSubTab}`}
               className="layout"
-              layouts={{ lg: isMyDashboardModule ? myDashboardMaintenanceLayout : sizeSurveyTimingCard(reconcileLayout(ticketsLayout), surveyTimingHasData) }}
-              onDragStop={isMyDashboardModule ? handleMyDashboardMaintenanceLayoutChange : (layout) => persistTicketsLayout(layout)}
-              onResizeStop={isMyDashboardModule ? handleMyDashboardMaintenanceLayoutChange : (layout) => persistTicketsLayout(layout)}
+              layouts={{ lg: applyTicketsFit(isMyDashboardModule ? myDashboardMaintenanceLayout : sizeSurveyTimingCard(reconcileLayout(ticketsLayout), surveyTimingHasData)) }}
+              onDragStop={(layout) => (isMyDashboardModule ? handleMyDashboardMaintenanceLayoutChange : persistTicketsLayout)(fromFine(layout))}
+              onResizeStop={(layout, _old, item) => { markTicketsManual(item.i); (isMyDashboardModule ? handleMyDashboardMaintenanceLayoutChange : persistTicketsLayout)(fromFine(layout)); }}
               breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }}
               cols={{ lg: 12, md: 12, sm: 12, xs: 12, xxs: 12 }}
-              rowHeight={48}
+              rowHeight={FINE_ROW_HEIGHT}
               margin={[16, 16]}
               resizeHandles={["se"]}
               containerPadding={[0, 0]}
@@ -3955,6 +3964,7 @@ export default function RevampDashboardPage() {
                     title="By Tenant"
                     subtitle="Which tenant raises the most"
                     rows={ticketsByTenantRows}
+                    maxRows={6}
                     className="h-full overflow-auto"
                   />
                 ) : (
@@ -4229,7 +4239,7 @@ export default function RevampDashboardPage() {
                   </CardHeader>
                   <CardContent>
                     {assetHealth && (
-                      <div className="flex flex-wrap gap-2 mb-4">
+                      <div className="flex flex-wrap gap-2 pb-4 mb-4 border-b border-brand-border">
                         <TableBadge tone="green">In Use · {assetHealth.in_use}</TableBadge>
                         <TableBadge tone="red">Breakdown · {assetHealth.breakdown}</TableBadge>
                         <TableBadge tone="blue">Allocated · {assetHealth.allocated}</TableBadge>
@@ -4240,10 +4250,10 @@ export default function RevampDashboardPage() {
                     <div className="text-brand-caption font-semibold text-brand-text-light uppercase tracking-wide mb-2">
                       Top {topCurrentlyDown.length || 3} Currently Down
                     </div>
-                    <div className="space-y-2">
+                    <div className="divide-y divide-brand-border">
                       {topCurrentlyDown.length ? (
                         topCurrentlyDown.map((a) => (
-                          <div key={a.pms_asset_id} className="flex items-center justify-between text-brand-body-5">
+                          <div key={a.pms_asset_id} className="flex items-center justify-between py-2.5 first:pt-0 last:pb-0 text-brand-body-5">
                             <span className="text-brand-text">
                               {a.name} — {a.location}
                             </span>
@@ -5767,22 +5777,22 @@ export default function RevampDashboardPage() {
                   </CardHeader>
                   <CardContent>
                     {attendanceOverview ? (
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between text-brand-body-5">
+                      <div className="divide-y divide-brand-border">
+                        <div className="flex items-center justify-between py-2.5 first:pt-0 last:pb-0 text-brand-body-5">
                           <span className="text-brand-text">Present</span>
                           <span className="font-bold text-brand-success">
                             {attendanceOverview.present_count} / {attendanceOverview.roster_size}
                           </span>
                         </div>
-                        <div className="flex items-center justify-between text-brand-body-5">
+                        <div className="flex items-center justify-between py-2.5 first:pt-0 last:pb-0 text-brand-body-5">
                           <span className="text-brand-text">Absent</span>
                           <TableBadge tone={attendanceOverview.absent_count > 0 ? "amber" : "green"}>{attendanceOverview.absent_count}</TableBadge>
                         </div>
-                        <div className="flex items-center justify-between text-brand-body-5">
+                        <div className="flex items-center justify-between py-2.5 first:pt-0 last:pb-0 text-brand-body-5">
                           <span className="text-brand-text">Late Today</span>
                           <TableBadge tone={attendanceOverview.late_count > 0 ? "amber" : "grey"}>{attendanceOverview.late_count}</TableBadge>
                         </div>
-                        <div className="flex items-center justify-between text-brand-body-5">
+                        <div className="flex items-center justify-between py-2.5 first:pt-0 last:pb-0 text-brand-body-5">
                           <span className="text-brand-text">On-Time Check-In %</span>
                           <TableBadge tone={attendanceOverview.on_time_percent >= 80 ? "green" : "amber"}>{attendanceOverview.on_time_percent}%</TableBadge>
                         </div>

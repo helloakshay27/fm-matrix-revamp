@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { RefreshCw } from "lucide-react";
 import {
   BarChart,
   Bar,
@@ -10,9 +9,9 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import { AnalyticsCard, WrappedAxisTick } from "@/components/analytics-ui";
+import { AN_TICK, AN_GRID, AN_BAR_COLORS, AN_TOOLTIP_STYLE, AnRefreshButton, AnError } from "@/components/dashboard/anChartStyle";
 import { getFullUrl, getAuthenticatedFetchOptions } from "@/config/apiConfig";
-
-const BAR_COLORS = ["#9EC8BA", "#8E7BE0", "#DA7756", "#798C5E", "#EDC488"];
 
 interface DeliveryVisitorsCardProps {
   startDate?: string;
@@ -73,92 +72,43 @@ const DeliveryVisitorsCard: React.FC<DeliveryVisitorsCardProps> = ({
       .sort((a, b) => b.count - a.count);
   }, [apiData]);
 
+  const total = chartData.reduce((s, d) => s + d.count, 0);
+  const subtitle = chartData.length ? `${total.toLocaleString()} deliveries across ${chartData.length} providers` : undefined;
+
   return (
-    <div className="h-full flex flex-col bg-white rounded-xl shadow-sm">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 flex-shrink-0">
-        <h3
-          className="text-base font-semibold text-gray-900"
-          style={{ fontFamily: "Work Sans, sans-serif" }}
-        >
-          Delivery Visitors
-        </h3>
-        <RefreshCw
-          className={`w-4 h-4 text-gray-400 cursor-pointer hover:text-gray-600 transition-colors ${loading ? "animate-spin" : ""}`}
-          onClick={fetchData}
-        />
-      </div>
-
-      <div className="flex-1 p-5 overflow-auto">
-        {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-            {error}
-          </div>
-        )}
-
-        {loading ? (
-          <div className="h-[300px] flex items-center justify-center">
-            <div className="w-8 h-8 border-2 border-gray-300 border-t-[#9EC8BA] rounded-full animate-spin" />
-          </div>
-        ) : chartData.length === 0 ? (
-          <div className="h-full flex items-center justify-center text-gray-400 text-sm">
-            No data available
-          </div>
-        ) : (
-          <>
-            {/* Legend */}
-            <div className="flex items-center justify-end gap-2 mb-4">
-              {BAR_COLORS.map((color) => (
-                <div key={color} className="w-4 h-4 rounded" style={{ backgroundColor: color }} />
-              ))}
-              <span className="text-xs text-gray-600 ml-1">Deliveries</span>
-            </div>
-
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart
-                data={chartData}
-                margin={{ top: 10, right: 10, left: 0, bottom: 60 }}
-                barSize={28}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
-                <XAxis
-                  dataKey="provider"
-                  angle={-45}
-                  textAnchor="end"
-                  height={65}
-                  tick={{ fill: "#9CA3AF", fontSize: 10 }}
-                  axisLine={false}
-                  tickLine={false}
-                  interval={0}
-                />
-                <YAxis
-                  allowDecimals={false}
-                  tick={{ fill: "#9CA3AF", fontSize: 10 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  contentStyle={{ borderRadius: 8, border: "1px solid #e5e7eb", fontSize: 12 }}
-                  formatter={(v: number) => [v, "Deliveries"]}
-                />
-                <Bar dataKey="count" name="Deliveries" radius={[4, 4, 0, 0]}>
-                  {chartData.map((_, i) => (
-                    <Cell key={i} fill={BAR_COLORS[i % BAR_COLORS.length]} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-
-            {apiData?.info?.info && (
-              <div className="mt-3 p-3 rounded-md">
-                <p className="text-xs text-gray-700">
-                  <span className="font-semibold">Note:</span> {apiData.info.info}
-                </p>
-              </div>
-            )}
-          </>
-        )}
-      </div>
-    </div>
+    <AnalyticsCard
+      title="Delivery Visitors"
+      subtitle={subtitle}
+      actions={<AnRefreshButton onClick={fetchData} loading={loading} />}
+      loading={loading}
+      className="h-full"
+    >
+      {error && <AnError message={error} />}
+      {!loading && !error && (chartData.length === 0 || total === 0) ? (
+        <div className="an-empty">No data available for the selected period</div>
+      ) : !error && chartData.length > 0 ? (
+        <>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 60 }} barSize={28}>
+              <CartesianGrid strokeDasharray="3 3" stroke={AN_GRID} vertical={false} />
+              <XAxis tick={<WrappedAxisTick />} interval={0} height={60} dataKey="provider" axisLine={false} tickLine={false} />
+              <YAxis allowDecimals={false} tick={AN_TICK} axisLine={false} tickLine={false} />
+              <Tooltip contentStyle={AN_TOOLTIP_STYLE} cursor={{ fill: "rgba(26,26,24,.04)" }} formatter={(v: number) => [v, "Deliveries"]} />
+              <Bar dataKey="count" name="Deliveries" radius={[6, 6, 0, 0]} fill={AN_BAR_COLORS[0]}>
+                {chartData.map((_, i) => (
+                  <Cell key={i} fill={AN_BAR_COLORS[0]} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+          {apiData?.info?.info && (
+            <p className="mt-3" style={{ fontSize: 11, color: "rgba(26,26,24,.48)" }}>
+              <span style={{ fontWeight: 600 }}>Note:</span> {apiData.info.info}
+            </p>
+          )}
+        </>
+      ) : null}
+    </AnalyticsCard>
   );
 };
 

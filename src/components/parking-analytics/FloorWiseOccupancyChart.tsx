@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { AnalyticsCard } from '@/components/analytics-ui';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, Cell } from 'recharts';
 import { Download, RefreshCw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -9,16 +9,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 // Color palette matching ResponseTATCard
 const CHART_COLORS = {
-  twoWheeler: '#8B7355',      // Darker brown for 2W (matching openAchieved)
-  fourWheeler: '#C4B99D',     // Original primary for 4W (matching openBreached)
-  electricVehicle: '#6FAF97', // Distinct green accent for EV
+  twoWheeler: '#5A4BE0',      // Darker brown for 2W (matching openAchieved)
+  fourWheeler: '#2F6FE0',     // Original primary for 4W (matching openBreached)
+  electricVehicle: '#12A150', // Distinct green accent for EV
 };
 
 // Colors used for last-year bars (lighter shades)
 const LAST_YEAR_COLORS = {
-  twoWheeler: '#DAD6CA',
-  fourWheeler: '#E8E5DD',
-  electricVehicle: '#C9E6DA',
+  twoWheeler: '#C9C4F3',
+  fourWheeler: '#B5CBF3',
+  electricVehicle: '#A8DCBE',
 };
 
 interface FloorOccupancyData {
@@ -335,7 +335,7 @@ export const FloorWiseOccupancyChart: React.FC<FloorWiseOccupancyChartProps> = (
       const datum = payload[0].payload as FloorOccupancyData;
       const hasPrev = typeof datum.lastYearTwoWheeler === 'number' || typeof datum.lastYearFourWheeler === 'number' || typeof datum.lastYearElectricVehicle === 'number';
       return (
-        <div className="bg-white p-4 border border-gray-200 rounded-lg shadow-lg">
+        <div className="bg-white p-3 border border-[rgba(26,26,24,.09)] rounded-xl text-[12px]">
           <p className="font-bold text-gray-800 mb-2 text-lg">{floorName}</p>
           <div className="space-y-1">
             {occupancyView === 'yoy' && (
@@ -378,18 +378,28 @@ export const FloorWiseOccupancyChart: React.FC<FloorWiseOccupancyChartProps> = (
   const yAxisMax = Math.ceil(maxValue / 5) * 5; // Round up to nearest 5
 
   return (
-    <Card className={`bg-white ${className}`}>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <CardTitle className="text-lg font-bold text-[#1A1A1A]">Floor-wise Occupancy (2W vs 4W vs EV)</CardTitle>
-            {loading && <div className="h-4 w-4 rounded-full border-2 border-gray-300 border-t-gray-600 animate-spin" />}
-          </div>
-          <div className="flex items-center gap-2">
+    <AnalyticsCard
+      title="Floor-wise Occupancy (2W vs 4W vs EV)"
+      subtitle={chartData.length ? `${chartData.length} floors · ${chartData.reduce((sum, d) => sum + d.twoWheeler + d.fourWheeler + (d.electricVehicle ?? 0), 0).toLocaleString()} vehicles occupying slots` : undefined}
+      loading={loading}
+      className={className}
+    >
+      <button
+        type="button"
+        className="an-gbtn"
+        style={{ position: 'absolute', top: 18, right: 20 }}
+        title="Refresh"
+        aria-label="Refresh"
+        onClick={handleRefresh}
+      >
+        <RefreshCw size={16} className={loading ? 'animate-spin opacity-50' : ''} />
+      </button>
+      {availableBuildings.length > 0 && (
+        <div className="flex justify-end mb-3">
             {/* Building Filter Dropdown */}
-            {availableBuildings.length > 0 && (
+
               <Select value={selectedBuilding} onValueChange={setSelectedBuilding}>
-                <SelectTrigger className="w-[200px] h-9 bg-white border-gray-300">
+                <SelectTrigger className="w-[200px] h-9 bg-white border-[rgba(26,26,24,.09)] text-[12.5px]">
                   <SelectValue placeholder="Select Building" />
                 </SelectTrigger>
                 <SelectContent>
@@ -401,17 +411,10 @@ export const FloorWiseOccupancyChart: React.FC<FloorWiseOccupancyChartProps> = (
                   ))}
                 </SelectContent>
               </Select>
-            )}
-            <RefreshCw
-              className={`w-5 h-5 text-[#000000] hover:text-[#333333] cursor-pointer transition-colors ${loading ? 'animate-spin opacity-50' : ''}`}
-              onClick={handleRefresh}
-            />
-          </div>
         </div>
-      </CardHeader>
-      <CardContent>
+      )}
         {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+          <div className="mb-4 p-3 rounded-xl bg-[#E5484D]/10 text-[#E5484D] text-[12.5px]">
             {error}
           </div>
         )}
@@ -421,20 +424,20 @@ export const FloorWiseOccupancyChart: React.FC<FloorWiseOccupancyChartProps> = (
             <div className="flex gap-2 mb-4">
               <button
                 onClick={() => setOccupancyView('current')}
-                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                className={`px-3.5 py-1.5 rounded-lg text-[12.5px] font-medium transition-colors ${
                   occupancyView === 'current'
-                    ? 'bg-[#f2eee9] text-[#bf213e]'
-                    : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+                    ? 'bg-[#F5F4F0] text-[#1A1A18] border border-[rgba(26,26,24,.09)]'
+                    : 'bg-white text-[rgba(26,26,24,.68)] border border-[rgba(26,26,24,.09)] hover:bg-[#F7F6F2]'
                 }`}
               >
                 {seriesLabels.current}
               </button>
               <button
                 onClick={() => setOccupancyView('yoy')}
-                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                className={`px-3.5 py-1.5 rounded-lg text-[12.5px] font-medium transition-colors ${
                   occupancyView === 'yoy'
-                    ? 'bg-[#f2eee9] text-[#bf213e]'
-                    : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+                    ? 'bg-[#F5F4F0] text-[#1A1A18] border border-[rgba(26,26,24,.09)]'
+                    : 'bg-white text-[rgba(26,26,24,.68)] border border-[rgba(26,26,24,.09)] hover:bg-[#F7F6F2]'
                 }`}
               >
                 {seriesLabels.compare}
@@ -458,19 +461,19 @@ export const FloorWiseOccupancyChart: React.FC<FloorWiseOccupancyChartProps> = (
                     setActiveBar(null);
                   }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                  <CartesianGrid vertical={false} stroke="rgba(26,26,24,.08)" />
                   <XAxis 
                     dataKey="floor" 
-                    tick={{ fill: '#6b7280', fontSize: 14, fontWeight: 500 }}
+                    tick={{ fill: 'rgba(26,26,24,.48)', fontSize: 11 }} axisLine={false} tickLine={false}
                   />
                   <YAxis 
-                    tick={{ fill: '#6b7280', fontSize: 12 }}
+                    tick={{ fill: 'rgba(26,26,24,.48)', fontSize: 11 }} axisLine={false} tickLine={false}
                     domain={[0, yAxisMax]}
                   />
                   <Tooltip content={<CustomTooltip />} cursor={{ fill: 'transparent' }} />
                   <Legend 
                     wrapperStyle={{ paddingTop: '20px', paddingBottom: '10px' }}
-                    iconType="square"
+                    iconType="circle"
                     formatter={(value) => {
                       // Map bar names to friendly labels where appropriate
                       const labels: { [key: string]: string } = {
@@ -481,7 +484,7 @@ export const FloorWiseOccupancyChart: React.FC<FloorWiseOccupancyChartProps> = (
                         'fourWheeler': `${seriesLabels.current} 4W`,
                         'electricVehicle': `${seriesLabels.current} EV`,
                       };
-                      return <span style={{ color: '#6b7280', fontSize: '14px' }}>{labels[value] || value}</span>;
+                      return <span style={{ color: 'rgba(26,26,24,.68)', fontSize: '12px' }}>{labels[value] || value}</span>;
                     }}
                   />
                   {occupancyView === 'current' ? (
@@ -513,14 +516,14 @@ export const FloorWiseOccupancyChart: React.FC<FloorWiseOccupancyChartProps> = (
                       <Bar
                         dataKey="lastYearTwoWheeler"
                         stackId="lastYear"
-                        fill="#DAD6CA"
+                        fill={LAST_YEAR_COLORS.twoWheeler}
                         name="lastYearTwoWheeler"
                         radius={[0, 0, 0, 0]}
                       />
                       <Bar
                         dataKey="lastYearFourWheeler"
                         stackId="lastYear"
-                        fill="#E8E5DD"
+                        fill={LAST_YEAR_COLORS.fourWheeler}
                         name="lastYearFourWheeler"
                         radius={[0, 0, 0, 0]}
                       />
@@ -572,11 +575,10 @@ export const FloorWiseOccupancyChart: React.FC<FloorWiseOccupancyChartProps> = (
             </div> */}
           </>
         ) : (
-          <div className="flex items-center justify-center h-48">
-            <p className="text-gray-500">No floor-wise occupancy data available</p>
+          <div className="an-empty">
+            <p>No floor-wise occupancy data available</p>
           </div>
         )}
-      </CardContent>
-    </Card>
+    </AnalyticsCard>
   );
 };

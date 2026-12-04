@@ -147,6 +147,11 @@ import {
   fetchFinanceOverdueInvoices,
   fetchFinanceApprovalQueue,
   fetchFinanceTopPendingRecords,
+  fetchFinanceKpiTiles,
+  fetchFinanceGdnOverview,
+  fetchFinanceProcurementExtras,
+  fetchFinanceWalletOverview,
+  type FinanceTilesResponse,
   type FinanceRecord,
   fetchFinanceAlertsAiInsight,
   fetchFinancialIntelligenceAiInsight,
@@ -1214,6 +1219,11 @@ export interface FinanceDashboardData {
   overdueInvoices: FinanceRecord | FinanceRecord[] | null;
   approvalQueue: FinanceRecord | FinanceRecord[] | null;
   topPendingRecords: FinanceRecord | FinanceRecord[] | null;
+  // Tile endpoints — see FM_Finance_API_Documentation.md §5.1
+  kpiTiles: FinanceTilesResponse | null;
+  gdnOverview: FinanceTilesResponse | null;
+  procurementExtras: FinanceTilesResponse | null;
+  walletOverview: FinanceTilesResponse | null;
   // AI-insight endpoints — see extractAiInsights() in fmDashboardAPI.ts for how these are read.
   financeAlertsInsight: AiInsightRecord | null;
   financialIntelligenceInsight: AiInsightRecord | null;
@@ -1232,6 +1242,10 @@ const EMPTY_FINANCE_DATA: FinanceDashboardData = {
   overdueInvoices: null,
   approvalQueue: null,
   topPendingRecords: null,
+  kpiTiles: null,
+  gdnOverview: null,
+  procurementExtras: null,
+  walletOverview: null,
   financeAlertsInsight: null,
   financialIntelligenceInsight: null,
   billInformationInsight: null,
@@ -1240,6 +1254,8 @@ const EMPTY_FINANCE_DATA: FinanceDashboardData = {
   poWoGrnSesInsight: null,
 };
 
+const settledValue = <T,>(r: PromiseSettledResult<T>): T | null => (r.status === "fulfilled" ? r.value : null);
+
 export function useFinanceDashboardData(rawArgs: UseFmDashboardModuleArgs) {
   const { siteIds, fromDate, toDate, enabled } = useKeepAliveArgs(rawArgs);
   const [data, setData] = useState<FinanceDashboardData>(EMPTY_FINANCE_DATA);
@@ -1247,6 +1263,9 @@ export function useFinanceDashboardData(rawArgs: UseFmDashboardModuleArgs) {
   const [error, setError] = useState<string | null>(null);
   const siteIdsKey = siteIds.join(",");
 
+  // Card data: reacts to sites + the date picker. Each endpoint is independent — one failing (e.g. a
+  // 404 on a backend without the newer Finance release) must not blank every other card, so the
+  // error toast only fires when *every* request failed.
   useEffect(() => {
     if (!enabled || siteIds.length === 0) return;
     let cancelled = false;
@@ -1254,7 +1273,7 @@ export function useFinanceDashboardData(rawArgs: UseFmDashboardModuleArgs) {
     setError(null);
 
     const params = { siteIds, fromDate, toDate };
-    Promise.all([
+    Promise.allSettled([
       fetchFinancePendingApprovals(params),
       fetchFinanceDraftPrs(params),
       fetchFinanceProcurementPipeline(params),
@@ -1263,62 +1282,93 @@ export function useFinanceDashboardData(rawArgs: UseFmDashboardModuleArgs) {
       fetchFinanceOverdueInvoices(params),
       fetchFinanceApprovalQueue(params),
       fetchFinanceTopPendingRecords(params),
-      fetchFinanceAlertsAiInsight(params),
-      fetchFinancialIntelligenceAiInsight(params),
-      fetchBillInformationAiInsight(params),
-      fetchOverdueInvoicesAiInsight(params),
-      fetchApprovalQueueAiInsight(params),
-      fetchPoWoGrnSesAiInsight(params),
-    ])
-      .then(
-        ([
-          pendingApprovals,
-          draftPrs,
-          procurementPipeline,
-          pendingValue,
-          prSrSplit,
-          overdueInvoices,
-          approvalQueue,
-          topPendingRecords,
-          financeAlertsInsight,
-          financialIntelligenceInsight,
-          billInformationInsight,
-          overdueInvoicesInsight,
-          approvalQueueInsight,
-          poWoGrnSesInsight,
-        ]) => {
-          if (cancelled) return;
-          setData({
-            pendingApprovals,
-            draftPrs,
-            procurementPipeline,
-            pendingValue,
-            prSrSplit,
-            overdueInvoices,
-            approvalQueue,
-            topPendingRecords,
-            financeAlertsInsight,
-            financialIntelligenceInsight,
-            billInformationInsight,
-            overdueInvoicesInsight,
-            approvalQueueInsight,
-            poWoGrnSesInsight,
-          });
-        }
-      )
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        setError(err instanceof Error ? err.message : "Failed to load finance dashboard data");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+      fetchFinanceKpiTiles(params),
+      fetchFinanceGdnOverview(params),
+      fetchFinanceProcurementExtras(params),
+      fetchFinanceWalletOverview(params),
+    ]).then((results) => {
+      if (cancelled) return;
+      const [
+        pendingApprovals,
+        draftPrs,
+        procurementPipeline,
+        pendingValue,
+        prSrSplit,
+        overdueInvoices,
+        approvalQueue,
+        topPendingRecords,
+        kpiTiles,
+        gdnOverview,
+        procurementExtras,
+        walletOverview,
+      ] = results;
+      setData((prev) => ({
+        ...prev,
+        pendingApprovals: settledValue(pendingApprovals),
+        draftPrs: settledValue(draftPrs),
+        procurementPipeline: settledValue(procurementPipeline),
+        pendingValue: settledValue(pendingValue),
+        prSrSplit: settledValue(prSrSplit),
+        overdueInvoices: settledValue(overdueInvoices),
+        approvalQueue: settledValue(approvalQueue),
+        topPendingRecords: settledValue(topPendingRecords),
+        kpiTiles: settledValue(kpiTiles),
+        gdnOverview: settledValue(gdnOverview),
+        procurementExtras: settledValue(procurementExtras),
+        walletOverview: settledValue(walletOverview),
+      }));
+      const failures = results.filter((r): r is PromiseRejectedResult => r.status === "rejected");
+      if (failures.length === results.length) {
+        const reason = failures[0].reason;
+        setError(reason instanceof Error ? reason.message : "Failed to load finance dashboard data");
+      } else if (failures.length > 0) {
+        console.warn(
+          `[Finance] ${failures.length}/${results.length} endpoints failed:`,
+          failures.map((f) => (f.reason instanceof Error ? f.reason.message : String(f.reason)))
+        );
+      }
+      setLoading(false);
+    });
 
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, siteIdsKey, fromDate, toDate]);
+
+  // AI insights: each call takes a few seconds and costs money, and none of them react to the date
+  // picker (dates only go into the prompt) — so they load once per site selection, in the
+  // background, and never block or fail the cards (FM_Finance_API_Documentation.md §7.3).
+  useEffect(() => {
+    if (!enabled || siteIds.length === 0) return;
+    let cancelled = false;
+    const params = { siteIds, fromDate, toDate };
+    Promise.allSettled([
+      fetchFinanceAlertsAiInsight(params),
+      fetchFinancialIntelligenceAiInsight(params),
+      fetchBillInformationAiInsight(params),
+      fetchOverdueInvoicesAiInsight(params),
+      fetchApprovalQueueAiInsight(params),
+      fetchPoWoGrnSesAiInsight(params),
+    ]).then(
+      ([financeAlertsInsight, financialIntelligenceInsight, billInformationInsight, overdueInvoicesInsight, approvalQueueInsight, poWoGrnSesInsight]) => {
+        if (cancelled) return;
+        setData((prev) => ({
+          ...prev,
+          financeAlertsInsight: settledValue(financeAlertsInsight),
+          financialIntelligenceInsight: settledValue(financialIntelligenceInsight),
+          billInformationInsight: settledValue(billInformationInsight),
+          overdueInvoicesInsight: settledValue(overdueInvoicesInsight),
+          approvalQueueInsight: settledValue(approvalQueueInsight),
+          poWoGrnSesInsight: settledValue(poWoGrnSesInsight),
+        }));
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, siteIdsKey]);
 
   return { data, loading, error };
 }

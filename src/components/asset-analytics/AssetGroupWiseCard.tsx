@@ -2,6 +2,7 @@ import React from 'react';
 import { Download } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 
+import { WrappedAxisTick } from '@/components/analytics-ui';
 // Guideline bar colors
 const BAR_COLORS = ['#9EC8BA', '#8E7BE0', '#DA7756', '#798C5E', '#EDC488'];
 
@@ -51,12 +52,12 @@ export const AssetGroupWiseCard: React.FC<AssetGroupWiseCardProps> = ({ data, on
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 60 }} barSize={28}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
-              <XAxis
+              <XAxis tick={<WrappedAxisTick />} interval={0} height={60}
                 dataKey="name"
-                angle={-35}
-                textAnchor="end"
-                height={65}
-                tick={{ fill: '#9CA3AF', fontSize: 10 }}
+               
+               
+               
+               
                 axisLine={false}
                 tickLine={false}
               />

@@ -1,5 +1,5 @@
 import React from "react";
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
+import { AnalyticsDonut } from "@/components/analytics-ui";
 import {
   EmptyState,
   RenewableCardFrame,
@@ -14,10 +14,10 @@ interface BreakdownResponse {
 }
 
 const SLICES = [
-  { key: "hydro", name: "Total Hydro Per", color: "#76CDC1" },
-  { key: "iex_gdam", name: "Total IEX GDAM Perc", color: "#CDCAF5" },
-  { key: "solar", name: "Total Solar Perc", color: "#E39090" },
-  { key: "wind", name: "Total wind Perc", color: "#EDC488" },
+  { key: "hydro", name: "Total Hydro Per" },
+  { key: "iex_gdam", name: "Total IEX GDAM Perc" },
+  { key: "solar", name: "Total Solar Perc" },
+  { key: "wind", name: "Total wind Perc" },
 ] as const;
 
 const RenewableEnergyBreakdownCard: React.FC<RenewableEnergyCardProps> = ({
@@ -33,7 +33,6 @@ const RenewableEnergyBreakdownCard: React.FC<RenewableEnergyCardProps> = ({
 
   const chartData = SLICES.map((s) => ({
     name: s.name,
-    color: s.color,
     value: Number(data?.data?.[s.key] ?? 0),
   }));
   const slices = chartData.filter((d) => d.value > 0);
@@ -42,6 +41,7 @@ const RenewableEnergyBreakdownCard: React.FC<RenewableEnergyCardProps> = ({
   return (
     <RenewableCardFrame
       title="Total Renewable Energy Breakdown"
+      subtitle={hasData ? `${slices[0] ? [...slices].sort((x, y) => y.value - x.value)[0].name : ""} leads at ${Math.max(...slices.map((d) => d.value)).toFixed(1)}%` : undefined}
       info="Share of renewable energy by source (hydro, IEX GDAM, solar, wind) for the selected period"
       areas={areas}
       area={area}
@@ -53,36 +53,7 @@ const RenewableEnergyBreakdownCard: React.FC<RenewableEnergyCardProps> = ({
       {!hasData ? (
         <EmptyState />
       ) : (
-        <ResponsiveContainer width="100%" height={320}>
-          <PieChart>
-            <Pie
-              data={slices}
-              cx="50%"
-              cy="50%"
-              labelLine={false}
-              label={({ name, value }) => `${name} (${Number(value).toFixed(1)}%)`}
-              outerRadius={90}
-              innerRadius={45}
-              dataKey="value"
-              nameKey="name"
-              stroke="#FFFFFF"
-              strokeWidth={2}
-            >
-              {slices.map((d) => (
-                <Cell key={d.name} fill={d.color} />
-              ))}
-            </Pie>
-            <Tooltip
-              formatter={(value: number, name: string) => [`${Number(value).toFixed(2)}%`, name]}
-              contentStyle={{
-                backgroundColor: "#FFFFFF",
-                border: "1px solid #E5E7EB",
-                borderRadius: "8px",
-                boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)",
-              }}
-            />
-          </PieChart>
-        </ResponsiveContainer>
+        <AnalyticsDonut data={slices.map((d) => ({ name: d.name, value: Number(d.value.toFixed(2)) }))} totalLabel="Total %" />
       )}
     </RenewableCardFrame>
   );

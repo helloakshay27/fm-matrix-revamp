@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from 'recharts';
 import { TrendingUp, TrendingDown, Package, AlertTriangle, Settings, DollarSign } from 'lucide-react';
 
+import { WrappedAxisTick } from '@/components/analytics-ui';
 interface AssetAnalyticsCardProps {
   title: string;
   data: any;
@@ -38,11 +39,11 @@ export const AssetAnalyticsCard: React.FC<AssetAnalyticsCardProps> = ({ title, d
       <ResponsiveContainer width="100%" height={300}>
         <BarChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
-          <XAxis
+          <XAxis tick={<WrappedAxisTick />} interval={0} height={60}
             dataKey="group_name"
-            angle={-45}
-            textAnchor="end"
-            height={80}
+           
+           
+           
             fontSize={12}
           />
           <YAxis />
@@ -222,11 +223,11 @@ export const AssetAnalyticsCard: React.FC<AssetAnalyticsCardProps> = ({ title, d
             <ResponsiveContainer width="100%" height={250}>
               <BarChart data={data.group_wise.group_wise_assets?.slice(0, 8)}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis
+                <XAxis tick={<WrappedAxisTick />} interval={0} height={60}
                   dataKey="group_name"
-                  angle={-45}
-                  textAnchor="end"
-                  height={80}
+                 
+                 
+                 
                   fontSize={12}
                 />
                 <YAxis />

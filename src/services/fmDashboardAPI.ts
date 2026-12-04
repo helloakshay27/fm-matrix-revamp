@@ -2155,6 +2155,60 @@ export const fetchFinanceApprovalQueue = (params: FmDashboardParams) =>
 export const fetchFinanceTopPendingRecords = (params: FmDashboardParams) =>
   fetchFinanceValue(FINANCE_ENDPOINTS.TOP_PENDING_RECORDS, "top_pending_records", params);
 
+// --- Tile endpoints (kpi_tiles, gdn_overview, procurement_extras, wallet_overview) -------------
+// Documented in FM_Finance_API_Documentation.md §5.1 / §7.1. Each tile is either
+// { status: "ok", value, unit, definition, date_filter_applied, ...extras } or
+// { status: "no_data", message, reason, ... } — branch on `status`, never on a falsy value
+// (a real 0 is "ok").
+
+export type FinanceTileUnit = "count" | "inr" | "percent";
+
+export interface FinanceTileOk {
+  status: "ok";
+  unit?: FinanceTileUnit;
+  definition?: string;
+  date_filter_applied?: boolean;
+  value?: number;
+  [extra: string]: unknown;
+}
+
+export interface FinanceTileNoData {
+  status: "no_data";
+  message?: string;
+  reason?: string;
+  unit?: FinanceTileUnit;
+  definition?: string;
+  date_filter_applied?: boolean;
+}
+
+export type FinanceTile = FinanceTileOk | FinanceTileNoData;
+
+export interface FinanceTilesResponse {
+  success?: boolean | number;
+  filters?: Record<string, unknown>;
+  tiles: Record<string, FinanceTile>;
+  [extra: string]: unknown;
+}
+
+const FINANCE_TILE_ENDPOINTS = {
+  KPI_TILES: "/fm_dashboard/finance/kpi_tiles.json",
+  GDN_OVERVIEW: "/fm_dashboard/finance/gdn_overview.json",
+  PROCUREMENT_EXTRAS: "/fm_dashboard/procurement/procurement_extras.json",
+  WALLET_OVERVIEW: "/fm_dashboard/finance/wallet_overview.json",
+} as const;
+
+export const fetchFinanceKpiTiles = (params: FmDashboardParams) =>
+  fetchFmDashboardJson<FinanceTilesResponse>(FINANCE_TILE_ENDPOINTS.KPI_TILES, params);
+
+export const fetchFinanceGdnOverview = (params: FmDashboardParams) =>
+  fetchFmDashboardJson<FinanceTilesResponse>(FINANCE_TILE_ENDPOINTS.GDN_OVERVIEW, params);
+
+export const fetchFinanceProcurementExtras = (params: FmDashboardParams) =>
+  fetchFmDashboardJson<FinanceTilesResponse>(FINANCE_TILE_ENDPOINTS.PROCUREMENT_EXTRAS, params, { top_n: 10 });
+
+export const fetchFinanceWalletOverview = (params: FmDashboardParams) =>
+  fetchFmDashboardJson<FinanceTilesResponse>(FINANCE_TILE_ENDPOINTS.WALLET_OVERVIEW, params, { top_n: 10 });
+
 // ============================================================================
 // AI Insights (Finance + CRM)
 // ============================================================================

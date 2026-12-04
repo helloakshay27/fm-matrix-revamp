@@ -97,9 +97,12 @@ export function DataTableCard<T>({
     }
     const measure = () => {
       const head = el.querySelector("thead")?.getBoundingClientRect().height ?? 0;
-      const rows = Array.from(el.querySelectorAll("tbody tr")).slice(0, visibleRows);
+      const all = Array.from(el.querySelectorAll("tbody tr"));
+      const rows = all.slice(0, visibleRows);
       const body = rows.reduce((sum, row) => sum + row.getBoundingClientRect().height, 0);
-      if (body > 0) setMaxHeight(Math.ceil(head + body));
+      // Let the next row peek out by half so it's obvious there is more data to scroll to.
+      const peek = (all[visibleRows]?.getBoundingClientRect().height ?? 0) * 0.5;
+      if (body > 0) setMaxHeight(Math.ceil(head + body + peek));
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -124,7 +127,7 @@ export function DataTableCard<T>({
           {/* no-drag: lets the scrollbar be grabbed without dragging the grid card. */}
           <div
             ref={scrollRef}
-            className="no-drag overflow-auto"
+            className="no-drag overflow-auto veda-table-scroll"
             style={maxHeight ? { maxHeight } : undefined}
           >
             <table className="w-full text-sm border-collapse">
@@ -164,6 +167,12 @@ export function DataTableCard<T>({
             </table>
           </div>
         </div>
+        )}
+
+        {data.length > visibleRows && (
+          <p className="mt-2 text-center text-brand-body-5 text-brand-text-light">
+            Showing {visibleRows} of {data.length} rows · scroll the table to see all
+          </p>
         )}
 
         {insight && <p className="text-brand-body-5 text-brand-green leading-relaxed mt-3">{insight}</p>}

@@ -1,19 +1,21 @@
-import React, { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { MaterialDatePicker } from '@/components/ui/material-date-picker';
+import React, { useState, useEffect } from 'react';
+import { AnalyticsDateFilterDialog } from '@/components/analytics-ui';
 
 interface AMCAnalyticsFilterDialogProps {
   isOpen: boolean;
   onClose: () => void;
   onApplyFilters: (filters: { startDate: string; endDate: string }) => void;
+  /** Currently applied range (DD/MM/YYYY); when given, the dialog opens on it. */
+  currentStartDate?: string;
+  currentEndDate?: string;
 }
 
 export const AMCAnalyticsFilterDialog: React.FC<AMCAnalyticsFilterDialogProps> = ({
   isOpen,
   onClose,
-  onApplyFilters
+  onApplyFilters,
+  currentStartDate,
+  currentEndDate,
 }) => {
   // Set default dates: last year to today
   const getDefaultDates = () => {
@@ -38,6 +40,13 @@ export const AMCAnalyticsFilterDialog: React.FC<AMCAnalyticsFilterDialogProps> =
   const [startDate, setStartDate] = useState<string>(defaultDates.startDate);
   const [endDate, setEndDate] = useState<string>(defaultDates.endDate);
 
+  useEffect(() => {
+    if (isOpen && currentStartDate && currentEndDate) {
+      setStartDate(currentStartDate);
+      setEndDate(currentEndDate);
+    }
+  }, [isOpen, currentStartDate, currentEndDate]);
+
   const handleSubmit = () => {
     if (startDate && endDate) {
       onApplyFilters({ startDate, endDate });
@@ -51,64 +60,26 @@ export const AMCAnalyticsFilterDialog: React.FC<AMCAnalyticsFilterDialogProps> =
     setEndDate(defaults.endDate);
   };
 
-  const handleClose = () => {
-    onClose();
+  // State stays DD/MM/YYYY; the shared dialog works in YYYY-MM-DD.
+  const toInputDate = (d: string) => {
+    const [day, month, year] = d.split('/');
+    return day && month && year ? `${year}-${month}-${day}` : '';
+  };
+  const fromInputDate = (d: string) => {
+    const [year, month, day] = d.split('-');
+    return day && month && year ? `${day}/${month}/${year}` : '';
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="text-lg font-semibold text-gray-900">
-            Filter AMC Analytics
-          </DialogTitle>
-        </DialogHeader>
-        
-        <div className="space-y-4 py-4">
-          <div className="space-y-2">
-            <Label htmlFor="startDate" className="text-sm font-medium text-gray-700">
-              Start Date
-            </Label>
-            <MaterialDatePicker
-              value={startDate}
-              onChange={setStartDate}
-              placeholder="Select start date"
-              className="w-full"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="endDate" className="text-sm font-medium text-gray-700">
-              End Date
-            </Label>
-            <MaterialDatePicker
-              value={endDate}
-              onChange={setEndDate}
-              placeholder="Select end date"
-              className="w-full"
-            />
-          </div>
-        </div>
-
-        <div className="flex justify-end space-x-2 pt-4">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleReset}
-            className="px-4 py-2"
-          >
-            Reset
-          </Button>
-          <Button
-            type="button"
-            onClick={handleSubmit}
-            disabled={!startDate || !endDate}
-            className="px-4 py-2 bg-[#C72030] hover:bg-[#B71C2C] text-white"
-          >
-            Apply
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <AnalyticsDateFilterDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      startDate={toInputDate(startDate)}
+      endDate={toInputDate(endDate)}
+      onStartDateChange={(v) => setStartDate(fromInputDate(v))}
+      onEndDateChange={(v) => setEndDate(fromInputDate(v))}
+      onApply={handleSubmit}
+      onReset={handleReset}
+    />
   );
 };

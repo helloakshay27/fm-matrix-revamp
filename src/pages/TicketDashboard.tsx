@@ -1613,12 +1613,12 @@ export const TicketDashboard = () => {
 
   return (
     <>
-      <div className="p-2 sm:p-4 lg:p-6 max-w-full overflow-x-hidden">
+      <div className="p-2 sm:p-4 lg:p-6 max-w-full overflow-x-clip">
         <Tabs defaultValue="tickets" className="w-full" onValueChange={handleTabChange}>
-          <TabsList className="grid w-full grid-cols-2 bg-white border border-gray-200">
+          <TabsList className="inline-flex h-auto w-fit gap-0.5 rounded-xl border-0 bg-[rgba(26,26,24,0.055)] p-[3px]">
             <TabsTrigger
               value="tickets"
-              className="group flex items-center gap-2 data-[state=active]:bg-[#EDEAE3] data-[state=active]:text-brand data-[state=inactive]:bg-white data-[state=inactive]:text-black border-none font-semibold"
+              className="group flex items-center gap-2 rounded-[10px] border-none px-4 py-2 text-[13px] font-medium data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#1A1A18] data-[state=active]:shadow-[0_1px_2px_rgba(26,26,24,0.12)] data-[state=inactive]:bg-transparent data-[state=inactive]:text-[rgba(26,26,24,0.55)]"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -1639,7 +1639,7 @@ export const TicketDashboard = () => {
 
             <TabsTrigger
               value="analytics"
-              className="group flex items-center gap-2 data-[state=active]:bg-[#EDEAE3] data-[state=active]:text-brand data-[state=inactive]:bg-white data-[state=inactive]:text-black border-none font-semibold"
+              className="group flex items-center gap-2 rounded-[10px] border-none px-4 py-2 text-[13px] font-medium data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#1A1A18] data-[state=active]:shadow-[0_1px_2px_rgba(26,26,24,0.12)] data-[state=inactive]:bg-transparent data-[state=inactive]:text-[rgba(26,26,24,0.55)]"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -1666,13 +1666,13 @@ export const TicketDashboard = () => {
 
               <Button
                 onClick={() => setIsAnalyticsFilterOpen(true)}
-                className="flex items-center gap-2"
+                variant="ghost"
+                className="flex h-10 items-center gap-2 rounded-xl border border-[rgba(26,26,24,0.09)] bg-white px-4 text-[13px] font-medium text-[#1A1A18] hover:bg-[#F7F6F2]"
               >
-                <Calendar className="w-4 h-4" />
-                <span className="text-sm font-medium">
+                <Calendar className="w-4 h-4 text-[rgba(26,26,24,0.68)]" />
+                <span className="text-[13px] font-medium text-[#1A1A18]">
                   {analyticsDateRange.startDate} - {analyticsDateRange.endDate}
                 </span>
-                <Filter className="w-4 h-4" />
               </Button>
 
               <TicketSelector onSelectionChange={handleSelectionChange} />
@@ -1686,8 +1686,8 @@ export const TicketDashboard = () => {
                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                   <SortableContext items={chartOrder} strategy={rectSortingStrategy}>
                     <div className="space-y-4 sm:space-y-2">
-                      {/* First Row - Ticket Status and ProActive/Reactive */}
-                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+                      {/* First rows - Ticket Status (5 tiles per row), then Proactive / Reactive below it */}
+                      <div className="grid grid-cols-1 gap-2">
                         {chartOrder.filter(id => ['statusChart', 'reactiveChart'].includes(id)).map(chartId => {
                           if (chartId === 'statusChart' && visibleSections.includes('statusChart')) {
                             return (

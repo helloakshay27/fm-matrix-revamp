@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, BarChart, Bar } from 'recharts';
-import { Button } from '@/components/ui/button';
-import { Download, Loader2, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
+import { AnalyticsCard } from '@/components/analytics-ui';
 import { toast } from 'sonner';
-import { ANALYTICS_PALETTE } from '@/styles/chartPalette';
 import { getFullUrl, getAuthenticatedFetchOptions } from '@/config/apiConfig';
 
 // Format large numbers for display (e.g., 1000 -> 1K, 1000000 -> 1M)
@@ -20,7 +19,7 @@ const formatNumber = (value: number): string => {
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
     return (
-      <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
+      <div className="bg-white p-3 border border-[rgba(26,26,24,.09)] rounded-xl text-[12px]">
         <p className="font-semibold text-gray-900 mb-2">{label}</p>
         {payload.map((entry: any, index: number) => (
           <p key={index} style={{ color: entry.color }} className="text-sm">
@@ -40,7 +39,7 @@ const SingleSeriesTooltip = ({ active, payload, label }: any) => {
   if (!entry) return null;
 
   return (
-    <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
+    <div className="bg-white p-3 border border-[rgba(26,26,24,.09)] rounded-xl text-[12px]">
       <p className="font-semibold text-gray-900 mb-2">{label}</p>
       <p style={{ color: entry.color }} className="text-sm">
         {entry.name}: <span className="font-semibold">{Number(entry.value || 0).toLocaleString()}</span>
@@ -296,9 +295,156 @@ export const ParkingAnalyticsCard: React.FC<ParkingAnalyticsCardProps> = ({
   return 'Date Range Comparison';
   };
 
+  const getCardTitle = () => {
+    const label = getCompareLabel(startDate, endDate);
+    if (type === 'bookingPatterns') {
+      return label === 'Year Comparison' ? 'Yearly Parking Comparison'
+        : label === 'Month Comparison' ? 'Monthly Parking Comparison'
+        : label === 'Week Comparison' ? 'Weekly Parking Comparison'
+        : label === 'Day Comparison' ? 'Daily Parking Comparison'
+        : 'Parking Comparison';
+    }
+    if (type === 'occupancyRate') {
+      return label === 'Year Comparison' ? 'Yearly Cancelled Bookings Comparison'
+        : label === 'Month Comparison' ? 'Monthly Cancelled Bookings Comparison'
+        : label === 'Week Comparison' ? 'Weekly Cancelled Bookings Comparison'
+        : label === 'Day Comparison' ? 'Daily Cancelled Bookings Comparison'
+        : 'Cancelled Bookings Comparison';
+    }
+    return title;
+  };
+
+  const handleRefresh = async () => {
+    if (refreshLoading || loading) return;
+    setRefreshLoading(true);
+
+              try {
+                if (type === 'peakHourTrends') {
+                  const endDateStr = endDate || new Date().toISOString().split('T')[0];
+                  const startDateStr = startDate || endDateStr;
+
+                  const previousStartDate = (() => {
+                    const date = new Date(startDateStr);
+                    date.setDate(date.getDate() - 1);
+                    return date.toISOString().split('T')[0];
+                  })();
+
+                  const previousEndDate = (() => {
+                    const date = new Date(endDateStr);
+                    date.setDate(date.getDate() - 1);
+                    return date.toISOString().split('T')[0];
+                  })();
+
+                  const url = getFullUrl('/parking_dashboard/peak_hour_trends');
+                  const options = getAuthenticatedFetchOptions();
+                  
+                  const params = new URLSearchParams({
+                    start_date: startDateStr,
+                    end_date: endDateStr,
+                    previous_start_date: previousStartDate,
+                    previous_end_date: previousEndDate,
+                    compare_yoy: 'true',
+                  });
+
+                  const fullUrl = `${url}?${params.toString()}`;
+                  const response = await fetch(fullUrl, options);
+                  
+                  if (!response.ok) {
+                    throw new Error(`Failed to fetch peak hour trends: ${response.statusText}`);
+                  }
+
+                  const result = await response.json();
+                  setApiData(result);
+                  toast.success('Peak hour trends refreshed');
+                } else if (type === 'bookingPatterns') {
+                  const endDateStr = endDate || new Date().toISOString().split('T')[0];
+                  const startDateStr = startDate || endDateStr; // single-day default
+
+                  const previousStartDate = (() => {
+                    const d = new Date(startDateStr);
+                    d.setDate(d.getDate() - 1);
+                    return d.toISOString().split('T')[0];
+                  })();
+
+                  const url = getFullUrl('/parking_dashboard/yearly_comparison');
+                  const options = getAuthenticatedFetchOptions();
+                  
+                  const params = new URLSearchParams({
+                    start_date: startDateStr,
+                    end_date: endDateStr,
+                    previous_start_date: previousStartDate,
+                    compare_yoy: 'true',
+                  });
+
+                  const fullUrl = `${url}?${params.toString()}`;
+                  const response = await fetch(fullUrl, options);
+                  
+                  if (!response.ok) {
+                    throw new Error(`Failed to fetch yearly comparison: ${response.statusText}`);
+                  }
+
+                  const result = await response.json();
+                  setApiData(result);
+                  toast.success('Yearly comparison refreshed');
+                } else if (type === 'occupancyRate') {
+                  const endDateStr = endDate || new Date().toISOString().split('T')[0];
+                  const startDateStr = startDate || endDateStr;
+
+                  const compareEndDate = (() => {
+                    const d = new Date(endDateStr);
+                    d.setDate(d.getDate() - 1);
+                    return d.toISOString().split('T')[0];
+                  })();
+
+                  const compareStartDate = (() => {
+                    const d = new Date(startDateStr);
+                    d.setDate(d.getDate() - 1);
+                    return d.toISOString().split('T')[0];
+                  })();
+
+                  const url = getFullUrl('/parking_dashboard/cancelled_bookings');
+                  const options = getAuthenticatedFetchOptions();
+                  
+                  const params = new URLSearchParams({
+                    from_date: startDateStr,
+                    to_date: endDateStr,
+                    compare_from_date: compareStartDate,
+                    compare_to_date: compareEndDate,
+                  });
+
+                  // Attach selected site id from localStorage if available
+                  try {
+                    const selectedSiteId = localStorage.getItem('selectedSiteId');
+                    if (selectedSiteId) params.append('site_id', selectedSiteId);
+                  } catch (e) {
+                    // ignore localStorage errors in SSR or restricted contexts
+                  }
+
+                  const fullUrl = `${url}?${params.toString()}`;
+                  const response = await fetch(fullUrl, options);
+                  
+                  if (!response.ok) {
+                    throw new Error(`Failed to fetch cancelled bookings: ${response.statusText}`);
+                  }
+
+                  const result = await response.json();
+                  setApiData(result);
+                  toast.success('Cancelled bookings refreshed');
+                } else {
+                  await new Promise(resolve => setTimeout(resolve, 1000));
+                  toast.success('Data refreshed');
+                }
+              } catch (error) {
+                console.error('Error refreshing:', error);
+                toast.error('Failed to refresh');
+              } finally {
+                setRefreshLoading(false);
+              }
+  };
+
   const renderChart = () => {
     if (!localData) {
-      return <div className="text-center text-[#6B7280] py-8">No data available</div>;
+      return <div className="an-empty">No data available</div>;
     }
 
     switch (type) {
@@ -349,20 +495,20 @@ export const ParkingAnalyticsCard: React.FC<ParkingAnalyticsCardProps> = ({
             <div className="flex gap-2 mb-4">
               <button
                 onClick={() => setOccupancyView('current')}
-                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                className={`px-3.5 py-1.5 rounded-lg text-[12.5px] font-medium transition-colors ${
                   occupancyView === 'current'
-                    ? 'bg-brand-light text-brand border border-brand'
-                    : 'bg-white text-gray-700 border border-gray-300 hover:bg-brand-selected'
+                    ? 'bg-[#F5F4F0] text-[#1A1A18] border border-[rgba(26,26,24,.09)]'
+                    : 'bg-white text-[rgba(26,26,24,.68)] border border-[rgba(26,26,24,.09)] hover:bg-[#F7F6F2]'
                 }`}
               >
                 {seriesLabels.current}
               </button>
               <button
                 onClick={() => setOccupancyView('yoy')}
-                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                className={`px-3.5 py-1.5 rounded-lg text-[12.5px] font-medium transition-colors ${
                   occupancyView === 'yoy'
-                    ? 'bg-brand-light text-brand border border-brand'
-                    : 'bg-white text-gray-700 border border-gray-300 hover:bg-brand-selected'
+                    ? 'bg-[#F5F4F0] text-[#1A1A18] border border-[rgba(26,26,24,.09)]'
+                    : 'bg-white text-[rgba(26,26,24,.68)] border border-[rgba(26,26,24,.09)] hover:bg-[#F7F6F2]'
                 }`}
               >
                 {seriesLabels.compare}
@@ -373,15 +519,15 @@ export const ParkingAnalyticsCard: React.FC<ParkingAnalyticsCardProps> = ({
             <div className="w-full h-[300px]">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={peakHourData} margin={{ top: 10, right: 30, left: 10, bottom: 10 }}>
-                  <CartesianGrid stroke="#e5e7eb" strokeDasharray="3 3" />
+                  <CartesianGrid stroke="rgba(26,26,24,.08)" vertical={false} />
                   <XAxis 
                     dataKey="time" 
-                    tick={{ fontSize: 12, fill: '#6b7280' }}
+                    tick={{ fontSize: 11, fill: 'rgba(26,26,24,.48)' }} axisLine={false} tickLine={false}
                   />
                   <YAxis 
-                    tick={{ fontSize: 12, fill: '#6b7280' }}
+                    tick={{ fontSize: 11, fill: 'rgba(26,26,24,.48)' }} axisLine={false} tickLine={false}
                     tickFormatter={formatNumber}
-                    label={{ value: 'Bookings', angle: -90, position: 'insideLeft', fill: '#6b7280', fontSize: 12 }}
+                    label={{ value: 'Bookings', angle: -90, position: 'insideLeft', fill: 'rgba(26,26,24,.48)', fontSize: 11 }}
                   />
                   <Tooltip content={<CustomTooltip />} cursor={false} />
                   <Legend verticalAlign="bottom" height={36} iconType="circle" />
@@ -391,9 +537,9 @@ export const ParkingAnalyticsCard: React.FC<ParkingAnalyticsCardProps> = ({
                       type="monotone" 
                       dataKey="thisYear" 
                       name={seriesLabels.current} 
-                      stroke={ANALYTICS_PALETTE[0]} 
+                      stroke={'#5A4BE0'} 
                       strokeWidth={2}
-                      dot={{ r: 5, fill: ANALYTICS_PALETTE[0], stroke: '#ffffff', strokeWidth: 2 }}
+                      dot={{ r: 3, fill: '#5A4BE0', strokeWidth: 0 }}
                       activeDot={{ r: 7 }}
                     />
                   ) : (
@@ -402,18 +548,18 @@ export const ParkingAnalyticsCard: React.FC<ParkingAnalyticsCardProps> = ({
                         type="monotone" 
                         dataKey="lastYear" 
                         name={seriesLabels.compare} 
-                        stroke={ANALYTICS_PALETTE[1]} 
+                        stroke={'#2F6FE0'} 
                         strokeWidth={2}
                         strokeDasharray="5 5"
-                        dot={{ r: 4, fill: ANALYTICS_PALETTE[1] }}
+                        dot={{ r: 4, fill: '#2F6FE0' }}
                       />
                       <Line 
                         type="monotone" 
                         dataKey="thisYear" 
                         name={seriesLabels.current} 
-                        stroke={ANALYTICS_PALETTE[0]} 
+                        stroke={'#5A4BE0'} 
                         strokeWidth={2}
-                        dot={{ r: 5, fill: ANALYTICS_PALETTE[0], stroke: '#ffffff', strokeWidth: 2 }}
+                        dot={{ r: 3, fill: '#5A4BE0', strokeWidth: 0 }}
                         activeDot={{ r: 7 }}
                       />
                     </>
@@ -468,20 +614,20 @@ export const ParkingAnalyticsCard: React.FC<ParkingAnalyticsCardProps> = ({
             <div className="flex gap-2 mb-4">
               <button
                 onClick={() => setOccupancyView('current')}
-                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                className={`px-3.5 py-1.5 rounded-lg text-[12.5px] font-medium transition-colors ${
                   occupancyView === 'current'
-                    ? 'bg-brand-light text-brand border border-brand'
-                    : 'bg-white text-gray-700 border border-gray-300 hover:bg-brand-selected'
+                    ? 'bg-[#F5F4F0] text-[#1A1A18] border border-[rgba(26,26,24,.09)]'
+                    : 'bg-white text-[rgba(26,26,24,.68)] border border-[rgba(26,26,24,.09)] hover:bg-[#F7F6F2]'
                 }`}
               >
                 {compareLabel === 'Year Comparison' ? 'Current Year' : 'Current Period'}
               </button>
               <button
                 onClick={() => setOccupancyView('yoy')}
-                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                className={`px-3.5 py-1.5 rounded-lg text-[12.5px] font-medium transition-colors ${
                   occupancyView === 'yoy'
-                    ? 'bg-brand-light text-brand border border-brand'
-                    : 'bg-white text-gray-700 border border-gray-300 hover:bg-brand-selected'
+                    ? 'bg-[#F5F4F0] text-[#1A1A18] border border-[rgba(26,26,24,.09)]'
+                    : 'bg-white text-[rgba(26,26,24,.68)] border border-[rgba(26,26,24,.09)] hover:bg-[#F7F6F2]'
                 }`}
               >
                 {compareLabel}
@@ -492,13 +638,13 @@ export const ParkingAnalyticsCard: React.FC<ParkingAnalyticsCardProps> = ({
             <div className="w-full h-[300px]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={bookingPatternData} margin={{ top: 20, right: 30, left: 10, bottom: 60 }}>
-                  <CartesianGrid stroke="#e5e7eb" strokeDasharray="3 3" />
+                  <CartesianGrid stroke="rgba(26,26,24,.08)" vertical={false} />
                   <XAxis 
                     dataKey="year" 
-                    tick={{ fontSize: 14, fill: '#6b7280', fontWeight: 500 }}
+                    tick={{ fontSize: 11, fill: 'rgba(26,26,24,.48)' }} axisLine={false} tickLine={false}
                   />
                   <YAxis 
-                    tick={{ fontSize: 12, fill: '#6b7280' }}
+                    tick={{ fontSize: 11, fill: 'rgba(26,26,24,.48)' }} axisLine={false} tickLine={false}
                     tickFormatter={formatNumber}
                   />
                   <Tooltip content={<SingleSeriesTooltip />} cursor={false} shared={false} />
@@ -508,8 +654,8 @@ export const ParkingAnalyticsCard: React.FC<ParkingAnalyticsCardProps> = ({
                     iconType="square"
                     wrapperStyle={{ paddingTop: '20px' }}
                   />
-                  <Bar dataKey="occupied" name="Occupied" fill={ANALYTICS_PALETTE[0]} radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="vacant" name="Vacant" fill={ANALYTICS_PALETTE[2]} radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="occupied" name="Occupied" fill={'#5A4BE0'} radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="vacant" name="Vacant" fill={'#12A150'} radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -657,20 +803,20 @@ export const ParkingAnalyticsCard: React.FC<ParkingAnalyticsCardProps> = ({
             <div className="flex gap-2 mb-4">
               <button
                 onClick={() => setOccupancyView('current')}
-                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                className={`px-3.5 py-1.5 rounded-lg text-[12.5px] font-medium transition-colors ${
                   occupancyView === 'current'
-                    ? 'bg-brand-light text-brand border border-brand'
-                    : 'bg-white text-gray-700 border border-gray-300 hover:bg-brand-selected'
+                    ? 'bg-[#F5F4F0] text-[#1A1A18] border border-[rgba(26,26,24,.09)]'
+                    : 'bg-white text-[rgba(26,26,24,.68)] border border-[rgba(26,26,24,.09)] hover:bg-[#F7F6F2]'
                 }`}
               >
                 {seriesLabels.current}
               </button>
               <button
                 onClick={() => setOccupancyView('yoy')}
-                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                className={`px-3.5 py-1.5 rounded-lg text-[12.5px] font-medium transition-colors ${
                   occupancyView === 'yoy'
-                    ? 'bg-brand-light text-brand border border-brand'
-                    : 'bg-white text-gray-700 border border-gray-300 hover:bg-brand-selected'
+                    ? 'bg-[#F5F4F0] text-[#1A1A18] border border-[rgba(26,26,24,.09)]'
+                    : 'bg-white text-[rgba(26,26,24,.68)] border border-[rgba(26,26,24,.09)] hover:bg-[#F7F6F2]'
                 }`}
               >
                 {seriesLabels.compare}
@@ -681,13 +827,13 @@ export const ParkingAnalyticsCard: React.FC<ParkingAnalyticsCardProps> = ({
             <div className="w-full h-[300px]">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={releasedCancelledData} margin={{ top: 10, right: 30, left: 10, bottom: 10 }}>
-                  <CartesianGrid stroke="#e5e7eb" strokeDasharray="3 3" />
+                  <CartesianGrid stroke="rgba(26,26,24,.08)" vertical={false} />
                   <XAxis 
                     dataKey="date" 
-                    tick={{ fontSize: 12, fill: '#6b7280' }}
+                    tick={{ fontSize: 11, fill: 'rgba(26,26,24,.48)' }} axisLine={false} tickLine={false}
                   />
                   <YAxis 
-                    tick={{ fontSize: 12, fill: '#6b7280' }}
+                    tick={{ fontSize: 11, fill: 'rgba(26,26,24,.48)' }} axisLine={false} tickLine={false}
                     tickFormatter={formatNumber}
                   />
                   <Tooltip content={<CustomTooltip />} cursor={false} />
@@ -699,9 +845,9 @@ export const ParkingAnalyticsCard: React.FC<ParkingAnalyticsCardProps> = ({
                         type="monotone" 
                         dataKey="thisYearCancelled" 
                         name="Cancelled Bookings" 
-                        stroke={ANALYTICS_PALETTE[0]} 
+                        stroke={'#5A4BE0'} 
                         strokeWidth={2}
-                        dot={{ r: 5, fill: ANALYTICS_PALETTE[0], stroke: '#ffffff', strokeWidth: 2 }}
+                        dot={{ r: 3, fill: '#5A4BE0', strokeWidth: 0 }}
                         activeDot={{ r: 7 }}
                       />
                     </>
@@ -711,19 +857,19 @@ export const ParkingAnalyticsCard: React.FC<ParkingAnalyticsCardProps> = ({
                         type="monotone" 
                         dataKey="lastYearCancelled" 
                         name="Last Year Cancelled" 
-                        stroke={ANALYTICS_PALETTE[1]} 
+                        stroke={'#2F6FE0'} 
                         strokeWidth={2}
                         strokeDasharray="5 5"
-                        dot={{ r: 4, fill: ANALYTICS_PALETTE[1] }}
+                        dot={{ r: 4, fill: '#2F6FE0' }}
                         activeDot={{ r: 6 }}
                       />
                       <Line 
                         type="monotone" 
                         dataKey="thisYearCancelled" 
                         name="This Year Cancelled" 
-                        stroke={ANALYTICS_PALETTE[0]} 
+                        stroke={'#5A4BE0'} 
                         strokeWidth={2}
-                        dot={{ r: 5, fill: ANALYTICS_PALETTE[0], stroke: '#ffffff', strokeWidth: 2 }}
+                        dot={{ r: 3, fill: '#5A4BE0', strokeWidth: 0 }}
                         activeDot={{ r: 7 }}
                       />
                     </>
@@ -750,20 +896,20 @@ export const ParkingAnalyticsCard: React.FC<ParkingAnalyticsCardProps> = ({
             <div className="flex gap-2 mb-4">
               <button
                 onClick={() => setOccupancyView('current')}
-                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                className={`px-3.5 py-1.5 rounded-lg text-[12.5px] font-medium transition-colors ${
                   occupancyView === 'current'
-                    ? 'bg-brand-light text-brand border border-brand'
-                    : 'bg-white text-gray-700 border border-gray-300 hover:bg-brand-selected'
+                    ? 'bg-[#F5F4F0] text-[#1A1A18] border border-[rgba(26,26,24,.09)]'
+                    : 'bg-white text-[rgba(26,26,24,.68)] border border-[rgba(26,26,24,.09)] hover:bg-[#F7F6F2]'
                 }`}
               >
                 Current Year
               </button>
               <button
                 onClick={() => setOccupancyView('yoy')}
-                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                className={`px-3.5 py-1.5 rounded-lg text-[12.5px] font-medium transition-colors ${
                   occupancyView === 'yoy'
-                    ? 'bg-brand-light text-brand border border-brand'
-                    : 'bg-white text-gray-700 border border-gray-300 hover:bg-brand-selected'
+                    ? 'bg-[#F5F4F0] text-[#1A1A18] border border-[rgba(26,26,24,.09)]'
+                    : 'bg-white text-[rgba(26,26,24,.68)] border border-[rgba(26,26,24,.09)] hover:bg-[#F7F6F2]'
                 }`}
               >
                 Compare
@@ -778,16 +924,16 @@ export const ParkingAnalyticsCard: React.FC<ParkingAnalyticsCardProps> = ({
                   layout="vertical"
                   margin={{ top: 10, right: 30, left: 80, bottom: 10 }}
                 >
-                  <CartesianGrid stroke="#e5e7eb" strokeDasharray="3 3" />
+                  <CartesianGrid stroke="rgba(26,26,24,.08)" vertical={false} />
                   <XAxis 
                     type="number"
-                    tick={{ fontSize: 12, fill: '#6b7280' }}
+                    tick={{ fontSize: 11, fill: 'rgba(26,26,24,.48)' }} axisLine={false} tickLine={false}
                     tickFormatter={formatNumber}
                   />
                   <YAxis 
                     type="category"
                     dataKey="category" 
-                    tick={{ fontSize: 14, fill: '#6b7280' }}
+                    tick={{ fontSize: 11, fill: 'rgba(26,26,24,.48)' }} axisLine={false} tickLine={false}
                     width={80}
                   />
                   <Tooltip content={<CustomTooltip />} cursor={false} />
@@ -801,7 +947,7 @@ export const ParkingAnalyticsCard: React.FC<ParkingAnalyticsCardProps> = ({
                     <Bar 
                       dataKey="thisYear" 
                       name="This Year" 
-                      fill={ANALYTICS_PALETTE[0]} 
+                      fill={'#5A4BE0'} 
                       radius={[0, 4, 4, 0]} 
                     />
                   ) : (
@@ -809,13 +955,13 @@ export const ParkingAnalyticsCard: React.FC<ParkingAnalyticsCardProps> = ({
                       <Bar 
                         dataKey="lastYear" 
                         name="Last Year" 
-                        fill={ANALYTICS_PALETTE[1]} 
+                        fill={'#2F6FE0'} 
                         radius={[0, 4, 4, 0]} 
                       />
                       <Bar 
                         dataKey="thisYear" 
                         name="This Year" 
-                        fill={ANALYTICS_PALETTE[0]} 
+                        fill={'#5A4BE0'} 
                         radius={[0, 4, 4, 0]} 
                       />
                     </>
@@ -832,185 +978,35 @@ export const ParkingAnalyticsCard: React.FC<ParkingAnalyticsCardProps> = ({
     }
   };
 
+  const periodLabel = getCompareLabel(startDate, endDate);
+
   return (
-    <div className={`p-4 border rounded-lg mb-4 bg-white ${className}`}>
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          {(() => {
-            // Compute a dynamic title when showing bookingPatterns to avoid hard-coded '2-Year Parking Comparison'
-            if (type === 'bookingPatterns') {
-              const label = getCompareLabel(startDate, endDate);
-              const dynamicTitle = label === 'Year Comparison' 
-                ? 'Yearly Parking Comparison' 
-                : label === 'Month Comparison'
-                  ? 'Monthly Parking Comparison'
-                  : label === 'Week Comparison'
-                    ? 'Weekly Parking Comparison'
-                    : label === 'Day Comparison'
-                      ? 'Daily Parking Comparison'
-                      : 'Parking Comparison';
-              return <h3 className="text-lg font-bold text-[#1A1A1A]">{dynamicTitle}</h3>;
-            }
-            if (type === 'occupancyRate') {
-              const label = getCompareLabel(startDate, endDate);
-              const dynamicTitle = label === 'Year Comparison' 
-                ? 'Yearly Cancelled Bookings Comparison' 
-                : label === 'Month Comparison'
-                  ? 'Monthly Cancelled Bookings Comparison'
-                  : label === 'Week Comparison'
-                    ? 'Weekly Cancelled Bookings Comparison'
-                    : label === 'Day Comparison'
-                      ? 'Daily Cancelled Bookings Comparison'
-                      : 'Cancelled Bookings Comparison';
-              return <h3 className="text-lg font-bold text-[#1A1A1A]">{dynamicTitle}</h3>;
-            }
-            return <h3 className="text-lg font-bold text-[#1A1A1A]">{title}</h3>;
-          })()}
-          {loading && <div className="h-4 w-4 rounded-full border-2 border-gray-300 border-t-gray-600 animate-spin" />}
-        </div>
-        <div className="flex items-center gap-2">
-          <RefreshCw
-            className={`w-5 h-5 text-[#000000] hover:text-[#333333] cursor-pointer transition-colors ${refreshLoading || loading ? 'animate-spin opacity-50' : ''}`}
-            onClick={async () => {
-              if (refreshLoading || loading) return;
-              setRefreshLoading(true);
-              try {
-                if (type === 'peakHourTrends') {
-                  const endDateStr = endDate || new Date().toISOString().split('T')[0];
-                  const startDateStr = startDate || endDateStr;
-
-                  const previousStartDate = (() => {
-                    const date = new Date(startDateStr);
-                    date.setDate(date.getDate() - 1);
-                    return date.toISOString().split('T')[0];
-                  })();
-
-                  const previousEndDate = (() => {
-                    const date = new Date(endDateStr);
-                    date.setDate(date.getDate() - 1);
-                    return date.toISOString().split('T')[0];
-                  })();
-
-                  const url = getFullUrl('/parking_dashboard/peak_hour_trends');
-                  const options = getAuthenticatedFetchOptions();
-                  
-                  const params = new URLSearchParams({
-                    start_date: startDateStr,
-                    end_date: endDateStr,
-                    previous_start_date: previousStartDate,
-                    previous_end_date: previousEndDate,
-                    compare_yoy: 'true',
-                  });
-
-                  const fullUrl = `${url}?${params.toString()}`;
-                  const response = await fetch(fullUrl, options);
-                  
-                  if (!response.ok) {
-                    throw new Error(`Failed to fetch peak hour trends: ${response.statusText}`);
-                  }
-
-                  const result = await response.json();
-                  setApiData(result);
-                  toast.success('Peak hour trends refreshed');
-                } else if (type === 'bookingPatterns') {
-                  const endDateStr = endDate || new Date().toISOString().split('T')[0];
-                  const startDateStr = startDate || endDateStr; // single-day default
-
-                  const previousStartDate = (() => {
-                    const d = new Date(startDateStr);
-                    d.setDate(d.getDate() - 1);
-                    return d.toISOString().split('T')[0];
-                  })();
-
-                  const url = getFullUrl('/parking_dashboard/yearly_comparison');
-                  const options = getAuthenticatedFetchOptions();
-                  
-                  const params = new URLSearchParams({
-                    start_date: startDateStr,
-                    end_date: endDateStr,
-                    previous_start_date: previousStartDate,
-                    compare_yoy: 'true',
-                  });
-
-                  const fullUrl = `${url}?${params.toString()}`;
-                  const response = await fetch(fullUrl, options);
-                  
-                  if (!response.ok) {
-                    throw new Error(`Failed to fetch yearly comparison: ${response.statusText}`);
-                  }
-
-                  const result = await response.json();
-                  setApiData(result);
-                  toast.success('Yearly comparison refreshed');
-                } else if (type === 'occupancyRate') {
-                  const endDateStr = endDate || new Date().toISOString().split('T')[0];
-                  const startDateStr = startDate || endDateStr;
-
-                  const compareEndDate = (() => {
-                    const d = new Date(endDateStr);
-                    d.setDate(d.getDate() - 1);
-                    return d.toISOString().split('T')[0];
-                  })();
-
-                  const compareStartDate = (() => {
-                    const d = new Date(startDateStr);
-                    d.setDate(d.getDate() - 1);
-                    return d.toISOString().split('T')[0];
-                  })();
-
-                  const url = getFullUrl('/parking_dashboard/cancelled_bookings');
-                  const options = getAuthenticatedFetchOptions();
-                  
-                  const params = new URLSearchParams({
-                    from_date: startDateStr,
-                    to_date: endDateStr,
-                    compare_from_date: compareStartDate,
-                    compare_to_date: compareEndDate,
-                  });
-
-                  // Attach selected site id from localStorage if available
-                  try {
-                    const selectedSiteId = localStorage.getItem('selectedSiteId');
-                    if (selectedSiteId) params.append('site_id', selectedSiteId);
-                  } catch (e) {
-                    // ignore localStorage errors in SSR or restricted contexts
-                  }
-
-                  const fullUrl = `${url}?${params.toString()}`;
-                  const response = await fetch(fullUrl, options);
-                  
-                  if (!response.ok) {
-                    throw new Error(`Failed to fetch cancelled bookings: ${response.statusText}`);
-                  }
-
-                  const result = await response.json();
-                  setApiData(result);
-                  toast.success('Cancelled bookings refreshed');
-                } else {
-                  await new Promise(resolve => setTimeout(resolve, 1000));
-                  toast.success('Data refreshed');
-                }
-              } catch (error) {
-                console.error('Error refreshing:', error);
-                toast.error('Failed to refresh');
-              } finally {
-                setRefreshLoading(false);
-              }
-            }}
-          />
-        </div>
-      </div>
+    <AnalyticsCard
+      title={getCardTitle()}
+      subtitle={`${startDate && endDate ? `${startDate} to ${endDate}` : 'Selected period'} · ${periodLabel}`}
+      loading={loading}
+      className={`mb-4 ${className}`}
+    >
+      <button
+        type="button"
+        className="an-gbtn"
+        style={{ position: 'absolute', top: 18, right: 20 }}
+        title="Refresh"
+        aria-label="Refresh"
+        onClick={handleRefresh}
+      >
+        <RefreshCw size={16} className={refreshLoading || loading ? 'animate-spin opacity-50' : ''} />
+      </button>
 
       {/* Error Banner */}
       {error && (
-        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+        <div className="mb-4 p-3 rounded-xl bg-[#E5484D]/10 text-[#E5484D] text-[12.5px]">
           {error}
         </div>
       )}
 
       {/* Chart */}
       {renderChart()}
-    </div>
+    </AnalyticsCard>
   );
 };

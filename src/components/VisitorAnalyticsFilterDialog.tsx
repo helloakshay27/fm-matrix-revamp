@@ -1,9 +1,5 @@
 import React, { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { AnalyticsDateFilterDialog } from '@/components/analytics-ui';
 
 interface VisitorAnalyticsFilterDialogProps {
   isOpen: boolean;
@@ -87,51 +83,15 @@ export const VisitorAnalyticsFilterDialog: React.FC<VisitorAnalyticsFilterDialog
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[425px]">
-        <DialogHeader>
-          <DialogTitle className="text-lg font-bold text-[#C72030]">
-            Filter Visitor Analytics
-          </DialogTitle>
-        </DialogHeader>
-        
-        <div className="space-y-4 py-4">
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="startDate">Start Date</Label>
-              <Input
-                id="startDate"
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="endDate">End Date</Label>
-              <Input
-                id="endDate"
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-              />
-            </div>
-          </div>
-        </div>
-
-        <DialogFooter className="flex gap-2">
-          <Button variant="outline" onClick={handleReset}>
-            Reset
-          </Button>
-          <Button 
-            onClick={handleApply}
-            disabled={!startDate || !endDate}
-            className="bg-[#C72030] hover:bg-[#C72030]/90 text-white"
-          >
-            Apply Filter
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <AnalyticsDateFilterDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      startDate={startDate}
+      endDate={endDate}
+      onStartDateChange={setStartDate}
+      onEndDateChange={setEndDate}
+      onApply={handleApply}
+      onReset={handleReset}
+    />
   );
 };

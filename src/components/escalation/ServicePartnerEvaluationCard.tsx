@@ -1,4 +1,5 @@
 import React from "react";
+import { AnalyticsCard, AnalyticsTable } from "@/components/analytics-ui";
 
 interface ServicePartnerEvaluationCardProps {
   data: unknown;
@@ -35,70 +36,22 @@ function formatCell(value: unknown): string {
 }
 
 const MAX_COLUMNS = 6;
-const MAX_ROWS = 20;
 
 const ServicePartnerEvaluationCard: React.FC<ServicePartnerEvaluationCardProps> = ({ data }) => {
   const rows = extractRows(data);
   const columns = rows.length > 0 ? Object.keys(rows[0]).slice(0, MAX_COLUMNS) : [];
+  const tableRows = rows.map((r, i) => ({ ...r, __sr: i + 1 }));
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
-      <div className="p-4 border-b border-gray-100">
-        <h3 className="text-base font-semibold text-[#1A1A1A]">Service Partner Evaluation</h3>
-      </div>
-
-      {rows.length === 0 ? (
-        <div className="py-12 text-center text-sm text-gray-400">No service partner evaluation data found.</div>
-      ) : (
-        <div className="rounded-xl overflow-hidden border border-gray-200 mx-4 mb-4 mt-2">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr>
-                  <th
-                    className="px-4 py-3 text-white font-semibold text-xs whitespace-nowrap analytics-header text-center"
-                    style={{ backgroundColor: "#D97655" }}
-                  >
-                    Sr.
-                  </th>
-                  {columns.map((c) => (
-                    <th
-                      key={c}
-                      className="px-4 py-3 text-white font-semibold text-xs whitespace-nowrap analytics-header text-center"
-                      style={{ backgroundColor: "#D97655" }}
-                    >
-                      {humanize(c)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.slice(0, MAX_ROWS).map((row, idx) => (
-                  <tr key={idx} style={{ backgroundColor: idx % 2 === 0 ? "#ffffff" : "#F6F4EE" }}>
-                    <td className="px-4 py-3 text-left text-gray-500 font-medium text-xs border-b border-gray-100 whitespace-nowrap">
-                      {idx + 1}
-                    </td>
-                    {columns.map((c) => (
-                      <td
-                        key={c}
-                        className="px-4 py-3 text-left text-gray-700 text-xs border-b border-gray-100 whitespace-nowrap"
-                      >
-                        {formatCell(row[c])}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-      {rows.length > MAX_ROWS && (
-        <div className="px-4 py-3 border-t border-gray-100 text-xs text-gray-400 text-center">
-          Showing first {MAX_ROWS} of {rows.length} records
-        </div>
-      )}
-    </div>
+    <AnalyticsCard title="Service Partner Evaluation" subtitle={rows.length ? `${rows.length} records` : undefined}>
+      <AnalyticsTable
+        storageKey="exec-service-partner-evaluation"
+        data={tableRows}
+        columns={[{ key: "__sr", label: "Sr." }, ...columns.map((c) => ({ key: c, label: humanize(c) }))]}
+        emptyMessage="No data available for the selected period"
+        renderCell={(row, key) => (key === "__sr" ? row.__sr : formatCell(row[key]))}
+      />
+    </AnalyticsCard>
   );
 };
 

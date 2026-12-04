@@ -4,6 +4,7 @@ import { RotateCcw } from "lucide-react";
 import { AddToDashboardButton } from "@/components/dashboard/AddToDashboardButton";
 import { useMyDashboardStore } from "@/stores/myDashboardStore";
 import { updateDashboardLayout } from "@/services/dashboardLayoutAPI";
+import { useAutoFitGrid, fromFine, FINE_ROW_HEIGHT } from "@/hooks/useAutoFitGrid";
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
 
@@ -53,6 +54,8 @@ export interface SafetyGridItem {
 interface SafetyGridSectionProps {
   storageKey: string;
   items: SafetyGridItem[];
+  /** Card keys in one row that should share the tallest card's height. */
+  equalGroups?: string[][];
   layoutOverrides?: Record<string, Partial<Omit<GridLayout.Layout, "i">>>;
   /** Renders the coded default layout with drag/resize/reset disabled — for modules that shouldn't be user-repositionable. */
   static?: boolean;
@@ -110,6 +113,7 @@ function stackLayoutFullWidth(layout: GridLayout.Layout[], toCols: number): Grid
 export function SafetyGridSection({
   storageKey,
   items,
+  equalGroups,
   layoutOverrides,
   static: isStatic,
   responsive,
@@ -141,6 +145,16 @@ export function SafetyGridSection({
   });
   const [layout, setLayout] = useState<GridLayout.Layout[]>(defaultLayout);
   const { ref: measuredRef, width: measuredWidth } = useContainerWidth();
+  const gridRootRef = useRef<HTMLDivElement | null>(null);
+  const { applyFit, markManual, clearManual } = useAutoFitGrid(gridRootRef, {
+    storageKey: visibleKeys ? undefined : `${storageKey}-autofit`,
+    resetKey: `${storageKey}-${visibleItems.length}`,
+    equalGroups,
+  });
+  const onResizeStopFit = (nextLayout: GridLayout.Layout[], _old: GridLayout.Layout, item: GridLayout.Layout) => {
+    markManual(item.i);
+    (effectiveStatic ? undefined : visibleKeys ? persistMyDashboardLayout : persistLayout)?.(fromFine(nextLayout));
+  };
 
   useEffect(() => {
     if (effectiveStatic || visibleKeys) return;
@@ -187,13 +201,14 @@ export function SafetyGridSection({
 
   const resetLayout = () => {
     localStorage.removeItem(storageKey);
+    clearManual();
     setLayout(defaultLayout);
   };
 
   if (visibleKeys && visibleItems.length === 0) return null;
 
   return (
-    <div className="relative w-full">
+    <div ref={gridRootRef} className="relative w-full">
       {!effectiveStatic && !visibleKeys && (
         <div className="flex justify-end mb-2">
           <button
@@ -214,17 +229,17 @@ export function SafetyGridSection({
               width={measuredWidth}
               className="layout"
               layouts={{
-                lg: effectiveStatic ? defaultLayout : layout,
-                md: effectiveStatic ? defaultLayout : layout,
-                sm: stackLayoutFullWidth(effectiveStatic ? defaultLayout : layout, COLS.sm),
-                xs: stackLayoutFullWidth(effectiveStatic ? defaultLayout : layout, COLS.xs),
-                xxs: stackLayoutFullWidth(effectiveStatic ? defaultLayout : layout, COLS.xxs),
+                lg: applyFit(effectiveStatic ? defaultLayout : layout),
+                md: applyFit(effectiveStatic ? defaultLayout : layout),
+                sm: stackLayoutFullWidth(applyFit(effectiveStatic ? defaultLayout : layout), COLS.sm),
+                xs: stackLayoutFullWidth(applyFit(effectiveStatic ? defaultLayout : layout), COLS.xs),
+                xxs: stackLayoutFullWidth(applyFit(effectiveStatic ? defaultLayout : layout), COLS.xxs),
               }}
-              onDragStop={effectiveStatic ? undefined : visibleKeys ? persistMyDashboardLayout : persistLayout}
-              onResizeStop={effectiveStatic ? undefined : visibleKeys ? persistMyDashboardLayout : persistLayout}
+              onDragStop={effectiveStatic ? undefined : (l: GridLayout.Layout[]) => (visibleKeys ? persistMyDashboardLayout : persistLayout)(fromFine(l))}
+              onResizeStop={effectiveStatic ? undefined : onResizeStopFit}
               breakpoints={BREAKPOINTS}
               cols={COLS}
-              rowHeight={48}
+              rowHeight={FINE_ROW_HEIGHT}
               margin={[16, 16]}
               resizeHandles={["se"]}
               isBounded
@@ -253,12 +268,12 @@ export function SafetyGridSection({
       ) : (
         <ResponsiveGridLayout
           className="layout"
-          layouts={{ lg: effectiveStatic ? defaultLayout : layout }}
-          onDragStop={effectiveStatic ? undefined : visibleKeys ? persistMyDashboardLayout : persistLayout}
-          onResizeStop={effectiveStatic ? undefined : visibleKeys ? persistMyDashboardLayout : persistLayout}
+          layouts={{ lg: applyFit(effectiveStatic ? defaultLayout : layout) }}
+          onDragStop={effectiveStatic ? undefined : (l: GridLayout.Layout[]) => (visibleKeys ? persistMyDashboardLayout : persistLayout)(fromFine(l))}
+          onResizeStop={effectiveStatic ? undefined : onResizeStopFit}
           breakpoints={BREAKPOINTS}
           cols={COLS}
-          rowHeight={48}
+          rowHeight={FINE_ROW_HEIGHT}
           margin={[16, 16]}
           resizeHandles={["se"]}
           isBounded

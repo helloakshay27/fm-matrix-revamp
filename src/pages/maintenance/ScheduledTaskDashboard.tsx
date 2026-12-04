@@ -131,7 +131,7 @@ const SortableChartItem = ({
       style={style}
       {...attributes}
       onPointerDown={handlePointerDown}
-      className="cursor-grab active:cursor-grabbing transition-all duration-200 hover:shadow-md group relative"
+      className="cursor-grab active:cursor-grabbing transition-all duration-200 hover:shadow-md group relative h-full [&>div:not(.absolute)]:h-full"
     >
       {/* Drag indicator */}
       <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-50 transition-opacity duration-200 z-10">
@@ -149,7 +149,7 @@ const SectionLoader: React.FC<{
   className?: string;
 }> = ({ loading, children, className }) => {
   return (
-    <div className={`relative ${className ?? ""}`}>
+    <div className={`relative [&>*:first-child]:h-full ${className ?? ""}`}>
       {children}
       {loading && (
         <div className="absolute inset-0 z-10 rounded-lg bg-white/60 backdrop-blur-[2px] flex items-center justify-center">
@@ -1493,14 +1493,13 @@ export const ScheduledTaskDashboard = () => {
               <div className="flex gap-2 items-center">
                 <Button
                   onClick={() => setShowAnalyticsFilter(true)}
-                  variant="outline"
-                  className="task-analytics-date-range-button"
+                  variant="ghost"
+                  className="flex h-10 items-center gap-2 rounded-xl border border-[rgba(26,26,24,0.09)] bg-white px-4 text-[13px] font-medium text-[#1A1A18] hover:bg-[#F7F6F2]"
                 >
-                  <CalendarIcon className="task-analytics-date-range-icon" />
-                  <span className="task-analytics-date-range-text">
+                  <CalendarIcon className="h-4 w-4 text-[rgba(26,26,24,0.68)]" />
+                  <span className="text-[13px] font-medium text-[#1A1A18]">
                     {analyticsDateRange.startDate} - {analyticsDateRange.endDate}
                   </span>
-                  <FilterIcon className="task-analytics-date-range-icon" />
                 </Button>
                 <TaskAnalyticsSelector
                   onSelectionChange={handleAnalyticsSelectionChange}

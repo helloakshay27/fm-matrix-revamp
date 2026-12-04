@@ -1,5 +1,4 @@
 import React, { useMemo } from "react";
-import { Download } from "lucide-react";
 import {
   BarChart,
   Bar,
@@ -10,14 +9,9 @@ import {
   ResponsiveContainer,
   Legend,
 } from "recharts";
+import { AnalyticsCard, AnalyticsTable, WrappedAxisTick } from "@/components/analytics-ui";
 
-const CATEGORY_COLORS: Record<string, string> = {
-  "Dry Waste": "#9EC8BA",
-  "Organic Waste": "#8E7BE0",
-  "Hazardous Waste": "#DA7756",
-};
-
-const FALLBACK_COLORS = ["#798C5E", "#EDC488"];
+const SERIES_COLORS = ["#5A4BE0", "#2F6FE0", "#12A150"];
 
 interface SiteWiseDryWasteSegregationCardProps {
   data: any;
@@ -55,11 +49,14 @@ export const SiteWiseDryWasteSegregationCard: React.FC<SiteWiseDryWasteSegregati
     return { chartData, categories: sortedCats };
   }, [data]);
 
-  const getCategoryColor = (cat: string, idx: number) =>
-    CATEGORY_COLORS[cat] || FALLBACK_COLORS[idx % FALLBACK_COLORS.length];
+  const getCategoryColor = (_cat: string, idx: number) => SERIES_COLORS[idx % SERIES_COLORS.length];
 
-  const thCls = 'px-4 py-3 text-white font-semibold text-xs whitespace-nowrap analytics-header text-center';
-  const tdCls = 'px-4 py-3 text-sm text-left border-b border-gray-100';
+  const tableRows = chartData.map((row) => ({
+    ...row,
+    total: categories.reduce((sum, cat) => sum + (Number(row[cat]) || 0), 0),
+  }));
+  const grandTotal = tableRows.reduce((sum, r) => sum + r.total, 0);
+  const hasData = !!data && chartData.length > 0 && grandTotal > 0;
 
   const handleDownload = () => {
     const csvContent = [
@@ -81,110 +78,68 @@ export const SiteWiseDryWasteSegregationCard: React.FC<SiteWiseDryWasteSegregati
   };
 
   return (
-    <div className="h-full flex flex-col bg-white rounded-xl shadow-sm">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 flex-shrink-0">
-        <h3 className="text-base font-semibold text-gray-900" style={{ fontFamily: 'Work Sans, sans-serif' }}>
-          Site Wise Waste Segregation
-        </h3>
-        {onDownload && (
-          <Download
-            data-no-drag="true"
-            className="w-4 h-4 cursor-pointer text-gray-400 hover:text-gray-600 transition-colors z-50"
-            onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDownload(); }}
-            onPointerDown={(e) => { e.stopPropagation(); }}
-            onMouseDown={(e) => { e.stopPropagation(); }}
-            style={{ pointerEvents: 'auto' }}
-          />
-        )}
-      </div>
-
-      <div className="flex-1 p-5 flex flex-col overflow-auto">
-        {!data || chartData.length === 0 ? (
-          <div className="h-full flex items-center justify-center text-analytics-muted">
-            No data available
+    <AnalyticsCard
+      title="Site Wise Waste Segregation"
+      subtitle={hasData ? `${grandTotal.toLocaleString()} kg across ${chartData.length} sites` : undefined}
+      info="Waste segregation is measured in KG, broken down by site and waste category."
+      onDownload={onDownload}
+    >
+      {!hasData ? (
+        <div className="an-empty">No data available for the selected period</div>
+      ) : (
+        <>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }} barSize={24}>
+                <CartesianGrid stroke="rgba(26,26,24,.08)" vertical={false} />
+                <XAxis tick={<WrappedAxisTick />} interval={0} height={60}
+                  dataKey="site"
+                 
+                 
+                 
+                 
+                  axisLine={false}
+                  tickLine={false}
+                 
+                />
+                <YAxis tick={{ fill: "rgba(26,26,24,.48)", fontSize: 11 }} axisLine={false} tickLine={false} />
+                <Tooltip
+                  cursor={{ fill: "rgba(26,26,24,.04)" }}
+                  contentStyle={{ borderRadius: 12, border: "1px solid rgba(26,26,24,.09)", fontSize: 12, boxShadow: "0 4px 16px rgba(26,26,24,.08)" }}
+                />
+                <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8 }} />
+                {categories.map((cat, idx) => (
+                  <Bar
+                    key={cat}
+                    dataKey={cat}
+                    stackId="a"
+                    fill={getCategoryColor(cat, idx)}
+                    name={cat}
+                    radius={idx === categories.length - 1 ? [6, 6, 0, 0] : [0, 0, 0, 0]}
+                    minPointSize={3}
+                  />
+                ))}
+              </BarChart>
+            </ResponsiveContainer>
           </div>
-        ) : (
-          <>
-            {/* Stacked Bar Chart — fixed height */}
-            <div className="h-64 flex-shrink-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={chartData}
-                  margin={{ top: 5, right: 10, left: 10, bottom: 5 }}
-                  barSize={24}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
-                  <XAxis
-                    dataKey="site"
-                    angle={-45}
-                    textAnchor="end"
-                    height={70}
-                    tick={{ fill: '#9CA3AF', fontSize: 10 }}
-                    axisLine={false}
-                    tickLine={false}
-                    interval={0}
-                  />
-                  <YAxis
-                    tick={{ fill: '#9CA3AF', fontSize: 10 }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <Tooltip
-                    contentStyle={{ borderRadius: 8, border: '1px solid #e5e7eb', fontSize: 12 }}
-                  />
-                  <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8 }} />
-                  {categories.map((cat, idx) => (
-                    <Bar
-                      key={cat}
-                      dataKey={cat}
-                      stackId="a"
-                      fill={getCategoryColor(cat, idx)}
-                      name={cat}
-                      radius={idx === categories.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]}
-                      minPointSize={3}
-                    />
-                  ))}
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-
-            {/* Scrollable table */}
-            <div className="flex-1 overflow-auto mt-3">
-              <div className="rounded-xl overflow-hidden border border-gray-200">
-                <table className="w-full text-sm min-w-[360px] border-collapse">
-                  <thead className="sticky top-0 z-10">
-                    <tr>
-                      <th className={thCls} style={{ backgroundColor: '#D97655', color: '#ffffff' }}>Site</th>
-                      {categories.map((cat) => (
-                        <th key={cat} className={thCls} style={{ backgroundColor: '#D97655', color: '#ffffff' }}>{cat}</th>
-                      ))}
-                      <th className={thCls} style={{ backgroundColor: '#D97655', color: '#ffffff' }}>Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {chartData.map((row, index) => {
-                      const total = categories.reduce((sum, cat) => sum + (Number(row[cat]) || 0), 0);
-                      return (
-                        <tr key={row.site} style={{ backgroundColor: index % 2 === 0 ? '#ffffff' : '#F6F4EE' }}>
-                          <td className={`${tdCls} font-medium text-gray-800`}>{row.site}</td>
-                          {categories.map((cat) => (
-                            <td key={cat} className={tdCls}>{row[cat] ?? 0}</td>
-                          ))}
-                          <td className={`${tdCls} font-semibold`}>{total}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <p className="text-xs text-gray-500 mt-2">
-              <span className="font-semibold">Note:</span> Waste segregation is measured in KG, broken down by site and waste category.
-            </p>
-          </>
-        )}
-      </div>
-    </div>
+          <div className="mt-4">
+            <AnalyticsTable
+              storageKey="dashboard-site-wise-waste-segregation"
+              data={tableRows}
+              columns={[
+                { key: "site", label: "Site" },
+                ...categories.map((cat) => ({ key: cat, label: cat })),
+                { key: "total", label: "Total" },
+              ]}
+              renderCell={(row, key) => {
+                const v = (row as any)[key];
+                if (key === "site" || key === "total") return <span className="font-semibold">{v}</span>;
+                return v ?? 0;
+              }}
+            />
+          </div>
+        </>
+      )}
+    </AnalyticsCard>
   );
 };

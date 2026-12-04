@@ -1,6 +1,7 @@
 import React from 'react';
 import { Download } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { AnalyticsTable, WrappedAxisTick } from '@/components/analytics-ui';
 import { useToast } from '@/hooks/use-toast';
 
 interface AMCVendorPerformanceCardProps {
@@ -45,19 +46,13 @@ export const AMCVendorPerformanceCard: React.FC<AMCVendorPerformanceCardProps> =
     return 'text-red-600';
   };
 
-  const getPerformanceBgColor = (score: number) => {
-    if (score >= 80) return 'bg-green-50 border-green-200';
-    if (score >= 60) return 'bg-yellow-50 border-yellow-200';
-    return 'bg-red-50 border-red-200';
-  };
-
   return (
     <div className={`bg-white rounded-lg border border-gray-200 p-3 sm:p-6 shadow-sm hover:shadow-lg transition-all duration-200 ${className}`}>
       <div className="flex items-center justify-between mb-4 sm:mb-6">
-        <h3 className="text-base sm:text-lg font-bold text-[#C72030]">AMC Vendor Performance</h3>
+        <h3 className="text-base sm:text-lg font-semibold text-[#1A1A18]">AMC Vendor Performance</h3>
         {onDownload && (
           <Download
-            className="w-4 h-4 sm:w-5 sm:h-5 cursor-pointer text-[#C72030] hover:text-[#A01828]"
+            className="w-4 h-4 sm:w-5 sm:h-5 cursor-pointer text-gray-400 hover:text-gray-600"
             onClick={handleDownload}
           />
         )}
@@ -74,12 +69,12 @@ export const AMCVendorPerformanceCard: React.FC<AMCVendorPerformanceCardProps> =
                 margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="#e0e4e7" />
-                <XAxis 
+                <XAxis tick={<WrappedAxisTick />} interval={0} height={60} 
                   dataKey="vendorName" 
-                  angle={-45}
-                  textAnchor="end"
-                  height={80}
-                  tick={{ fill: '#374151', fontSize: 10 }}
+                 
+                 
+                 
+                 
                 />
                 <YAxis 
                   domain={[0, 100]}
@@ -115,7 +110,7 @@ export const AMCVendorPerformanceCard: React.FC<AMCVendorPerformanceCardProps> =
                 />
                 <Bar 
                   dataKey="performanceScore" 
-                  fill="#3b82f6" 
+                  fill="#5A4BE0" 
                   name="Performance Score" 
                 />
               </BarChart>
@@ -125,39 +120,30 @@ export const AMCVendorPerformanceCard: React.FC<AMCVendorPerformanceCardProps> =
           {/* Vendor Performance Table */}
           <div className="space-y-3">
             <h4 className="text-sm font-semibold text-gray-700">Vendor Details</h4>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {data.slice(0, 8).map((vendor, index) => (
-                <div 
-                  key={index} 
-                  className={`p-4 rounded-lg border ${getPerformanceBgColor(vendor.performanceScore)}`}
-                >
-                  <div className="flex justify-between items-start mb-3">
-                    <h5 className="font-semibold text-gray-800 text-sm">{vendor.vendorName}</h5>
-                    <span className={`text-lg font-bold ${getPerformanceColor(vendor.performanceScore)}`}>
-                      {vendor.performanceScore}%
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div>
-                      <span className="text-gray-600">Total AMCs:</span>
-                      <span className="font-semibold ml-1">{vendor.totalAMCs}</span>
-                    </div>
-                    <div>
-                      <span className="text-gray-600">Active:</span>
-                      <span className="font-semibold ml-1">{vendor.activeAMCs}</span>
-                    </div>
-                    <div>
-                      <span className="text-gray-600">Completed:</span>
-                      <span className="font-semibold ml-1">{vendor.completedServices}</span>
-                    </div>
-                    <div>
-                      <span className="text-gray-600">Response:</span>
-                      <span className="font-semibold ml-1">{vendor.avgResponseTime}h</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <AnalyticsTable
+              storageKey="amc-vendor-performance"
+              data={data.slice(0, 8).map((v, index) => ({ ...v, id: `${v.vendorName}-${index}` }))}
+              columns={[
+                { key: 'vendorName', label: 'Vendor' },
+                { key: 'performanceScore', label: 'Score' },
+                { key: 'totalAMCs', label: 'Total AMCs' },
+                { key: 'activeAMCs', label: 'Active' },
+                { key: 'completedServices', label: 'Completed' },
+                { key: 'avgResponseTime', label: 'Response' },
+              ]}
+              renderCell={(vendor, key) => {
+                switch (key) {
+                  case 'vendorName':
+                    return <span className="font-semibold text-gray-800">{vendor.vendorName}</span>;
+                  case 'performanceScore':
+                    return <span className={`font-bold ${getPerformanceColor(vendor.performanceScore)}`}>{vendor.performanceScore}%</span>;
+                  case 'avgResponseTime':
+                    return `${vendor.avgResponseTime}h`;
+                  default:
+                    return (vendor as any)[key];
+                }
+              }}
+            />
           </div>
         </div>
       ) : (

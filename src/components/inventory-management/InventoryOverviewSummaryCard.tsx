@@ -1,17 +1,10 @@
 import React, { useMemo } from 'react';
+import { Package, TrendingDown, IndianRupee, Lock, Wrench, ShoppingBasket } from 'lucide-react';
+import { AnalyticsCard, AnalyticsKpiCard, AnalyticsKpiGrid } from '@/components/analytics-ui';
 
 type Props = {
   data: any;
 };
-
-const CARD_STYLES = [
-  { bg: '#EFEFFB', numColor: '#6B5EA8' },
-  { bg: '#B7DCD44D', numColor: '#2E7D6B' },
-  { bg: '#E3909026', numColor: '#D97655' },
-  { bg: '#85BDF633', numColor: '#85BDF6' },
-  { bg: '#EFEFFB', numColor: '#6B5EA8' },
-  { bg: '#B7DCD44D', numColor: '#2E7D6B' },
-];
 
 const InventoryOverviewSummaryCard: React.FC<Props> = ({ data }) => {
   const summary = useMemo(() => {
@@ -35,52 +28,23 @@ const InventoryOverviewSummaryCard: React.FC<Props> = ({ data }) => {
   const cards = useMemo(() => {
     const s: any = summary ?? {};
     return [
-      { label: 'Over Stock Items', value: String(s.over_stock_items ?? 0) },
-      { label: 'Under Stock Items', value: String(s.under_stock_items ?? 0) },
-      { label: 'Total Value Of Inventory', value: formatINR(s.total_value_of_inventory) },
-      { label: 'Capital Blocked In Overstocking', value: formatINR(s.capital_blocked_in_overstock) },
-      { label: 'Total Value Of Spares', value: formatINR(s.total_value_of_spares) },
-      { label: 'Total Value Of Consumables', value: formatINR(s.total_value_of_consumables) },
+      { label: 'Over Stock Items', value: String(s.over_stock_items ?? 0), icon: <Package size={18} />, detail: 'Items above max level' },
+      { label: 'Under Stock Items', value: String(s.under_stock_items ?? 0), icon: <TrendingDown size={18} />, detail: 'Items below min level' },
+      { label: 'Total Value Of Inventory', value: formatINR(s.total_value_of_inventory), icon: <IndianRupee size={18} />, detail: 'All stocked items' },
+      { label: 'Capital Blocked In Overstocking', value: formatINR(s.capital_blocked_in_overstock), icon: <Lock size={18} />, detail: 'Tied up in excess stock' },
+      { label: 'Total Value Of Spares', value: formatINR(s.total_value_of_spares), icon: <Wrench size={18} />, detail: 'Spare parts' },
+      { label: 'Total Value Of Consumables', value: formatINR(s.total_value_of_consumables), icon: <ShoppingBasket size={18} />, detail: 'Consumable items' },
     ];
   }, [summary]);
 
   return (
-    <div className="bg-white border border-gray-200 rounded-md p-4">
-      <h3
-        className="mb-6 pb-3 border-b border-gray-200 -mx-4 px-4 pt-3"
-        style={{
-          fontFamily: 'Work Sans, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial',
-          fontWeight: 600,
-          fontSize: '16px',
-          lineHeight: '100%',
-          letterSpacing: '0%',
-        }}
-      >
-        Inventory Management – Overview Summary
-      </h3>
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-4">
-        {cards.map((card, index) => {
-          const cardStyle = CARD_STYLES[index % CARD_STYLES.length];
-          return (
-            <div
-              key={card.label}
-              className="rounded-2xl p-4 text-center"
-              style={{ backgroundColor: cardStyle.bg }}
-            >
-              <div className="text-sm text-gray-600 font-medium mb-3 leading-tight">
-                {card.label}
-              </div>
-              <div
-                className="text-2xl font-extrabold break-all leading-snug"
-                style={{ color: cardStyle.numColor }}
-              >
-                {card.value}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
+    <AnalyticsCard title="Inventory Management – Overview Summary" subtitle="Stock levels and inventory value">
+      <AnalyticsKpiGrid columns={3} flush>
+        {cards.map((card, index) => (
+          <AnalyticsKpiCard key={card.label} label={card.label} value={card.value} detail={card.detail} icon={card.icon} delay={index} />
+        ))}
+      </AnalyticsKpiGrid>
+    </AnalyticsCard>
   );
 };
 

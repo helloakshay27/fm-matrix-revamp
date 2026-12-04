@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Star, MessageSquare, Flag, ChevronLeft, ChevronRight, Building2, User, Globe, Clock, MapPin, RefreshCw } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import '@/components/analytics-ui/analytics-ui.css';
+import { stickyRailRef } from '@/components/analytics-ui/stickyRail';
 import { AddCommentModal } from './AddCommentModal';
 import { useNavigate } from 'react-router-dom';
 import { fetchRecentVisitors, RecentVisitor as APIRecentVisitor } from '../services/recentVisitorsAPI';
@@ -245,190 +246,92 @@ export function RecentVisitorsSidebar() {
     navigate(`/security/visitor/details/${visitorId}`);
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status.toLowerCase()) {
+  const pillStyle = (status: string): React.CSSProperties => {
+    switch ((status || '').toLowerCase()) {
       case 'approved':
-        return 'bg-green-100 text-green-800 border-green-200';
+        return { background: '#E0F7EA', color: '#0B6B36' };
       case 'pending':
-        return 'bg-orange-100 text-orange-800 border-orange-200';
+        return { background: '#FEF3DC', color: '#8A5B00' };
       case 'rejected':
-        return 'bg-red-100 text-red-800 border-red-200';
-      case 'expired':
-        return 'bg-gray-100 text-gray-800 border-gray-200';
+        return { background: '#FDE3E4', color: '#A32126' };
       default:
-        return 'bg-gray-100 text-gray-800 border-gray-200';
+        return { background: '#F5F4F0', color: 'rgba(26,26,24,.68)' };
     }
   };
 
   return (
     <>
       <div
-        className="bg-white border flex flex-col transition-all duration-300"
+        ref={stickyRailRef} className="an-card an-rail"
         style={{
-          boxShadow: "0px 4px 14.2px 0px #0000001A",
-          width: isCollapsed ? 48 : 350,
-          minWidth: isCollapsed ? 48 : 350,
-          maxWidth: isCollapsed ? 48 : 350,
-          height: "100%",
-          overflow: "hidden",
+          width: isCollapsed ? 48 : 300,
+          minWidth: isCollapsed ? 48 : 300,
+          padding: isCollapsed ? '12px 8px' : '18px 18px 8px',
+          alignSelf: 'flex-start',
+          position: 'sticky',
+          top: 0,
+          transition: 'width .2s',
         }}
       >
-        {/* Header */}
-        <div className={`flex items-center justify-between px-3 py-3 border-b border-gray-100 flex-shrink-0 ${isCollapsed ? "flex-col gap-2" : ""}`}>
-          {!isCollapsed && (
-            <h2 className="text-base font-semibold" style={{ color: "#c72030" }}>
-              Recent Visitors
-            </h2>
-          )}
+        <div className="flex items-center justify-between" style={{ marginBottom: 4, flexDirection: isCollapsed ? 'column' : 'row', gap: 8 }}>
+          {!isCollapsed && <div className="an-title">Recent Visitors</div>}
           <button
+            className="an-gbtn"
             onClick={() => setIsCollapsed((v) => {
               const next = !v;
-              try { localStorage.setItem("sidebarCollapsed", String(next)); } catch {}
+              try { localStorage.setItem("sidebarCollapsed", String(next)); } catch { /* ignore */ }
               return next;
             })}
-            title={isCollapsed ? "Expand" : "Collapse"}
-            className="w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100 text-gray-500"
+            title={isCollapsed ? "Show recent visitors" : "Hide"}
+            aria-label={isCollapsed ? "Show recent visitors" : "Hide recent visitors"}
           >
-            {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            {isCollapsed ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
           </button>
         </div>
 
-        {/* Collapsed vertical label */}
-        {isCollapsed && (
-          <div className="flex-1 flex items-center justify-center">
-            <span
-              className="text-xs font-semibold tracking-widest"
-              style={{ writingMode: "vertical-rl", color: "#c72030", transform: "rotate(180deg)" }}
-            >
-              Recent Visitors
-            </span>
-          </div>
-        )}
-
-        {/* Visitors List */}
         {!isCollapsed && (
-        <div className="flex-1 space-y-4 overflow-y-auto p-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-          {loading ? (
-            <div className="text-center py-4 text-gray-500">Loading...</div>
-          ) : (
-            recentVisitors.map((visitor, index) => (
-              <div 
-                key={`${visitor.id}-${index}`} 
-                className="bg-[#C4B89D]/20 rounded-lg p-4 shadow-sm border border-[#C4B89D] border-opacity-60" 
-                style={{ borderWidth: '0.6px' }}
+          <div>
+            {loading && <div className="an-empty">Loading recent visitors...</div>}
+            {!loading && recentVisitors.length === 0 && <div className="an-empty">No recent visitors found</div>}
+            {!loading && recentVisitors.map((visitor, i) => (
+              <div
+                key={`${visitor.id}-${i}`}
+                onClick={() => handleViewDetails(visitor.id)}
+                className="cursor-pointer"
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr auto',
+                  gap: '4px 12px',
+                  padding: '14px 4px',
+                  borderBottom: i === recentVisitors.length - 1 ? 'none' : '1px solid rgba(26,26,24,.08)',
+                }}
               >
-                {/* Header with ID, Star, and Status */}
-                <div className="flex items-center justify-between mb-3">
-                  <span className="font-semibold text-gray-900 text-base">{visitor.visitorName}</span>
-                  <div className="flex items-center gap-2">
-                    <span className={`px-2 py-1 rounded text-xs font-medium border ${getStatusColor(visitor.status)}`}>
-                      {visitor.status}
-                    </span>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 11, color: 'rgba(26,26,24,.48)', fontVariantNumeric: 'tabular-nums' }}>{visitor.id}</div>
+                  <div style={{ fontSize: 13, fontWeight: 500, margin: '2px 0 6px' }}>{visitor.visitorName}</div>
+                  <div style={{ fontSize: 11.5, color: 'rgba(26,26,24,.68)' }}>
+                    {[visitor.purpose, visitor.host, visitor.checkinTime].filter(Boolean).join(' \u00b7 ')}
                   </div>
                 </div>
-                
-                {/* Title and Visit Duration */}
-                <div className="flex items-center justify-between mb-4">
-                  {/* <h3 className="font-semibold text-gray-900 text-base">{visitor.visitorName}</h3> */}
-                  {visitor.visitDuration && (
-                    <div className="flex items-center gap-1">
-                      <span className="text-sm font-medium text-gray-700">Duration :</span>
-                      <span className="text-sm font-bold text-blue-600">"{visitor.visitDuration}"</span>
-                    </div>
-                  )}
+                <div>
+                  <span style={{ ...pillStyle(visitor.status), fontSize: 11.5, fontWeight: 500, padding: '4px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>
+                    {visitor.status}
+                  </span>
                 </div>
-                
-                {/* Details */}
-                <div className="space-y-3 mb-4">
-                  <div className="flex items-center gap-3">
-                    <Building2 className="h-4 w-4 text-red-500" />
-                    <span className="text-sm font-medium text-gray-700 min-w-[100px]">Purpose</span>
-                    <span className="text-sm text-gray-700">:</span>
-                    <span className="text-sm text-gray-900">{visitor.purpose}</span>
-                  </div>
-                  
-                  <div className="flex items-center gap-3">
-                    <User className="h-4 w-4 text-red-500" />
-                    <span className="text-sm font-medium text-gray-700 min-w-[100px]">Host</span>
-                    <span className="text-sm text-gray-700">:</span>
-                    <span className="text-sm text-gray-900">{visitor.host}</span>
-                  </div>
-                  
-                  <div className="flex items-center gap-3">
-                    <MapPin className="h-4 w-4 text-red-500" />
-                    <span className="text-sm font-medium text-gray-700 min-w-[100px]">Location</span>
-                    <span className="text-sm text-gray-700">:</span>
-                    <span className="text-sm text-gray-900">{visitor.location}</span>
-                  </div>
-                  
-                  <div className="flex items-center gap-3">
-                    <Clock className="h-4 w-4 text-red-500" />
-                    <span className="text-sm font-medium text-gray-700 min-w-[100px]">Check-in Time</span>
-                    <span className="text-sm text-gray-700">:</span>
-                    <span className="text-sm text-gray-900">{visitor.checkinTime}</span>
-                  </div>
-                  
-                  <div className="flex items-center gap-3">
-                    <Globe className="h-4 w-4 text-red-500" />
-                    <span className="text-sm font-medium text-gray-700 min-w-[100px]">Phone</span>
-                    <span className="text-sm text-gray-700">:</span>
-                    <span className="text-sm text-gray-900">{visitor.phoneNumber}</span>
-                  </div>
-                  
-                  {visitor.vehicleNumber && visitor.vehicleNumber !== 'FILTERED' && (
-                    <div className="flex items-center gap-3">
-                      <Building2 className="h-4 w-4 text-red-500" />
-                      <span className="text-sm font-medium text-gray-700 min-w-[100px]">Vehicle</span>
-                      <span className="text-sm text-gray-700">:</span>
-                      <span className="text-sm text-gray-900">{visitor.vehicleNumber}</span>
-                    </div>
-                  )}
-                  
-                  {visitor.guestFrom && (
-                    <div className="flex items-center gap-3">
-                      <MapPin className="h-4 w-4 text-red-500" />
-                      <span className="text-sm font-medium text-gray-700 min-w-[100px]">From</span>
-                      <span className="text-sm text-gray-700">:</span>
-                      <span className="text-sm text-gray-900">{visitor.guestFrom}</span>
-                    </div>
-                  )}
-                  
-                  {visitor.approvedBy && (
-                    <div className="text-sm text-gray-600 ml-7">
-                      (Approved By {visitor.approvedBy})
-                    </div>
-                  )}
-                </div>
-                
-                {/* Action Buttons */}
-                {/* <div className="flex items-center justify-between w-full">
-                  <div className="flex items-center gap-6">
-                    <button 
-                      className="flex items-center gap-2 text-black text-sm font-medium hover:opacity-80" 
-                      onClick={() => handleAddComment(visitor.id)}
-                    >
-                      <MessageSquare className="h-4 w-4 text-red-500" />
-                      Add Comment
-                    </button>
-                    
-                  </div>
-                  
-                </div> */}
               </div>
-            ))
-          )}
-        </div>
+            ))}
+          </div>
         )}
       </div>
 
       <AddCommentModal
-        isOpen={commentModal.isOpen} 
+        isOpen={commentModal.isOpen}
         onClose={() => setCommentModal({
           isOpen: false,
           visitorId: ''
-        })} 
-        itemId={commentModal.visitorId} 
-        itemType="ticket" 
+        })}
+        itemId={commentModal.visitorId}
+        itemType="ticket"
       />
     </>
   );
