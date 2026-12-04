@@ -20,8 +20,8 @@ const STALE_TTL = 30 * 60 * 1000;
 const CACHE_PREFIX = "service_pr";
 
 const buildCacheKey = (siteId: string, page: number, params: Record<string, any>) => {
-  const { reference_number = "", external_id = "", supplier_name = "", approval_status = "", search = "" } = params;
-  return `${CACHE_PREFIX}_site${siteId}_p${page}_ref${reference_number}_ext${external_id}_sup${supplier_name}_st${approval_status}_q${search}`;
+  const { reference_number = "", external_id = "", supplier_name = "", approval_status = "", pr_type = "", search = "" } = params;
+  return `${CACHE_PREFIX}_site${siteId}_p${page}_ref${reference_number}_ext${external_id}_sup${supplier_name}_st${approval_status}_type${pr_type}_q${search}`;
 };
 import {
   Pagination,
@@ -75,6 +75,13 @@ const columns: ColumnConfig[] = [
   {
     key: "supplier",
     label: "Supplier Name",
+    sortable: true,
+    draggable: true,
+    defaultVisible: true,
+  },
+  {
+    key: "pr_type",
+    label: "PR Type",
     sortable: true,
     draggable: true,
     defaultVisible: true,
@@ -150,6 +157,7 @@ export const ServicePRDashboard = () => {
     prNumber: urlParams.get("prNumber") || "",
     supplierName: urlParams.get("supplierName") || "",
     approvalStatus: urlParams.get("approvalStatus") || "Select",
+    prType: urlParams.get("prType") || urlParams.get("pr_type") || "",
   };
 
   const [searchQuery, setSearchQuery] = useState(initialSearch);
@@ -234,6 +242,7 @@ export const ServicePRDashboard = () => {
       external_id: initialFilters.prNumber,
       supplier_name: initialFilters.supplierName,
       approval_status: initialFilters.approvalStatus !== "Select" ? initialFilters.approvalStatus : "",
+      pr_type: initialFilters.prType,
     });
   }, []);
 
@@ -246,6 +255,7 @@ export const ServicePRDashboard = () => {
     if (filters.prNumber) params.set("prNumber", filters.prNumber);
     if (filters.supplierName) params.set("supplierName", filters.supplierName);
     if (filters.approvalStatus && filters.approvalStatus !== "Select") params.set("approvalStatus", filters.approvalStatus);
+    if (filters.prType) params.set("prType", filters.prType);
 
     navigate({ search: params.toString() }, { replace: true });
   }, [pagination.current_page, searchQuery, filters, navigate]);
@@ -268,6 +278,7 @@ export const ServicePRDashboard = () => {
     prNumber: string;
     supplierName: string;
     approvalStatus: string;
+    prType: string;
   }) => {
     setFilters(newFilters);
     fetchData({
@@ -275,12 +286,13 @@ export const ServicePRDashboard = () => {
       external_id: newFilters.prNumber,
       supplier_name: newFilters.supplierName,
       approval_status: newFilters.approvalStatus,
+      pr_type: newFilters.prType,
     });
   };
 
   const debouncedFetchData = useCallback(
-    debounce((query: string) => {
-      fetchData({ search: query });
+    debounce((query: string, filterParams: Record<string, any>) => {
+      fetchData({ search: query, ...filterParams });
     }, 500),
     [pagination.current_page, filters]
   );
@@ -293,6 +305,7 @@ export const ServicePRDashboard = () => {
       external_id: filters.prNumber,
       supplier_name: filters.supplierName,
       approval_status: filters.approvalStatus,
+      pr_type: filters.prType,
     });
   };
 
@@ -378,6 +391,10 @@ export const ServicePRDashboard = () => {
             disabled={updatingStatus[item.id]}
           />
         );
+      case "pr_type":
+        return item.pr_type
+          ? item.pr_type.charAt(0).toUpperCase() + item.pr_type.slice(1)
+          : "-";
       case "prAmount":
         return <span className="font-medium">{item.prAmount}</span>;
       default:
@@ -523,6 +540,7 @@ export const ServicePRDashboard = () => {
         external_id: filters.prNumber,
         supplier_name: filters.supplierName,
         approval_status: filters.approvalStatus,
+        pr_type: filters.prType,
         search: searchQuery,
       });
     } catch (error) {

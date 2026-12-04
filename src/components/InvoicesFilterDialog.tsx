@@ -5,6 +5,7 @@ import { Dialog, DialogContent
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
 import { TextField, FormControl, InputLabel, Select as MuiSelect, MenuItem } from '@mui/material';
+import { DialogHeader } from './ui/dialog';
 
 const fieldStyles = {
   height: { xs: 28, sm: 36, md: 45 },
@@ -49,7 +50,7 @@ export const InvoicesFilterDialog: React.FC<InvoicesFilterDialogProps> = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onChange={onOpenChange}>
       <DialogContent className="sm:max-w-md rounded-2xl sm:rounded-2xl">
         <DialogHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
           <DialogTitle className="text-lg font-semibold">FILTER BY</DialogTitle>

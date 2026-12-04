@@ -51,9 +51,17 @@ const columns: ColumnConfig[] = [
     draggable: true,
     defaultVisible: true,
   },
+  
   {
     key: "last_approved_by",
     label: "Last Approved By",
+    sortable: true,
+    draggable: true,
+    defaultVisible: true,
+  },
+     {
+    key: "pr_type",
+    label: "PR Type",
     sortable: true,
     draggable: true,
     defaultVisible: true,
@@ -86,6 +94,7 @@ const columns: ColumnConfig[] = [
     draggable: true,
     defaultVisible: true,
   },
+
   {
     key: "po_amount",
     label: "PO Amount",
@@ -134,7 +143,7 @@ const columns: ColumnConfig[] = [
     sortable: true,
     draggable: true,
     defaultVisible: true,
-  },
+  }
 ];
 
 export const GRNSRNDashboard = () => {
@@ -357,6 +366,7 @@ export const GRNSRNDashboard = () => {
       supplier_name: filters.supplierName,
       approval_status: filters.status,
       search: searchQuery,
+      pr_type: filters.prType,
     });
   };
 

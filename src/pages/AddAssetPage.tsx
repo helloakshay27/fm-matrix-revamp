@@ -12680,8 +12680,9 @@ const AddAssetPage = () => {
             // </div>
 
             <div className="p-4 sm:p-6">
+              <div className="grid asset-attachment-grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6">
               {/* Category-specific Asset Image */}
-              <div className="mb-6">
+              <div className="min-w-0">
                 <h3 className="text-sm font-semibold text-gray-700 mb-4">
                   Asset Image
                 </h3>
@@ -12756,7 +12757,6 @@ const AddAssetPage = () => {
               </div>
 
               {/* Common Document Sections for All Categories */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                 {[
                   {
                     label: "Manuals Upload",

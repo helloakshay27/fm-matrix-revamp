@@ -22,9 +22,8 @@ const ParkingDetailsPage = () => {
   });
 
   // Helper function to check if value has data
-  const hasData = (value: unknown) => {
-    return value && value !== null && value !== undefined && value !== '';
-  };
+  const hasData = (value: unknown): boolean =>
+    value !== null && value !== undefined && value !== '';
 
   // Toggle section expansion
   const toggleSection = (section: string) => {
@@ -81,46 +80,34 @@ const ParkingDetailsPage = () => {
     hasData?: boolean;
   }) => (
     <div
-      className="bg-white"
-      style={{
-        border: '1px solid var(--color-divider)',
-        borderRadius: 16,
-        marginBottom: 20,
-        boxShadow: 'none',
-        outline: 'none',
-      }}
+      className="w-full rounded-2xl border border-gray-200 bg-white p-6 shadow-sm"
+      style={{ marginBottom: 20 }}
     >
       <div
         onClick={onToggle}
-        className="flex cursor-pointer items-center justify-between"
-        style={{ padding: '22px 24px', backgroundColor: '#fff' }}
+        className="mb-3 flex cursor-pointer items-center justify-between gap-3"
       >
-        <div className="flex items-center" style={{ gap: 8 }}>
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-surface)] text-[var(--color-ink-68)]">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F6F4EE] text-gray-500">
             <Icon className="h-4 w-4" />
           </div>
-          <h3 style={{ fontSize: 14, fontWeight: 600, lineHeight: 1.4, color: 'var(--color-text)', textTransform: 'uppercase', margin: 0 }}>
+          <h3 className="text-sm font-semibold uppercase leading-5 text-[#1A1A1A]">
             {title}
           </h3>
         </div>
-        <div className="flex items-center" style={{ gap: 8 }}>
+        <div className="flex shrink-0 items-center gap-2">
           {!hasData && (
-            <span
-              className="rounded-full bg-[var(--color-surface)] text-[var(--color-ink-48)]"
-              style={{ fontSize: 11, fontWeight: 500, padding: '3px 10px' }}
-            >
+            <span className="rounded-full bg-[#F6F4EE] px-2.5 py-1 text-[11px] font-medium text-gray-500">
               No data
             </span>
           )}
           {isExpanded
-            ? <ChevronUp className="h-4 w-4 text-[var(--color-ink-48)]" />
-            : <ChevronDown className="h-4 w-4 text-[var(--color-ink-48)]" />}
+            ? <ChevronUp className="h-4 w-4 text-gray-500" />
+            : <ChevronDown className="h-4 w-4 text-gray-500" />}
         </div>
       </div>
       {isExpanded && (
-        <div style={{ padding: '0 24px 22px', backgroundColor: '#fff' }}>
-          {children}
-        </div>
+        <div className="text-sm text-gray-800">{children}</div>
       )}
     </div>
   );
@@ -201,23 +188,21 @@ const ParkingDetailsPage = () => {
         onToggle={() => toggleSection('clientInfo')}
         hasData={hasData(parkingDetails.entity.name)}
       >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-sm">
-          <div className="space-y-4">
-            <div className="flex items-start">
-              <span className="w-40 flex-shrink-0 font-medium text-[var(--color-ink-48)]">Client Name</span>
-              <span className="mx-3 text-[var(--color-ink-30)]">:</span>
-              <span className="flex-1 font-medium text-[var(--color-text)]">{parkingDetails.entity.name}</span>
-            </div>
-            <div className="flex items-start">
-              <span className="w-40 flex-shrink-0 font-medium text-[var(--color-ink-48)]">Color Code</span>
-              <span className="mx-3 text-[var(--color-ink-30)]">:</span>
-              <div className="flex items-center gap-3">
-                <div 
-                  className="w-4 h-4 rounded-full" 
+        <div className="grid grid-cols-1 gap-x-8 gap-y-6 text-sm sm:grid-cols-2 lg:grid-cols-3">
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="text-[11px] text-gray-500">Client Name</span>
+            <span className="break-words text-[13.5px] font-medium leading-5 text-black">{parkingDetails.entity.name || '-'}</span>
+          </div>
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="text-[11px] text-gray-500">Color Code</span>
+            <div className="flex items-center gap-2 text-[13.5px] font-medium leading-5 text-black">
+              {parkingDetails.entity.color_code && (
+                <div
+                  className="h-4 w-4 rounded-full border border-gray-200"
                   style={{ backgroundColor: parkingDetails.entity.color_code }}
-                ></div>
-                <span className="font-medium text-[var(--color-text)]">{parkingDetails.entity.color_code}</span>
-              </div>
+                />
+              )}
+              <span>{parkingDetails.entity.color_code || '-'}</span>
             </div>
           </div>
         </div>
@@ -231,20 +216,14 @@ const ParkingDetailsPage = () => {
         onToggle={() => toggleSection('parkingSummary')}
         hasData={hasData(parkingDetails.parking_summary.two_wheeler_count) || hasData(parkingDetails.parking_summary.four_wheeler_count)}
       >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-sm">
-          <div className="space-y-4">
-            <div className="flex items-start">
-              <span className="w-40 flex-shrink-0 font-medium text-[var(--color-ink-48)]">2 Wheeler Slots</span>
-              <span className="mx-3 text-[var(--color-ink-30)]">:</span>
-              <span className="flex-1 font-medium text-[var(--color-text)]">{parkingDetails.parking_summary.two_wheeler_count}</span>
-            </div>
+        <div className="grid grid-cols-1 gap-x-8 gap-y-6 text-sm sm:grid-cols-2 lg:grid-cols-3">
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="text-[11px] text-gray-500">2 Wheeler Slots</span>
+            <span className="break-words text-[13.5px] font-medium leading-5 text-black">{parkingDetails.parking_summary.two_wheeler_count ?? '-'}</span>
           </div>
-          <div className="space-y-4">
-            <div className="flex items-start">
-              <span className="w-40 flex-shrink-0 font-medium text-[var(--color-ink-48)]">4 Wheeler Slots</span>
-              <span className="mx-3 text-[var(--color-ink-30)]">:</span>
-              <span className="flex-1 font-medium text-[var(--color-text)]">{parkingDetails.parking_summary.four_wheeler_count}</span>
-            </div>
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="text-[11px] text-gray-500">4 Wheeler Slots</span>
+            <span className="break-words text-[13.5px] font-medium leading-5 text-black">{parkingDetails.parking_summary.four_wheeler_count ?? '-'}</span>
           </div>
         </div>
       </ExpandableSection>
@@ -262,11 +241,10 @@ const ParkingDetailsPage = () => {
             {parkingDetails.leases.map((lease) => (
               <div
                 key={lease.id}
-                className="bg-white"
-                style={{ border: '1px solid var(--color-divider)', borderRadius: 12, padding: '18px 20px', boxShadow: 'none', outline: 'none' }}
+                className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
               >
-                <div className="flex items-center justify-between mb-4">
-                  <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-ink-68)' }}>Lease Period</span>
+                <div className="mb-4 flex items-center justify-between">
+                  <span className="text-[11px] text-gray-500">Lease Period</span>
                   {lease.lease_period.expired ? (
                     <StatusBadge variant="inactive" size="lg">Expired</StatusBadge>
                   ) : (
@@ -274,7 +252,7 @@ const ParkingDetailsPage = () => {
                   )}
                 </div>
                 <div>
-                  <span style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--color-text)' }}>
+                  <span className="text-[13.5px] font-medium leading-5 text-black">
                     {lease.lease_period.start_date} - {lease.lease_period.end_date}
                   </span>
                 </div>

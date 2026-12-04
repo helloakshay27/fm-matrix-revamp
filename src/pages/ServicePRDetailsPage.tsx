@@ -805,6 +805,10 @@ export const ServicePRDetailsPage = () => {
     return <span className="text-sm font-medium">{value}</span>;
   };
 
+  const isAllLevelApproved = Boolean(
+    servicePR?.all_level_approved ?? servicePR?.work_order?.all_level_approved
+  );
+
   if (loading) {
     return (
       <div className="p-6 bg-white min-h-screen flex items-center justify-center">
@@ -834,21 +838,23 @@ export const ServicePRDetailsPage = () => {
               >
                 Deleted
               </Button>
-              <Button variant="outline" size="sm" onClick={handlePrint} disabled={printing}>
-                {
-                  printing ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Print
-                    </>
-                  ) : (
-                    <>
-                      <Printer className="w-4 h-4 mr-2" />
-                      Print
-                    </>
-                  )
-                }
-              </Button>
+              {isAllLevelApproved && (
+                <Button variant="outline" size="sm" onClick={handlePrint} disabled={printing}>
+                  {
+                    printing ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Print
+                      </>
+                    ) : (
+                      <>
+                        <Printer className="w-4 h-4 mr-2" />
+                        Print
+                      </>
+                    )
+                  }
+                </Button>
+              )}
             </>
           ) : (
             <>
@@ -910,33 +916,37 @@ export const ServicePRDetailsPage = () => {
                     )
                   }
 
-                  <Button variant="outline" size="sm" onClick={handlePrint} disabled={printing}>
-                    {
-                      printing ? (
-                        <>
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                          Print
-                        </>
-                      ) : (
-                        <>
-                          <Printer className="w-4 h-4 mr-2" />
-                          Print
-                        </>
-                      )
-                    }
-                  </Button>
+                  {isAllLevelApproved && (
+                    <Button variant="outline" size="sm" onClick={handlePrint} disabled={printing}>
+                      {
+                        printing ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Print
+                          </>
+                        ) : (
+                          <>
+                            <Printer className="w-4 h-4 mr-2" />
+                            Print
+                          </>
+                        )
+                      }
+                    </Button>
+                  )}
                 </>
               )}
 
-              <Button
-                size="sm"
-                variant="outline"
-                className="border-gray-300"
-                onClick={() => navigate(`/finance/service-pr/feeds/${id}`)}
-              >
-                <Rss className="w-4 h-4 mr-1" />
-                Feeds
-              </Button>
+              {isAllLevelApproved && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="border-gray-300"
+                  onClick={() => navigate(`/finance/service-pr/feeds/${id}`)}
+                >
+                  <Rss className="w-4 h-4 mr-1" />
+                  Feeds
+                </Button>
+              )}
 
               {(buttonCondition.canEditAll) && (
                 <>

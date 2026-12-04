@@ -69,6 +69,13 @@ const columns: ColumnConfig[] = [
     defaultVisible: true,
   },
   {
+    key: "prType",
+    label: "PR Type",
+    sortable: true,
+    draggable: true,
+    defaultVisible: true,
+  },
+  {
     key: "lastApprovedBy",
     label: "Last Approved By",
     sortable: true,
@@ -175,6 +182,9 @@ export const MaterialPRDashboard = () => {
       allLevelApproved: item.all_level_approved,
       canEditAll: item.can_edit_all,
       rejectionReason: item.rejection_reason,
+      prType: item.pr_type
+        ? item.pr_type.charAt(0).toUpperCase() + item.pr_type.slice(1)
+        : "-",
     }));
     setMaterialPR(formatedResponse);
     setPagination({
@@ -659,9 +669,9 @@ export const MaterialPRDashboard = () => {
         columns={columns}
         renderCell={renderCell}
         renderActions={renderActions}
-        isRowDisabled={(item: any) => item.activeInactive === false || item.allLevelApproved === false}
+        isRowDisabled={(item: any) => item.activeInactive === false }
         rowClassName={(item: any) =>
-          item.activeInactive === false || item.allLevelApproved === false ? "opacity-60 pointer-events-none" : ""
+          item.activeInactive === false  ? "opacity-60 pointer-events-none" : ""
         }
         storageKey="material-pr-dashboard-columns-v2"
         className="min-w-[1000px]"

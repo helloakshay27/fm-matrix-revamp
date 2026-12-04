@@ -1,11 +1,13 @@
 
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { TextField, FormControl, InputLabel, Select as MuiSelect, MenuItem } from '@mui/material';
 import { MaterialDatePicker } from "@/components/ui/material-date-picker";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { FileText, Paperclip } from "lucide-react";
+import { AttachmentDropzone } from "@/components/AttachmentDropzone";
 
 const fieldStyles = {
   height: { xs: 28, sm: 36, md: 45 },
@@ -19,7 +21,6 @@ const fieldStyles = {
 
 export const AddBillPage = () => {
   const navigate = useNavigate();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [formData, setFormData] = useState({
     supplier: '',
@@ -46,27 +47,9 @@ export const AddBillPage = () => {
     description: ''
   });
 
-  const handleFileSelect = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
+  const handleFilesAdded = (files: File[]) => {
     setSelectedFiles(prev => [...prev, ...files]);
     toast.success(`${files.length} file(s) selected`);
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const files = Array.from(e.dataTransfer.files);
-    setSelectedFiles(prev => [...prev, ...files]);
-    toast.success(`${files.length} file(s) uploaded`);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -101,12 +84,12 @@ export const AddBillPage = () => {
 
         <form onSubmit={handleSubmit} className="space-y-8">
           {/* Bill Details Section */}
-          <div className="bg-white p-6 rounded-lg shadow">
-            <div className="flex items-center mb-6">
-              <div className="w-6 h-6 bg-[#C72030] rounded-full flex items-center justify-center text-white text-sm mr-3">
-                1
+          <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-9 h-9 rounded-[10px] flex items-center justify-center bg-gray-100 text-gray-500 shrink-0">
+                <FileText className="w-[18px] h-[18px]" />
               </div>
-              <h2 className="text-lg font-semibold text-[#C72030]">BILL DETAILS</h2>
+              <h2 className="text-sm font-semibold uppercase text-[#1A1A1A]">BILL DETAILS</h2>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -391,29 +374,25 @@ export const AddBillPage = () => {
           </div>
 
           {/* Attachments Section */}
-          <div className="bg-white p-6 rounded-lg shadow">
-            <div className="flex items-center mb-6">
-              <div className="w-6 h-6 bg-[#C72030] rounded-full flex items-center justify-center text-white text-sm mr-3">
-                2
+          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm">
+            <div className="px-6 pt-6 pb-2">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-[10px] flex items-center justify-center bg-gray-100 text-gray-500 shrink-0">
+                  <Paperclip className="w-[18px] h-[18px]" />
+                </div>
+                <h2 className="text-sm font-semibold uppercase text-[#1A1A1A]">ADD ATTACHMENTS</h2>
               </div>
-              <h2 className="text-lg font-semibold text-[#C72030]">ATTACHMENTS</h2>
             </div>
 
-            <div 
-              className="border-2 border-dashed border-orange-300 rounded-lg p-8 text-center cursor-pointer hover:border-orange-400 transition-colors"
-              onDragOver={handleDragOver}
-              onDrop={handleDrop}
-              onClick={handleFileSelect}
-            >
-              <p className="text-gray-600">
-                Drag & Drop or{' '}
-                <span className="text-orange-500 underline cursor-pointer">Choose File</span>
-              </p>
-              <p className="text-sm text-gray-500 mt-1">
-                {selectedFiles.length === 0 ? 'No file chosen' : `${selectedFiles.length} file(s) selected`}
-              </p>
+            <div className="px-6 pb-6">
+              <AttachmentDropzone
+                onFilesAdded={handleFilesAdded}
+                fileCount={selectedFiles.length}
+                multiple
+                accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+              />
               {selectedFiles.length > 0 && (
-                <div className="mt-3">
+                <div className="mt-4 space-y-1">
                   {selectedFiles.map((file, index) => (
                     <div key={index} className="text-sm text-gray-700">
                       {file.name}
@@ -422,25 +401,23 @@ export const AddBillPage = () => {
                 </div>
               )}
             </div>
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              className="hidden"
-              onChange={handleFileChange}
-              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-            />
           </div>
 
-          {/* Submit Button */}
-          <div className="flex justify-center">
-            <Button 
-              type="submit" 
-              className="bg-[#C72030] hover:bg-[#A01020] text-white px-8"
+          {/* Action Buttons */}
+          <div className="fm-action-bar pt-4 sm:pt-6">
+            <button
+              type="button"
+              onClick={() => navigate('/finance/bill-booking')}
+              className="fm-action-secondary"
             >
-              Submit
-            </Button>
+              Cancel
+            </button>
+            <button
+              type="submit" 
+              className="fm-action-primary"
+            >
+              Create Bill
+            </button>
           </div>
         </form>
       </div>

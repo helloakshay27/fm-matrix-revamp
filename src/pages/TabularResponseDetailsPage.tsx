@@ -727,7 +727,7 @@ export default function TabularResponseDetailsPage({
         .card-title .icon-wrapper {
           width: 32px;
           height: 32px;
-          background-color: #E5E0D3;
+          background-color: #F6F4EE;
           border-radius: 50%;
           display: flex;
           align-items: center;
@@ -849,7 +849,7 @@ export default function TabularResponseDetailsPage({
       <Card className="mb-6 border border-[#D9D9D9] bg-[#F6F7F7] my-pdf-card">
         <CardHeader className="bg-white mb-2">
           <CardTitle className="text-lg flex items-center">
-            <div className="w-8 h-8 bg-[#E5E0D3] text-white rounded-full flex items-center justify-center mr-3">
+            <div className="w-8 h-8 bg-[#F6F4EE] text-white rounded-full flex items-center justify-center mr-3">
               <FileText className="h-4 w-4 text-[#C72030]" />
             </div>
             <span className="header-text">Survey Response Detail</span>
@@ -899,7 +899,7 @@ export default function TabularResponseDetailsPage({
       <Card className="mb-6 border border-[#D9D9D9] bg-[#F6F7F7] my-pdf-card">
         <CardHeader className="bg-white mb-2">
           <CardTitle className="text-lg flex items-center">
-            <div className="w-10 h-10 bg-[#E5E0D3] text-white rounded-full flex items-center justify-center mr-3">
+            <div className="w-10 h-10 bg-[#F6F4EE] text-white rounded-full flex items-center justify-center mr-3">
               <FileText className="h-4 w-4 text-[#C72030]" />
             </div>
            <span className="header-text"> Survey Responses Detail</span>

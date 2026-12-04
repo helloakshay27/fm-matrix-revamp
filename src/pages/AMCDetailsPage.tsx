@@ -1117,7 +1117,6 @@ export const AMCDetailsPage = () => {
           <TabsContent value="amc-information" className="p-0">
             {/* Sub-navigation */}
             <div
-              className="rounded-lg shadow-sm border border-gray-200"
               style={{ backgroundColor: "rgba(250, 250, 250, 1)" }}
             >
               <Tabs defaultValue="analytics" className="w-full" onValueChange={setActiveSubTab}>

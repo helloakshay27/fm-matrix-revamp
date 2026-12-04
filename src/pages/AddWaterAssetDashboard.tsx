@@ -10,6 +10,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/components/ui/use-toast';
 import { useLocation } from "react-router-dom";
+import { AttachmentDropzone } from '@/components/AttachmentDropzone';
 
 import {
   TextField,
@@ -1102,6 +1103,11 @@ function AddWaterAssetDashboard() {
     }));
   };
 
+  const assetImageCategory = `${selectedAssetCategory
+    .toLowerCase()
+    .replace(/\s+/g, "")
+    .replace("&", "")}AssetImage`;
+
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
       <div className="mb-6">
@@ -2040,96 +2046,45 @@ function AddWaterAssetDashboard() {
             </CollapsibleTrigger>
             <CollapsibleContent>
               <CardContent>
-                <div className="p-4 sm:px-6 sm:pb-0 sm:pt-6">
+                <div className="grid asset-attachment-grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 p-4 sm:px-6 sm:pb-0 sm:pt-6">
                   {/* Category-specific Asset Image */}
-                  <div className="mb-6">
+                  <div className="min-w-0">
                     <h3 className="text-sm font-semibold text-gray-700 mb-4">
                       Asset Image
                     </h3>
-                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center">
-                      <input
-                        type="file"
-                        accept=".jpg,.jpeg,.png,.gif"
-                        onChange={(e) =>
-                          handleFileUpload(
-                            `${selectedAssetCategory
-                              .toLowerCase()
-                              .replace(/\s+/g, "")
-                              .replace("&", "")}AssetImage`,
-                            e.target.files
-                          )
-                        }
-                        className="hidden"
-                        id="asset-image-upload"
-                        multiple={false}
-                      />
-                      <label
-                        htmlFor="asset-image-upload"
-                        className="cursor-pointer block"
-                      >
-                        <div className="flex items-center justify-center space-x-2 mb-2">
-                          <span className="text-[#C72030] font-medium text-xs sm:text-sm">
-                            Choose Asset Image
-                          </span>
-                          <span className="text-gray-500 text-xs sm:text-sm">
-                            {(() => {
-                              const categoryKey = `${selectedAssetCategory
-                                .toLowerCase()
-                                .replace(/\s+/g, "")
-                                .replace("&", "")}AssetImage`;
-                              return attachments[categoryKey]?.length > 0
-                                ? `${attachments[categoryKey].length} image selected`
-                                : "No image chosen";
-                            })()}
-                          </span>
-                        </div>
-                      </label>
-                      {(() => {
-                        const categoryKey = `${selectedAssetCategory
-                          .toLowerCase()
-                          .replace(/\s+/g, "")
-                          .replace("&", "")}AssetImage`;
-                        return (
-                          attachments[categoryKey]?.length > 0 && (
-                            <div className="mt-2 space-y-1">
-                              {attachments[categoryKey].map((file, index) => (
-                                <div
-                                  key={index}
-                                  className="flex items-center justify-between bg-gray-100 p-2 rounded text-left"
-                                >
-                                  <span className="text-xs sm:text-sm truncate">
-                                    {file.name}
-                                  </span>
-                                  <button
-                                    onClick={() => removeFile(categoryKey, index)}
-                                    className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1 rounded"
-                                  >
-                                    <X className="w-4 h-4" />
-                                  </button>
-                                </div>
-                              ))}
-                            </div>
-                          )
-                        );
-                      })()}
-                      <div className="mt-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            document.getElementById("asset-image-upload")?.click()
-                          }
-                          className="text-xs sm:text-sm bg-[#f6f4ee] text-[#C72030] px-3 sm:px-4 py-1 sm:py-2 rounded-md hover:bg-[#f0ebe0] flex items-center mx-auto"
-                        >
-                          <Plus className="w-4 h-4 mr-1 sm:mr-2 text-[#C72030]" />
-                          Upload Asset Image
-                        </button>
+                    <AttachmentDropzone
+                      onFilesAdded={(files) => {
+                        void handleFileUpload(assetImageCategory, files);
+                      }}
+                      fileCount={attachments[assetImageCategory]?.length || 0}
+                      multiple={false}
+                      accept=".jpg,.jpeg,.png,.gif"
+                      className="!py-4"
+                    />
+                    {attachments[assetImageCategory]?.length > 0 && (
+                      <div className="mt-2 space-y-1">
+                        {attachments[assetImageCategory].map((file, index) => (
+                          <div
+                            key={index}
+                            className="flex items-center justify-between bg-gray-100 p-2 rounded text-left"
+                          >
+                            <span className="text-xs sm:text-sm truncate">
+                              {file.name}
+                            </span>
+                            <button
+                              onClick={() => removeFile(assetImageCategory, index)}
+                              className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1 rounded"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+                        ))}
                       </div>
-                    </div>
+                    )}
                   </div>
 
                   {/* Common Document Sections for All Categories */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-                    {[
+                  {[
                       {
                         label: "Manuals Upload",
                         id: "manuals-upload",
@@ -2167,72 +2122,40 @@ function AddWaterAssetDashboard() {
                         accept: ".pdf,.doc,.docx,.jpg,.jpeg,.png",
                       },
                     ].map((field) => (
-                      <div key={field.id}>
+                      <div key={field.id} className="min-w-0">
                         <label className="text-xs sm:text-sm font-medium text-gray-700 mb-2 block">
                           {field.label}
                         </label>
-                        <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center">
-                          <input
-                            type="file"
-                            multiple
-                            accept={field.accept}
-                            onChange={(e) =>
-                              handleFileUpload(field.category, e.target.files)
-                            }
-                            className="hidden"
-                            id={field.id}
-                          />
-                          <label
-                            htmlFor={field.id}
-                            className="cursor-pointer block"
-                          >
-                            <div className="flex items-center justify-center space-x-2 mb-2">
-                              <span className="text-[#C72030] font-medium text-xs sm:text-sm">
-                                Choose File
-                              </span>
-                              <span className="text-gray-500 text-xs sm:text-sm">
-                                {attachments[field.category]?.length > 0
-                                  ? `${attachments[field.category].length} file(s) selected`
-                                  : "No file chosen"}
-                              </span>
-                            </div>
-                          </label>
-                          {attachments[field.category]?.length > 0 && (
-                            <div className="mt-2 space-y-1">
-                              {attachments[field.category].map((file, index) => (
-                                <div
-                                  key={index}
-                                  className="flex items-center justify-between bg-gray-100 p-2 rounded text-left"
+                        <AttachmentDropzone
+                          onFilesAdded={(files) => {
+                            void handleFileUpload(field.category, files);
+                          }}
+                          fileCount={attachments[field.category]?.length || 0}
+                          accept={field.accept}
+                          className="!py-4"
+                        />
+                        {attachments[field.category]?.length > 0 && (
+                          <div className="mt-2 space-y-1">
+                            {attachments[field.category].map((file, index) => (
+                              <div
+                                key={index}
+                                className="flex items-center justify-between bg-gray-100 p-2 rounded text-left"
+                              >
+                                <span className="text-xs sm:text-sm truncate">
+                                  {file.name}
+                                </span>
+                                <button
+                                  onClick={() => removeFile(field.category, index)}
+                                  className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1 rounded"
                                 >
-                                  <span className="text-xs sm:text-sm truncate">
-                                    {file.name}
-                                  </span>
-                                  <button
-                                    onClick={() => removeFile(field.category, index)}
-                                    className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1 rounded"
-                                  >
-                                    <X className="w-4 h-4" />
-                                  </button>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                          <div className="mt-2">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                document.getElementById(field.id)?.click()
-                              }
-                              className="text-xs sm:text-sm bg-[#f6f4ee] text-[#C72030] px-3 sm:px-4 py-1 sm:py-2 rounded-md hover:bg-[#f0ebe0] flex items-center mx-auto"
-                            >
-                              <Plus className="w-4 h-4 mr-1 sm:mr-2 text-[#C72030]" />
-                              Upload Files
-                            </button>
+                                  <X className="w-4 h-4" />
+                                </button>
+                              </div>
+                            ))}
                           </div>
-                        </div>
+                        )}
                       </div>
                     ))}
-                  </div>
                 </div>
               </CardContent>
             </CollapsibleContent>

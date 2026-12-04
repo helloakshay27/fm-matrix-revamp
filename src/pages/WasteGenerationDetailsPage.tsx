@@ -425,33 +425,20 @@ export const WasteGenerationDetailsPage = () => {
     </SharedDetailCard>
   );
 
-  // Renders a field list as two side-by-side columns, matching
-  // TicketDetailsPage.tsx's key/value row layout exactly.
+  // Match the label-above-value grid used in the schedule detail cards.
   const FieldColumns = ({ fields }: { fields: Field[] }) => {
     const visible = fields.filter((f) => hasData(f.value));
     if (visible.length === 0) {
       return <p className="text-sm text-gray-500">No data available.</p>;
     }
-    const midpoint = Math.ceil(visible.length / 2);
-    const colA = visible.slice(0, midpoint);
-    const colB = visible.slice(midpoint);
     return (
-      <div className="flex flex-col sm:flex-row gap-10">
-        {[colA, colB].map((col, ci) => (
-          <div key={ci} className="flex flex-col gap-4 min-w-[280px] flex-1">
-            {col.map((field) => (
-              <div
-                key={field.label}
-                className="flex text-[14px] leading-snug min-w-0"
-              >
-                <div className="w-[180px] flex-shrink-0 text-[#6B6B6B] font-medium">
-                  {field.label}
-                </div>
-                <div className="flex-1 text-[14px] font-semibold text-[#1A1A1A] break-words overflow-wrap-anywhere min-w-0">
-                  {String(field.value)}
-                </div>
-              </div>
-            ))}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-6 text-sm">
+        {visible.map((field) => (
+          <div key={field.label} className="space-y-1 min-w-0">
+            <div className="text-gray-500 font-normal">{field.label}</div>
+            <div className="text-base text-gray-900 font-semibold break-words">
+              {String(field.value)}
+            </div>
           </div>
         ))}
       </div>

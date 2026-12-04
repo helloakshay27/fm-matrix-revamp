@@ -545,7 +545,7 @@ export const ViewOperationalAuditSchedulePage = () => {
                                     ];
 
                                     return (
-                                        <div className="rounded-lg border border-gray-200 overflow-hidden">
+                                        <div className="rounded-lg border border-gray-200 shadow-sm p-4">
                                             <EnhancedTable
                                                 data={timeSetupData}
                                                 columns={timeSetupColumns}
@@ -674,7 +674,7 @@ export const ViewOperationalAuditSchedulePage = () => {
                             </CardHeader>
                             <CardContent>
                                 {customForm?.sch_type === 'Service' ? (
-                                    <div className="rounded-lg border border-gray-200 overflow-hidden">
+                                    <div className="rounded-lg border border-gray-200 shadow-sm p-4">
                                         <EnhancedTable
                                             data={(assetTask?.services || []).map((service) => ({
                                                 rowId: String(service.id),
@@ -697,7 +697,7 @@ export const ViewOperationalAuditSchedulePage = () => {
                                         />
                                     </div>
                                 ) : (
-                                    <div className="rounded-lg border border-gray-200 overflow-hidden">
+                                    <div className="rounded-lg border border-gray-200 shadow-sm p-4">
                                         <EnhancedTable
                                             data={(assetTask?.assets || []).map((asset) => ({
                                                 rowId: String(asset.id),
@@ -734,7 +734,7 @@ export const ViewOperationalAuditSchedulePage = () => {
                                 </CardTitle>
                             </CardHeader>
                             <CardContent>
-                                <div className="rounded-lg border border-gray-200 overflow-hidden">
+                                <div className="rounded-lg border border-gray-200 shadow-sm p-4">
                                     <EnhancedTable
                                         data={(emailRules || []).map((rule) => ({
                                             rowId: String(rule.id),
@@ -776,7 +776,7 @@ export const ViewOperationalAuditSchedulePage = () => {
                                 </CardTitle>
                             </CardHeader>
                             <CardContent>
-                                <div className="rounded-lg border border-gray-200 overflow-hidden">
+                                <div className="rounded-lg border border-gray-200 shadow-sm p-4">
                                     <EnhancedTable
                                         data={(assetTask?.assets || []).map((asset) => ({
                                             rowId: String(asset.id),

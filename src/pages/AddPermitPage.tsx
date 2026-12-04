@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, Building2, FileText, Paperclip, ShieldCheck, Upload, User } from 'lucide-react';
+import { ArrowLeft, Building2, FileText, Paperclip, ShieldCheck, User } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import { usePermitEvents } from '@/components/PostHogPermitEvents';
 import { TextField, FormControl, Select as MuiSelect, MenuItem, Checkbox, ListItemText, FormControlLabel } from '@mui/material';
+import { AttachmentDropzone } from '@/components/AttachmentDropzone';
 
 const FormField = ({ label, required = false, children }: { label: string; required?: boolean; children: React.ReactNode }) => (
   <div className="flex flex-col gap-[6px]">
@@ -1066,8 +1067,8 @@ export const AddPermitPage = () => {
     }));
   };
 
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const handleFilesAdded = (files: File[]) => {
+    const file = files[0];
     if (file) {
       setPermitData(prev => ({
         ...prev,
@@ -1893,25 +1894,15 @@ export const AddPermitPage = () => {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div>
-              <input
-                type="file"
-                onChange={handleFileUpload}
-                className="hidden"
-                id="file-upload"
-                accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-              />
-              <label
-                htmlFor="file-upload"
-                className="inline-flex items-center gap-2 px-4 py-2 border border-[#E5E5E0] bg-[#F6F4EE] rounded-[12px] cursor-pointer hover:bg-[#EEE8DF] transition-colors font-medium text-[#2C2C2C]"
-              >
-                <Upload className="w-4 h-4" />
-                Choose Files
-              </label>
-              <span className="ml-4 text-sm text-[#5C5C5C]">
-                {permitData.attachments ? permitData.attachments.name : 'No file chosen'}
-              </span>
-            </div>
+            <AttachmentDropzone
+              onFilesAdded={handleFilesAdded}
+              fileCount={permitData.attachments ? 1 : 0}
+              multiple={false}
+              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+            />
+            {permitData.attachments && (
+              <p className="text-sm text-gray-500">{permitData.attachments.name}</p>
+            )}
           </CardContent>
         </Card>
 

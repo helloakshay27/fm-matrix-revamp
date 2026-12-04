@@ -188,7 +188,7 @@ export const AMCAnalyticsTab: React.FC<AMCAnalyticsTab> = ({
               return value ? (
                 <Check className="w-5 h-5 text-green-600 mx-auto" />
               ) : (
-                <X className="w-5 h-5 text-red-500 mx-auto" />
+                <X className="w-5 h-5 text-red-500 keep-red mx-auto" />
               );
             }}
             storageKey="amc-analytics-detail-table"
@@ -266,7 +266,7 @@ export const AMCAnalyticsTab: React.FC<AMCAnalyticsTab> = ({
           Past AMC
         </h2>
         
-        <div className="rounded-lg border border-gray-200 shadow-sm mx-4 mb-4" style={{ backgroundColor: 'rgba(250, 250, 250, 1)' }}>
+        <div className="rounded-lg border border-gray-200 shadow-sm p-4 mx-4 mb-4" style={{ backgroundColor: 'rgba(250, 250, 250, 1)' }}>
           <EnhancedTable
             data={pastAmcData}
             columns={pastAmcColumns}

@@ -77,6 +77,13 @@ const columns: ColumnConfig[] = [
     defaultVisible: true,
   },
   {
+    key: "prType",
+    label: "PR Type",
+    sortable: true,
+    draggable: true,
+    defaultVisible: true,
+  },
+  {
     key: "paymentTenure",
     label: "Payment Tenure(in Days)",
     sortable: true,
@@ -198,6 +205,9 @@ export const PODashboard = () => {
       createdBy: item.created_by,
       createdOn: item.created_at.split("T")[0],
       supplier: item.supplier?.company_name,
+      prType: item.pr_type
+        ? item.pr_type.charAt(0).toUpperCase() + item.pr_type.slice(1)
+        : "-",
       paymentTenure: item.payment_tenure,
       activeInactive: item.active,
       lastApprovedBy:
