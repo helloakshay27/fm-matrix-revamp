@@ -18,6 +18,7 @@ import { EnhancedTable } from "@/components/enhanced-table/EnhancedTable";
 import { ColumnConfig } from "@/hooks/useEnhancedTable";
 import { toast } from "sonner";
 import { useDynamicPermissions } from "@/hooks/useDynamicPermissions";
+import { DetailCard } from "@/components/ui/detail-card";
 
 const expiryStatusPillStyle: React.CSSProperties = {
   borderRadius: "999px",
@@ -1073,14 +1074,11 @@ export const InventoryDetailsPage = () => {
             value="inventory-detail"
             className="p-4 sm:p-6 space-y-6"
           >
-            <div className="bg-white rounded-lg border text-[15px]">
-              <div className="flex p-4 items-center">
-                <div className="w-12 h-12 rounded-full flex items-center justify-center bg-[#E5E0D3] text-white text-xs mr-3">
-                  <Box className="w-6 h-6 text-[#DA7756]" />
-                </div>
-                <h2 className="text-lg font-[700]">INVENTORY DETAIL</h2>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 p-4 gap-3">
+            <DetailCard
+              icon={<Box className="w-[18px] h-[18px] text-[#DA7756]" />}
+              title="Inventory Detail"
+            >
+              <div className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-2 lg:grid-cols-3">
                 <div className="flex text-sm">
                   <span className="text-gray-500 w-24">Site</span>
                   <span className="text-gray-500 mx-2">:</span>
@@ -1293,8 +1291,7 @@ export const InventoryDetailsPage = () => {
                 </div>
                 <div className="flex text-sm items-center">
                   <span className="text-gray-500 w-24">Expired</span>
-                  <span className="flex items-center gap-2">
-                    <span className="text-gray-500">:</span>
+                  <span className="flex items-center">
                     {(inventoryData as any)?.expired === true ||
                     String((inventoryData as any)?.expired).toLowerCase() ===
                       "true" ? (
@@ -1327,16 +1324,13 @@ export const InventoryDetailsPage = () => {
                   </span>
                 </div>
               </div>
-            </div>
+            </DetailCard>
 
-            <div className="bg-white rounded-lg border text-[15px]">
-              <div className="flex p-4 items-center">
-                <div className="w-12 h-12 rounded-full flex items-center justify-center bg-[#E5E0D3] text-white text-xs mr-3">
-                  <Box className="w-6 h-6 text-[#DA7756]" />
-                </div>
-                <h2 className="text-lg font-[700]">VENDOR DETAIL</h2>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 p-4 gap-3">
+            <DetailCard
+              icon={<Box className="w-[18px] h-[18px] text-[#DA7756]" />}
+              title="Vendor Detail"
+            >
+              <div className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-2 lg:grid-cols-3">
                 <div className="flex text-sm">
                   <span className="text-gray-500 w-24">Site</span>
                   <span className="text-gray-500 mx-2">:</span>
@@ -1367,13 +1361,13 @@ export const InventoryDetailsPage = () => {
                   </span>
                 </div>
               </div>
-            </div>
+            </DetailCard>
           </TabsContent>
 
           <TabsContent value="history" className="p-4 sm:p-6">
             <div className="bg-white rounded-lg border text-[15px]">
               <div className="flex p-4 items-center">
-                <div className="w-12 h-12 rounded-full flex items-center justify-center bg-[#E5E0D3] text-white text-xs mr-3">
+                <div className="w-12 h-12 rounded-full flex items-center justify-center bg-[#F6F4EE] text-white text-xs mr-3">
                   <Box className="w-6 h-6 text-brand" />
                 </div>
                 <h2 className="text-lg font-[700]">HISTORY</h2>
@@ -1652,7 +1646,7 @@ export const InventoryDetailsPage = () => {
           <TabsContent value="qr-code" className="p-4 sm:p-6">
             <div className=" border rounded-lg text-[15px]">
               <div className="flex items-center mb-4 p-4">
-                <div className="w-12 h-12 rounded-full flex items-center justify-center bg-[#E5E0D3] text-white text-xs mr-3">
+                <div className="w-12 h-12 rounded-full flex items-center justify-center bg-[#F6F4EE] text-white text-xs mr-3">
                   <QrCode className="w-6 h-6 text-[#DA7756]" />
                 </div>
                 <h2 className="text-lg font-[700]">QR CODE</h2>
@@ -1694,7 +1688,7 @@ export const InventoryDetailsPage = () => {
                 {/* <div className="w-8 h-8 bg-[#DA7756] text-white rounded-full flex items-center justify-center mr-3">
                   <Box className="w-4 h-4" />
                 </div> */}
-                <div className="w-12  h-12  rounded-full flex items-center justify-center bg-[#E5E0D3] text-white text-xs mr-3">
+                <div className="w-12  h-12  rounded-full flex items-center justify-center bg-[#F6F4EE] text-white text-xs mr-3">
                   <Box className="w-6 h-6 text-[#DA7756]" />
                 </div>
                 <h2 className="text-lg font-[700]">ASSET INFORMATION</h2>

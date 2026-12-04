@@ -418,10 +418,11 @@ const ParkingDashboard = () => {
       {showActionPanel && (
         <div
           ref={panelRef}
-          className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white shadow-[0px_4px_20px_rgba(0,0,0,0.15)] rounded-lg z-50 flex h-[105px]"
+          className="selection-panel flex h-[105px] bg-white"
         >
-          {/* Beige left strip */}
-          <div className="w-[44px] bg-[#C4B59A] rounded-l-lg flex flex-col items-center justify-center" />
+          <div className="w-[44px] bg-[#F6F4EE] rounded-l-lg flex items-center justify-center text-xs font-bold text-[#C72030]">
+            A
+          </div>
 
           {/* Main content */}
           <div className="flex items-center justify-between gap-4 px-6 flex-1">

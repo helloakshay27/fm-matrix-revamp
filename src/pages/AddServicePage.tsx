@@ -1,10 +1,11 @@
 import React, { useState, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, FileIcon, FileSpreadsheet, FileText, Loader2, Plus, X } from 'lucide-react';
+import { ArrowLeft, ClipboardList, FileIcon, FileSpreadsheet, FileText, Loader2, Paperclip, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { TextField, FormControl, InputLabel, Select as MuiSelect, MenuItem } from '@mui/material';
 import { LocationSelector } from '@/components/service/LocationSelector';
+import { AttachmentDropzone } from '@/components/AttachmentDropzone';
 import { toast } from 'sonner';
 import { useAppDispatch } from '@/store/hooks';
 import { createService, resetServiceState } from '@/store/slices/serviceSlice';
@@ -67,10 +68,8 @@ export const AddServicePage = () => {
     }));
   }, []);
 
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = event.target.files;
-    if (files && files.length > 0) {
-      const incoming = Array.from(files);
+  const handleFilesAdded = (incoming: File[]) => {
+    if (incoming.length > 0) {
       const rejected: string[] = [];
 
       setSelectedFiles(prevFiles => {
@@ -103,9 +102,6 @@ export const AddServicePage = () => {
 
         return [...prevFiles, ...accepted];
       });
-
-      // Reset input so same file can be reselected after modifying
-      event.target.value = '';
     }
   };
 
@@ -257,7 +253,9 @@ export const AddServicePage = () => {
       <Card className="service-form-card mb-6">
         <CardHeader className="service-form-card-header">
           <CardTitle className="service-form-card-title flex items-center">
-            <span className="w-6 h-6 bg-[#C72030] text-white rounded-full flex items-center justify-center text-sm mr-2">1</span>
+            <span className="w-9 h-9 bg-[#F6F4EE] text-gray-700 rounded-full flex items-center justify-center mr-2">
+              <ClipboardList className="w-4 h-4" />
+            </span>
             BASIC DETAILS
           </CardTitle>
         </CardHeader>
@@ -349,7 +347,9 @@ export const AddServicePage = () => {
       <Card className="service-form-card mb-6">
         <CardHeader className="service-form-card-header">
           <CardTitle className="service-form-card-title flex items-center">
-            <span className="w-6 h-6 bg-[#C72030] text-white rounded-full flex items-center justify-center text-sm mr-2">2</span>
+            <span className="w-9 h-9 bg-[#F6F4EE] text-gray-700 rounded-full flex items-center justify-center mr-2">
+              <FileText className="w-4 h-4" />
+            </span>
             SERVICE DESCRIPTION
           </CardTitle>
         </CardHeader>
@@ -390,50 +390,27 @@ export const AddServicePage = () => {
       <Card className="service-form-card mb-6">
         <CardHeader className="service-form-card-header">
           <CardTitle className="service-form-card-title flex items-center">
-            <span className="w-6 h-6 bg-[#C72030] text-white rounded-full flex items-center justify-center text-sm mr-2">3</span>
+            <span className="w-9 h-9 bg-[#F6F4EE] text-gray-700 rounded-full flex items-center justify-center mr-2">
+              <Paperclip className="w-4 h-4" />
+            </span>
             FILES UPLOAD
           </CardTitle>
         </CardHeader>
 
         <CardContent>
-          <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center bg-white flex flex-col items-center justify-center">
-            <input
-              type="file"
-              multiple
-              className="hidden"
-              id="file-upload"
-              onChange={handleFileUpload}
+          <div className="space-y-4">
+            <AttachmentDropzone
+              onFilesAdded={handleFilesAdded}
+              fileCount={selectedFiles.length}
               accept=".pdf,.jpg,.jpeg,.xls,.xlsx"
-              disabled={isSubmitting}
+              className="rounded-2xl py-10"
             />
-            <div className="flex items-center justify-center gap-2 mb-4">
-              <span className="text-brand font-medium text-sm">
-                Choose File
-              </span>
-              <span className="text-gray-500 text-sm">
-                {selectedFiles.length > 0 ? `${selectedFiles.length} file(s) selected` : 'No file chosen'}
-              </span>
-            </div>
-
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => document.getElementById('file-upload')?.click()}
-              className="!bg-[#f6f4ee] !text-brand !border-none hover:!bg-[#f0ebe0] text-sm flex items-center justify-center"
-              disabled={isSubmitting}
-            >
-              <Plus className="w-4 h-4 mr-1 !text-brand" />
-              Upload Files
-            </Button>
-            <div className="mt-4 w-full max-w-[520px]">
-              <div className="text-[12px] text-gray-700 border border-gray-200 rounded-md bg-gray-50 px-3 py-2">
-                <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-                  {/* <span className="font-medium text-gray-800">Upload guidelines:</span> */}
-                  <span className="text-gray-600 font-bold">Allowed formats:</span>
-                  <span className="text-gray-800">PDF, JPG, JPEG, XLS, XLSX</span>
-                  <span className="text-gray-600 font-bold">Max size per file:</span>
-                  <span className="text-gray-800">10 MB</span>
-                </div>
+            <div className="text-[12px] text-gray-700 border border-gray-200 rounded-md bg-gray-50 px-3 py-2">
+              <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+                <span className="text-gray-600 font-bold">Allowed formats:</span>
+                <span className="text-gray-800">PDF, JPG, JPEG, XLS, XLSX</span>
+                <span className="text-gray-600 font-bold">Max size per file:</span>
+                <span className="text-gray-800">10 MB</span>
               </div>
             </div>
           </div>

@@ -331,20 +331,20 @@ const Section = memo(({
     activeSection: string;
     setActiveSection: (key: string) => void;
 }) => (
-    <div className="mb-6 rounded-[16px] border border-[#E5E5E0] bg-white overflow-hidden">
+    <div className="mb-6 w-full rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
         <div
-            className="cursor-pointer p-4 flex items-center justify-between"
+            className="cursor-pointer p-6 pb-0 flex items-center justify-between"
             onClick={() => setActiveSection(activeSection === sectionKey ? "" : sectionKey)}
         >
             <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-[#F6F4EE] flex items-center justify-center">
-                    {React.cloneElement(icon as React.ReactElement, { className: 'w-5 h-5 text-[#2C2C2C]' })}
+                <div className="w-10 h-10 rounded-[10px] bg-gray-100 flex items-center justify-center shrink-0">
+                    {React.cloneElement(icon as React.ReactElement, { className: 'w-[18px] h-[18px] text-gray-700' })}
                 </div>
-                <h3 className="text-[14px] font-semibold text-[#DA7756]">{title}</h3>
+                <h3 className="text-lg font-semibold uppercase tracking-wide text-[#1A1A1A]">{title}</h3>
             </div>
         </div>
         {(activeSection === sectionKey || (activeSection === "details" && sectionKey !== "permit-extension")) && (
-            <div className="p-6">
+            <div className="px-6 pt-6 pb-6">
                 {children}
             </div>
         )}
@@ -363,14 +363,13 @@ const Field = memo(({
     fullWidth?: boolean;
     className?: string;
 }) => (
-    <div className={`flex ${fullWidth ? 'flex-col' : 'items-center'} gap-4 ${fullWidth ? 'mb-4' : ''} ${className}`}>
-        <label className={`${fullWidth ? 'text-sm' : 'w-32 text-sm'} font-medium text-gray-700`}>
+    <div className={`min-w-0 ${fullWidth ? 'md:col-span-2 xl:col-span-3' : ''} ${className}`}>
+        <label className="block text-sm font-normal text-gray-500 mb-1">
             {label}
         </label>
-        {!fullWidth && <span className="text-sm">:</span>}
-        <span className={`text-sm text-gray-900 ${fullWidth ? '' : "w-[200px] text-wrap break-words "} ${fullWidth ? 'mt-1' : 'flex-1'}`}>
+        <div className="text-base font-semibold text-gray-900 break-words">
             {value || '-'}
-        </span>
+        </div>
     </div>
 ));
 
@@ -1781,61 +1780,43 @@ export const PermitDetails = () => {
                     activeSection={activeSection}
                     setActiveSection={setActiveSection}
                 >
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        <div className="space-y-4 ">
-                            <Field label="Permit ID" value={permitData.permit.id} />
-                            <Field label="Reference No" value={permitData.permit.reference_number} />
-                            <Field
-                                label="Permit Type"
-                                value={
-                                    <span
-                                        className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium"
-                                        style={getPermitTypeStyle(permitData.permit.permit_type)}
-                                    >
-                                        {permitData.permit.permit_type || '-'}
-                                    </span>
-                                }
-                            />
-                            <Field label="Permit For" value={permitData.permit.permit_for} />
-                            {/* <Field
-                                label="Permit For"
-                                value={
-                                    <span className="break-words whitespace-normal">
-                                        {permitData.permit.permit_for}
-                                    </span>
-                                }
-                            /> */}
-                            {/* <Field label="Permit Status" value={
-                                <Badge className="text-white bg-blue-500">
-                                    {permitData.permit.status}
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-6">
+                        <Field label="Permit ID" value={permitData.permit.id} />
+                        <Field label="Reference No" value={permitData.permit.reference_number} />
+                        <Field
+                            label="Permit Type"
+                            value={
+                                <span
+                                    className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium"
+                                    style={getPermitTypeStyle(permitData.permit.permit_type)}
+                                >
+                                    {permitData.permit.permit_type || '-'}
+                                </span>
+                            }
+                        />
+                        <Field label="Permit For" value={permitData.permit.permit_for} />
+                        <Field
+                            label="Permit Status"
+                            value={
+                                <Badge
+                                    variant="status"
+                                    className="border"
+                                    style={getPermitStatusStyle(permitData?.permit?.status || '')}
+                                >
+                                    {permitData?.permit?.status || '-'}
                                 </Badge>
-                            } /> */}
-                            <Field
-                                label="Permit Status"
-                                value={
-                                    <Badge
-                                        variant="status"
-                                        className="border"
-                                        style={getPermitStatusStyle(permitData?.permit?.status || '')}
-                                    >
-                                        {permitData?.permit?.status || '-'}
-                                    </Badge>
-                                }
-                            />
-
-                            <Field label="Extension Status" value={permitData.permit.extension_status} />
-                        </div>
-                        <div className="space-y-4">
-                            <Field label="Current User ID" value={permitData.permit.current_user_id} />
-                            <Field label="All Level Approved" value={permitData.permit.all_level_approved ? "Yes" : "No"} />
-                            <Field label="Created On" value={permitData?.permit?.created_at && format(permitData.permit.created_at, "dd/MM/yyyy hh:mm a")} />
-                            <Field label="Expiry Date" value={permitData?.permit?.expiry_date && format(permitData.permit.expiry_date, "dd/MM/yyyy hh:mm a")} />
-                            <Field label="Extension Date" value={permitData?.permit?.extension_date && format(permitData.permit.extension_date, "dd/MM/yyyy hh:mm a")} />
-                            <Field label="Resume Date" value={permitData?.permit?.resume_date && format(permitData.permit.resume_date, "dd/MM/yyyy hh:mm a")} />
-                        </div>
+                            }
+                        />
+                        <Field label="Extension Status" value={permitData.permit.extension_status} />
+                        <Field label="Current User ID" value={permitData.permit.current_user_id} />
+                        <Field label="All Level Approved" value={permitData.permit.all_level_approved ? "Yes" : "No"} />
+                        <Field label="Created On" value={permitData?.permit?.created_at && format(permitData.permit.created_at, "dd/MM/yyyy hh:mm a")} />
+                        <Field label="Expiry Date" value={permitData?.permit?.expiry_date && format(permitData.permit.expiry_date, "dd/MM/yyyy hh:mm a")} />
+                        <Field label="Extension Date" value={permitData?.permit?.extension_date && format(permitData.permit.extension_date, "dd/MM/yyyy hh:mm a")} />
+                        <Field label="Resume Date" value={permitData?.permit?.resume_date && format(permitData.permit.resume_date, "dd/MM/yyyy hh:mm a")} />
                     </div>
-                    <div className="mt-6 text-wrap break-words">
-                        <Field label="Location Details" value={permitData.permit.location_details} />
+                    <div className="mt-6 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-6">
+                        <Field className="md:col-span-2 xl:col-span-3" label="Location Details" value={permitData.permit.location_details} />
                         <Field label="Comment" value={permitData.permit.comment || "No comments"} />
                         <Field label="Rejection Reason" value={permitData.permit.rejection_reason || "None"} />
                     </div>
@@ -1849,25 +1830,20 @@ export const PermitDetails = () => {
                     activeSection={activeSection}
                     setActiveSection={setActiveSection}
                 >
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        <div className="space-y-4">
-                            <Field label="Created By" value={permitData.permit.created_by.full_name} />
-                            <Field label="Department" value={permitData.permit.created_by.department_name} />
-                            <Field label="Mobile" value={permitData.permit.created_by.mobile} />
-                        </div>
-                        <div className="space-y-4">
-                            <Field
-                                label="Vendor Company"
-                                value={
-                                    permitData.permit.vendor?.company_name
-                                        ? permitData.permit.vender_user_name
-                                            ? `${permitData.permit.vendor.company_name} (${permitData.permit.vender_user_name})`
-                                            : permitData.permit.vendor.company_name
-                                        : "N/A"
-                                }
-                            />
-                            {/* <Field label="External Vendor Name" value={permitData.permit.external_vendor_name || "N/A"} /> */}
-                        </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-6">
+                        <Field label="Created By" value={permitData.permit.created_by.full_name} />
+                        <Field label="Department" value={permitData.permit.created_by.department_name} />
+                        <Field label="Mobile" value={permitData.permit.created_by.mobile} />
+                        <Field
+                            label="Vendor Company"
+                            value={
+                                permitData.permit.vendor?.company_name
+                                    ? permitData.permit.vender_user_name
+                                        ? `${permitData.permit.vendor.company_name} (${permitData.permit.vender_user_name})`
+                                        : permitData.permit.vendor.company_name
+                                    : "N/A"
+                            }
+                        />
                     </div>
                 </Section>
 
@@ -1913,18 +1889,18 @@ export const PermitDetails = () => {
                             {permitData.manpower_details.map((manpower: any, index: number) => (
                                 <div key={index} className="p-4 bg-white-50 rounded-lg">
                                     <h4 className="font-medium text-gray-900 mb-2">Person {index + 1}</h4>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
-                                        <div>
-                                            <span className="text-gray-600">Name: </span>
-                                            <span className="text-gray-900">{manpower.name || "N/A"}</span>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-6">
+                                        <div className="space-y-1">
+                                            <span className="block text-sm text-gray-500">Name</span>
+                                            <span className="block text-base font-semibold text-gray-900">{manpower.name || "N/A"}</span>
                                         </div>
-                                        <div>
-                                            <span className="text-gray-600">Role: </span>
-                                            <span className="text-gray-900">{manpower.designation || "N/A"}</span>
+                                        <div className="space-y-1">
+                                            <span className="block text-sm text-gray-500">Role</span>
+                                            <span className="block text-base font-semibold text-gray-900">{manpower.designation || "N/A"}</span>
                                         </div>
-                                        <div>
-                                            <span className="text-gray-600">Contact: </span>
-                                            <span className="text-gray-900">{manpower.phone || "N/A"}</span>
+                                        <div className="space-y-1">
+                                            <span className="block text-sm text-gray-500">Contact</span>
+                                            <span className="block text-base font-semibold text-gray-900">{manpower.phone || "N/A"}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -1972,21 +1948,18 @@ export const PermitDetails = () => {
                                         className="p-4 bg-white-50 rounded-lg"
                                     >
                                         {/* One row with 3 fields */}
-                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-4">
-                                            <div className="flex flex-wrap">
-                                                <span className="font-medium text-gray-700 mr-2">Activity</span>
-                                                <span className="mr-2">:</span>
-                                                <span className="text-gray-900">{activity.activity || "-"}</span>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-6 mb-4">
+                                            <div className="space-y-1">
+                                                <span className="block text-sm text-gray-500">Activity</span>
+                                                <span className="block text-base font-semibold text-gray-900">{activity.activity || "-"}</span>
                                             </div>
-                                            <div className="flex flex-wrap">
-                                                <span className="font-medium text-gray-700 mr-2">Sub Activity</span>
-                                                <span className="mr-2">:</span>
-                                                <span className="text-gray-900">{activity.sub_activity || "-"}</span>
+                                            <div className="space-y-1">
+                                                <span className="block text-sm text-gray-500">Sub Activity</span>
+                                                <span className="block text-base font-semibold text-gray-900">{activity.sub_activity || "-"}</span>
                                             </div>
-                                            <div className="flex flex-wrap">
-                                                <span className="font-medium text-gray-700 mr-2">Category of Hazard</span>
-                                                <span className="mr-2">:</span>
-                                                <span className="text-gray-900">{activity.hazard_category || "-"}</span>
+                                            <div className="space-y-1">
+                                                <span className="block text-sm text-gray-500">Category of Hazard</span>
+                                                <span className="block text-base font-semibold text-gray-900">{activity.hazard_category || "-"}</span>
                                             </div>
                                         </div>
 
@@ -3361,7 +3334,7 @@ export const PermitDetails = () => {
                                             </span>
                                         )}
                                     </div>
-                                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-6">
                                         <Field label="Reason for Resume" value={resume.reason_for_resume} />
                                         <Field label="Resume Date" value={formatDateOnly(resume.resume_date)} />
                                         <Field label="Created By" value={resume.created_by.full_name} />
@@ -3476,14 +3449,10 @@ export const PermitDetails = () => {
                         activeSection={activeSection}
                         setActiveSection={setActiveSection}
                     >
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                            <div className="space-y-4">
-                                <Field label="Completion Comment" value={permitData.permit_closure.completion_comment || "No comment"} />
-                                <Field label="Attachments Count" value={permitData.permit_closure.attachments_count} />
-                            </div>
-                            <div className="space-y-4">
-                                <Field label="Closed By" value={permitData.permit_closure.closed_by?.full_name || "Not closed yet"} />
-                            </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-6">
+                            <Field label="Completion Comment" value={permitData.permit_closure.completion_comment || "No comment"} />
+                            <Field label="Attachments Count" value={permitData.permit_closure.attachments_count} />
+                            <Field label="Closed By" value={permitData.permit_closure.closed_by?.full_name || "Not closed yet"} />
                         </div>
                         {permitData.permit_closure.closure_approval_levels && permitData.permit_closure.closure_approval_levels.length > 0 && (
                             <div className="mt-6">

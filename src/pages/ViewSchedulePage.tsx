@@ -18,6 +18,7 @@ import { assetService } from '@/services/assetService';
 import { useQuery } from '@tanstack/react-query';
 import { fetchCustomFormDetails } from '@/services/customFormsAPI';
 import { API_CONFIG, getAuthHeader } from '@/config/apiConfig';
+import { DetailCard } from '@/components/ui/detail-card';
 
 const muiFieldStyles = {
   width: '100%',
@@ -748,7 +749,8 @@ export const ViewSchedulePage = () => {
                                       {task.question_hint_image_url && task.question_hint_image_url.length > 0 && (
                                         <div className="mt-3 flex flex-wrap gap-2">
                                           {task.question_hint_image_url.map((image: any, imgIndex: number) => {
-                                            const url = image.url || image.document;
+                                            const url: string =
+                                              (typeof image === 'string' ? image : image?.url || image?.document) || '';
                                             const isImage = /\.(jpg|jpeg|png|webp|gif|svg)$/i.test(url);
                                             const isPdf = /\.pdf$/i.test(url);
                                             const isExcel = /\.(xls|xlsx|csv)$/i.test(url);
@@ -756,7 +758,7 @@ export const ViewSchedulePage = () => {
                                             const isDownloadable = isPdf || isExcel || isWord;
                                             return (
                                               <div
-                                                key={image.id || imgIndex}
+                                                key={image?.id || imgIndex}
                                                 className="flex relative flex-col items-center border rounded-lg pt-8 px-3 pb-4 w-full max-w-[150px] bg-[#F6F4EE] shadow-md"
                                               >
                                                 {isImage ? (
@@ -771,7 +773,7 @@ export const ViewSchedulePage = () => {
                                                     </button>
                                                     <img
                                                       src={url}
-                                                      alt={image.filename || `Help Image ${imgIndex + 1}`}
+                                                      alt={image?.filename || `Help Image ${imgIndex + 1}`}
                                                       className="w-14 h-14 object-cover rounded-md border mb-2 cursor-pointer"
                                                       onClick={() => { setSelectedDoc({ ...image, url, type: 'image' }); setShowImagePreview(true); }}
                                                     />
@@ -786,7 +788,7 @@ export const ViewSchedulePage = () => {
                                                   <div className="w-14 h-14 flex items-center justify-center border rounded-md text-gray-600 bg-white mb-2"><File className="w-6 h-6" /></div>
                                                 )}
                                                 <span className="text-xs text-center truncate max-w-[120px] mb-2 font-medium">
-                                                  {image.filename || image.document_name || url.split('/').pop() || `File ${imgIndex + 1}`}
+                                                  {image?.filename || image?.document_name || url.split('/').pop() || `File ${imgIndex + 1}`}
                                                 </span>
                                                 {isDownloadable && (
                                                   <Button
@@ -920,16 +922,15 @@ export const ViewSchedulePage = () => {
           <TabsContent value="schedule" className="p-4 sm:p-6">
             <div className="space-y-6">
               {/* Schedule Configuration Card */}
-              <Card className="w-full">
-                <CardHeader className="pb-4 lg:pb-6">
-                  <CardTitle className="flex items-center gap-3 text-lg font-semibold text-[#1A1A1A]">
-                    <div className="w-9 h-9 rounded-[10px] flex items-center justify-center bg-gray-100 shrink-0">
-                      <FileText className="w-[18px] h-[18px]" style={{ color: 'rgba(44, 44, 44, 0.68)' }} />
-                    </div>
-                    <span className="uppercase tracking-wide">Schedule Configuration</span>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="pt-0">
+              <DetailCard
+                icon={
+                  <FileText
+                    className="w-[18px] h-[18px]"
+                    style={{ color: 'rgba(44, 44, 44, 0.68)' }}
+                  />
+                }
+                title="Schedule Configuration"
+              >
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
                     <div className="flex items-start">
                       <span className="text-gray-500 min-w-[140px]">Assignment Type</span>
@@ -1025,8 +1026,7 @@ export const ViewSchedulePage = () => {
                       <span className="text-gray-900 font-medium">{formatDate(assetTask?.end_date)}</span>
                     </div>
                   </div>
-                </CardContent>
-              </Card>
+              </DetailCard>
             </div>
           </TabsContent>
 

@@ -1257,79 +1257,119 @@ td [class*="rounded-full"]:not([role="switch"]) {
   }
 }
 
-/* Task Info Grid Improvements - Responsive Design */
+/* Responsive read-only task and detail field grids. */
 .task-info-enhanced {
   display: grid !important;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)) !important;
-  gap: 16px 32px !important;
-  font-size: 14px !important;
+  grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+  gap: 24px 32px !important;
 }
 
-/* Mobile styles (default - up to 640px) */
-@media (max-width: 640px) {
-  .task-info-enhanced {
-    grid-template-columns: 1fr !important;
-    gap: 12px !important;
-    font-size: 12px !important;
-  }
-}
-
-/* Small screens (sm: 640px and up) */
 @media (min-width: 640px) {
   .task-info-enhanced {
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)) !important;
-    gap: 14px 24px !important;
-    font-size: 13px !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 }
 
-/* Medium screens (md: 768px and up) */
-@media (min-width: 768px) {
-  .task-info-enhanced {
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)) !important;
-    gap: 16px 32px !important;
-    font-size: 14px !important;
-  }
-}
-
-/* Large screens (lg: 1024px and up) */
 @media (min-width: 1024px) {
   .task-info-enhanced {
-    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)) !important;
-    gap: 18px 36px !important;
-    font-size: 14px !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   }
 }
 
-/* Extra large screens (xl: 1280px and up) */
-@media (min-width: 1280px) {
-  .task-info-enhanced {
-    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)) !important;
-    gap: 20px 40px !important;
-    font-size: 15px !important;
-  }
-}
-
-.task-info-row {
+.task-info-enhanced > .task-info-row,
+.task-info-enhanced > .flex {
   display: flex !important;
+  flex-direction: column !important;
   align-items: flex-start !important;
+  gap: 4px !important;
+  min-width: 0;
 }
 
-.task-info-label-enhanced {
-  color: #1a1a1a80 !important;
-  min-width: 140px !important;
+.task-info-enhanced > .task-info-row > span:first-child,
+.task-info-enhanced > .flex > span:first-child {
+  color: var(--color-text-light) !important;
+  min-width: 0 !important;
+  font-size: 12px !important;
   font-weight: 400 !important;
 }
 
-.task-info-separator-enhanced {
-  color: #6b7280 !important;
-  margin: 0 8px !important;
+.task-info-enhanced > .task-info-row > .task-info-separator-enhanced,
+.task-info-enhanced > .flex > span.mx-2 {
+  display: none !important;
 }
 
-.task-info-value-enhanced {
-  color: #1a1a1a !important;
+.task-info-enhanced > .task-info-row > span:last-child,
+.task-info-enhanced > .flex > span:nth-child(3),
+.task-info-enhanced > .flex > span:nth-child(2):not(.mx-2) {
+  color: var(--color-text) !important;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 15px !important;
   font-weight: 500 !important;
-  flex: 1 !important;
+  flex: none !important;
+}
+
+.grid:has(> .flex > span.mx-2):not(:has(input, select, [role="combobox"], button)) {
+  grid-template-columns: minmax(0, 1fr) !important;
+  column-gap: 32px !important;
+  row-gap: 24px !important;
+}
+
+@media (min-width: 640px) {
+  .grid:has(> .flex > span.mx-2):not(:has(input, select, [role="combobox"], button)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  .grid:has(> .flex > span.mx-2):not(:has(input, select, [role="combobox"], button)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+.grid:has(> .flex > span.mx-2):not(:has(input, select, [role="combobox"], button)) > .flex {
+  display: flex !important;
+  min-width: 0;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 4px !important;
+}
+
+.grid:has(> .flex > span.mx-2):not(:has(input, select, [role="combobox"], button)) > .flex > span:first-child {
+  color: var(--color-text-light) !important;
+  width: auto !important;
+  min-width: 0 !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+}
+
+.grid:has(> .flex > span.mx-2):not(:has(input, select, [role="combobox"], button)) > .flex > span.mx-2 {
+  display: none !important;
+}
+
+.grid:has(> .flex > span.mx-2):not(:has(input, select, [role="combobox"], button)) > .flex > span:nth-child(3),
+.grid:has(> .flex > span.mx-2):not(:has(input, select, [role="combobox"], button)) > .flex > span:nth-child(2):not(.mx-2) {
+  color: var(--color-text) !important;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+}
+
+.grid:has(> .flex > span.mx-2):not(:has(input, select, [role="combobox"], button)) > .flex > span:nth-child(2):not(.mx-2) > span:first-child {
+  display: none !important;
+}
+
+@media (min-width: 640px) {
+  .grid:has(> .flex > span.mx-2):not(:has(input, select, [role="combobox"], button)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  .grid:has(> .flex > span.mx-2):not(:has(input, select, [role="combobox"], button)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
 }
 
 /* Mobile styles (default - up to 640px) */
@@ -1830,14 +1870,62 @@ body {
   }
 }
 
-/* Keep field grids consistent without changing grids with explicit spans or action buttons. */
+/* Read-only label/value grids inside shared detail cards use the asset layout. */
+.detail-card-content .grid:has(> div > span.text-gray-500) {
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 32px;
+  row-gap: 24px;
+}
+
+.detail-card-content .grid:has(> div > span.text-gray-500) > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.detail-card-content
+  .grid:has(> div > span.text-gray-500)
+  > div
+  > span.text-gray-500 {
+  color: var(--color-text-light);
+  font-size: 12px;
+}
+
+.detail-card-content
+  .grid:has(> div > span.text-gray-500)
+  > div
+  > span.text-gray-500
+  + span {
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: 500;
+}
+
 @media (min-width: 768px) {
-  :is(.rounded, [class*="rounded-"]) .grid:has(
+  .detail-card-content .grid:has(> div > span.text-gray-500) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .detail-card-content .grid:has(> div > span.text-gray-500) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Keep desktop field grids at three columns without changing shorter grids,
+   explicit spans, action-button grids, or explicitly marked layout grids. */
+@media (min-width: 1024px) {
+  .grid:not(.asset-attachment-grid):has(
       > :nth-child(1):is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, [role="combobox"]),
       > :nth-child(1) :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, [role="combobox"])
     ):has(
       > :nth-child(2):is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, [role="combobox"]),
       > :nth-child(2) :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, [role="combobox"])
+    ):has(
+      > :nth-child(3):is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, [role="combobox"]),
+      > :nth-child(3) :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, [role="combobox"])
     ):not(:has(> [class*="col-span-"], > button:not([role="combobox"]), > div > button:not([role="combobox"]))) {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   }
