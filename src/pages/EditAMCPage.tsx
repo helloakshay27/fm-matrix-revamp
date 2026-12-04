@@ -15,11 +15,68 @@ import { fetchAMCDetails } from '@/store/slices/amcDetailsSlice';
 import { apiClient } from '@/utils/apiClient';
 import { debounce } from 'lodash';
 import { TimeSetupStep } from '@/components/schedule/TimeSetupStep';
+import Select from 'react-select';
 
 interface Service {
   id: string | number;
   service_name: string;
 }
+
+type TimeSetupData = {
+  hourMode: string;
+  minuteMode: string;
+  dayMode: string;
+  monthMode: string;
+  selectedHours: string[];
+  selectedMinutes: string[];
+  selectedWeekdays: string[];
+  selectedDays: string[];
+  selectedMonths: string[];
+  betweenMinuteStart: string;
+  betweenMinuteEnd: string;
+  betweenMonthStart: string;
+  betweenMonthEnd: string;
+};
+
+interface FrequencyConfig {
+  frequency: string;
+  description: string;
+  active: boolean;
+  timeSetupData: TimeSetupData;
+  /**
+   * Cron loaded from the API. Sent back unchanged until the user touches the schedule,
+   * so expressions the time picker can't represent (e.g. "0 9 1 *\/3 *") aren't lost.
+   */
+  originalCron?: string;
+}
+
+// Kept in sync with AddAMCPage
+const FREQUENCY_OPTIONS = [
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'quarterly', label: 'Quarterly' },
+  { value: 'half-yearly', label: 'Half Yearly' },
+  { value: 'yearly', label: 'Yearly' },
+];
+
+const FREQUENCY_LABELS: Record<string, string> = {
+  monthly: 'Monthly',
+  quarterly: 'Quarterly',
+  'half-yearly': 'Half Yearly',
+  yearly: 'Yearly',
+};
+
+const STATUS_OPTIONS = [
+  { value: 'active', label: 'Active' },
+  { value: 'inactive', label: 'Inactive' },
+];
+
+type ExistingFile = {
+  document_url: string;
+  document_name: string;
+  attachment_id: number;
+  /** id of the parent amc_contracts / amc_invoices record, used for _destroy */
+  record_id?: number;
+};
 
 export const EditAMCPage = () => {
   const navigate = useNavigate();
@@ -55,7 +112,8 @@ export const EditAMCPage = () => {
     noOfVisits: '',
     assetsPerDay: '',
     remarks: '',
-    technician: ''
+    technician: '',
+    status: 'active'
   });
 
   // Checklist state
@@ -98,8 +156,13 @@ export const EditAMCPage = () => {
   });
 
   const [existingFiles, setExistingFiles] = useState({
-    contracts: [] as Array<{ document_url: string, document_name: string, attachment_id: number }>,
-    invoices: [] as Array<{ document_url: string, document_name: string, attachment_id: number }>
+    contracts: [] as ExistingFile[],
+    invoices: [] as ExistingFile[]
+  });
+  // Parent attachment records the user removed — sent as *_attributes[][_destroy]=1
+  const [removedRecordIds, setRemovedRecordIds] = useState({
+    contracts: [] as number[],
+    invoices: [] as number[]
   });
 
   const [assetGroups, setAssetGroups] = useState<Array<{ id: number, name: string, sub_groups: Array<{ id: number, name: string }> }>>([]);
@@ -135,6 +198,74 @@ export const EditAMCPage = () => {
     betweenMonthEnd: 'December'
   };
   const [timeSetupData, setTimeSetupData] = useState(initialTimeSetupState);
+
+  // Multi-frequency schedule (same model as AddAMCPage)
+  const [selectedFrequencies, setSelectedFrequencies] = useState<string[]>([]);
+  const [frequencyConfigs, setFrequencyConfigs] = useState<FrequencyConfig[]>([]);
+  const [activeFrequencyTab, setActiveFrequencyTab] = useState(0);
+
+  // Keep frequencyConfigs in sync when selectedFrequencies changes (preserves existing config per frequency)
+  useEffect(() => {
+    setFrequencyConfigs(prev =>
+      selectedFrequencies.map(freq => {
+        const existing = prev.find(c => c.frequency === freq);
+        return existing || {
+          frequency: freq,
+          description: '',
+          active: true,
+          timeSetupData: { ...initialTimeSetupState },
+        };
+      })
+    );
+    setActiveFrequencyTab(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedFrequencies]);
+
+  // Standard 5-field cron (0 = Sunday) — identical to AddAMCPage.buildCronFromTimeData
+  const buildCronFromTimeData = (data: TimeSetupData): string => {
+    const MONTH_MAP: Record<string, number> = {
+      January: 1, February: 2, March: 3, April: 4, May: 5, June: 6,
+      July: 7, August: 8, September: 9, October: 10, November: 11, December: 12,
+    };
+    const WEEKDAY_MAP: Record<string, string> = {
+      Sunday: '0', Monday: '1', Tuesday: '2', Wednesday: '3',
+      Thursday: '4', Friday: '5', Saturday: '6',
+    };
+
+    let minute = '*';
+    let hour = '*';
+    let dayOfMonth = '*';
+    let month = '*';
+    let dayOfWeek = '*';
+
+    if (data.minuteMode === 'specific' && data.selectedMinutes.length > 0) {
+      minute = data.selectedMinutes.join(',');
+    } else if (data.minuteMode === 'between') {
+      const s = parseInt(data.betweenMinuteStart, 10);
+      const e = parseInt(data.betweenMinuteEnd, 10);
+      if (!Number.isNaN(s) && !Number.isNaN(e)) minute = `${s}-${e}`;
+    }
+
+    if (data.hourMode === 'specific' && data.selectedHours.length > 0) {
+      hour = data.selectedHours.join(',');
+    }
+
+    if (data.dayMode === 'weekdays' && data.selectedWeekdays.length > 0) {
+      dayOfWeek = data.selectedWeekdays.map(d => WEEKDAY_MAP[d]).join(',');
+    } else if (data.dayMode === 'specific' && data.selectedDays.length > 0) {
+      dayOfMonth = data.selectedDays.map(d => parseInt(d, 10).toString()).join(',');
+    }
+
+    if (data.monthMode === 'specific' && data.selectedMonths.length > 0) {
+      month = data.selectedMonths.map(m => MONTH_MAP[m].toString()).join(',');
+    } else if (data.monthMode === 'between') {
+      const s = MONTH_MAP[data.betweenMonthStart];
+      const e = MONTH_MAP[data.betweenMonthEnd];
+      if (s && e) month = `${s}-${e}`;
+    }
+
+    return `${minute} ${hour} ${dayOfMonth} ${month} ${dayOfWeek}`;
+  };
 
   // Extract data from Redux state
   // const assets = Array.isArray((assetsData as any)?.assets) ? (assetsData as any).assets : Array.isArray(assetsData) ? assetsData : [];
@@ -215,7 +346,8 @@ export const EditAMCPage = () => {
   }, [assetQuery]);
 
   // Parse cron expression to time setup data
-  const parseCronToTimeSetup = (cronExpression?: string | null) => {
+  // `standard` = 5-field cron with 0=Sunday (used by frequency_configs); otherwise legacy 1=Sunday
+  const parseCronToTimeSetup = (cronExpression?: string | null, standard = false) => {
     if (!cronExpression || typeof cronExpression !== 'string') {
       return initialTimeSetupState;
     }
@@ -252,10 +384,15 @@ export const EditAMCPage = () => {
     }
 
     // Parse days
-    const weekdayMap: Record<string, string> = {
-      '1': 'Sunday', '2': 'Monday', '3': 'Tuesday', '4': 'Wednesday',
-      '5': 'Thursday', '6': 'Friday', '7': 'Saturday'
-    };
+    const weekdayMap: Record<string, string> = standard
+      ? {
+        '0': 'Sunday', '1': 'Monday', '2': 'Tuesday', '3': 'Wednesday',
+        '4': 'Thursday', '5': 'Friday', '6': 'Saturday', '7': 'Sunday'
+      }
+      : {
+        '1': 'Sunday', '2': 'Monday', '3': 'Tuesday', '4': 'Wednesday',
+        '5': 'Thursday', '6': 'Friday', '7': 'Saturday'
+      };
 
     if (dayOfWeek !== '?' && dayOfWeek !== '*') {
       timeSetup.dayMode = 'weekdays';
@@ -263,7 +400,8 @@ export const EditAMCPage = () => {
       timeSetup.selectedDays = [];
     } else if (dayOfMonth !== '?' && dayOfMonth !== '*') {
       timeSetup.dayMode = 'specific';
-      timeSetup.selectedDays = dayOfMonth.split(',').map(d => d);
+      // TimeSetupStep's day options are zero-padded ("05")
+      timeSetup.selectedDays = dayOfMonth.split(',').map(d => d.padStart(2, '0'));
       timeSetup.selectedWeekdays = [];
     } else {
       timeSetup.dayMode = 'all';
@@ -394,8 +532,44 @@ export const EditAMCPage = () => {
         noOfVisits: data.no_of_visits?.toString() || '',
         assetsPerDay: data.assets_per_day?.toString() || '',
         remarks: data.remarks || '',
-        technician: technicianId
+        technician: technicianId,
+        status: typeof data.status === 'string' && data.status
+          ? data.status.toLowerCase()
+          : data.active === false ? 'inactive' : 'active'
       });
+
+      // Frequency configs: prefer an explicit frequency_configs array, else derive from visit_logs_by_frequency
+      const rawFreqConfigs: any[] = Array.isArray(data.frequency_configs) && data.frequency_configs.length > 0
+        ? data.frequency_configs
+        : Array.isArray(data.visit_logs_by_frequency)
+          ? data.visit_logs_by_frequency.filter((g: any) => g?.frequency_config_id != null)
+          : [];
+      const loadedConfigs: FrequencyConfig[] = [];
+      rawFreqConfigs.forEach((cfg: any) => {
+        const freq = String(cfg?.frequency || '').toLowerCase();
+        if (!freq || loadedConfigs.some(c => c.frequency === freq)) return;
+        const cron = cfg.cron_expression || '';
+        loadedConfigs.push({
+          frequency: freq,
+          description: cfg.description || '',
+          active: cfg.active === undefined || cfg.active === null ? true : cfg.active === true || cfg.active === 'true',
+          timeSetupData: parseCronToTimeSetup(cron, true),
+          originalCron: cron || undefined,
+        });
+      });
+      // No configs → falls back to the single time_expression schedule (legacy AMCs)
+      setFrequencyConfigs(loadedConfigs);
+      setSelectedFrequencies(loadedConfigs.map(c => c.frequency));
+
+      // Checklist settings (only if the API returns them)
+      if (data.create_checklist !== undefined && data.create_checklist !== null) {
+        setCreateChecklist(data.create_checklist === true || data.create_checklist === 'true');
+        setChecklistFields({
+          templateId: data.tmp_custom_form_id ? String(data.tmp_custom_form_id) : '',
+          graceTimeType: data.grace_time_type || '',
+          graceTimeValue: data.grace_time_value != null ? String(data.grace_time_value) : '',
+        });
+      }
 
       // Extract service names from amc_services for Group type display
       if (Array.isArray(data.amc_services) && data.amc_services.length > 0) {
@@ -406,13 +580,20 @@ export const EditAMCPage = () => {
       }
 
       // Extract and flatten contract/invoice documents for preview
-      const contracts = Array.isArray(data.amc_contracts)
-        ? data.amc_contracts.flatMap((c: any) => Array.isArray(c.documents) ? c.documents : [])
-        : [];
-      const invoices = Array.isArray(data.amc_invoices)
-        ? data.amc_invoices.flatMap((c: any) => Array.isArray(c.documents) ? c.documents : [])
-        : [];
-      setExistingFiles({ contracts, invoices });
+      // Keep the parent record id on each document so removal can send *_attributes[][_destroy]
+      const flattenDocs = (records: any): ExistingFile[] =>
+        Array.isArray(records)
+          ? records.flatMap((c: any) =>
+            Array.isArray(c.documents)
+              ? c.documents.map((doc: any) => ({ ...doc, record_id: c.id }))
+              : []
+          )
+          : [];
+      setExistingFiles({
+        contracts: flattenDocs(data.amc_contracts),
+        invoices: flattenDocs(data.amc_invoices),
+      });
+      setRemovedRecordIds({ contracts: [], invoices: [] });
 
       // Parse and set time setup data from cron expression
       if (data.time_expression || data.cron_expression) {
@@ -476,11 +657,22 @@ export const EditAMCPage = () => {
     }));
   };
 
+  // Removal is per parent record (the backend destroys amc_contracts/amc_invoices records via _destroy),
+  // so every document belonging to the same record is removed from the list together.
   const removeExistingFile = (type: 'contracts' | 'invoices', attachmentId: number) => {
+    const target = existingFiles[type].find(file => file.attachment_id === attachmentId);
+    const recordId = target?.record_id;
     setExistingFiles(prev => ({
       ...prev,
-      [type]: prev[type].filter(file => file.attachment_id !== attachmentId)
+      [type]: prev[type].filter(file =>
+        recordId != null ? file.record_id !== recordId : file.attachment_id !== attachmentId
+      )
     }));
+    if (recordId != null) {
+      setRemovedRecordIds(prev => (
+        prev[type].includes(recordId) ? prev : { ...prev, [type]: [...prev[type], recordId] }
+      ));
+    }
   };
 
   // Fetch data using Redux slices (assets/services) & direct suppliers
@@ -899,12 +1091,28 @@ export const EditAMCPage = () => {
       sendData.append('pms_asset_amc[amc_start_date]', formData.startDate);
       sendData.append('pms_asset_amc[amc_end_date]', formData.endDate);
       sendData.append('pms_asset_amc[amc_first_service]', formData.firstService);
-      sendData.append('pms_asset_amc[amc_frequency]', formData.paymentTerms);
+      // amc_frequency = first selected frequency (same as AddAMCPage), not the payment term
+      if (selectedFrequencies.length > 0) {
+        sendData.append('pms_asset_amc[amc_frequency]', selectedFrequencies[0]);
+      }
       sendData.append('pms_asset_amc[amc_period]', `${formData.startDate} - ${formData.endDate}`);
       sendData.append('pms_asset_amc[no_of_visits]', parseInt(formData.noOfVisits).toString());
       sendData.append('pms_asset_amc[assets_per_day]', formData.assetsPerDay || '');
       sendData.append('pms_asset_amc[payment_term]', formData.paymentTerms);
       sendData.append('pms_asset_amc[remarks]', formData.remarks || '');
+      sendData.append('pms_asset_amc[status]', formData.status || 'active');
+      sendData.append('pms_asset_amc[checklist_type]', formData.details === 'Service' ? 'Service' : 'Asset');
+
+      // Per-frequency schedules
+      frequencyConfigs.forEach((cfg, idx) => {
+        sendData.append(`frequency_configs[${idx}][frequency]`, cfg.frequency);
+        sendData.append(`frequency_configs[${idx}][description]`, cfg.description || '');
+        sendData.append(`frequency_configs[${idx}][active]`, String(cfg.active));
+        sendData.append(
+          `frequency_configs[${idx}][cron_expression]`,
+          cfg.originalCron ?? buildCronFromTimeData(cfg.timeSetupData)
+        );
+      });
 
       // Checklist fields
       sendData.append('pms_asset_amc[create_checklist]', String(createChecklist));
@@ -964,6 +1172,16 @@ export const EditAMCPage = () => {
       });
       existingFiles.invoices.forEach(file => {
         sendData.append('pms_asset_amc[existing_invoice_ids][]', file.attachment_id.toString());
+      });
+
+      // Removed attachment records
+      removedRecordIds.contracts.forEach((recordId, idx) => {
+        sendData.append(`pms_asset_amc[amc_contracts_attributes][${idx}][id]`, String(recordId));
+        sendData.append(`pms_asset_amc[amc_contracts_attributes][${idx}][_destroy]`, '1');
+      });
+      removedRecordIds.invoices.forEach((recordId, idx) => {
+        sendData.append(`pms_asset_amc[amc_invoices_attributes][${idx}][id]`, String(recordId));
+        sendData.append(`pms_asset_amc[amc_invoices_attributes][${idx}][_destroy]`, '1');
       });
 
       sendData.append('subaction', 'save');
@@ -1031,6 +1249,11 @@ export const EditAMCPage = () => {
     servicesLoading,
     loading,
     timeSetupData,
+    createChecklist,
+    checklistFields,
+    selectedFrequencies,
+    frequencyConfigs,
+    removedRecordIds,
   ]);
 
   // Build cron expression from time setup data
@@ -1984,7 +2207,21 @@ export const EditAMCPage = () => {
             sx={{ mb: 3 }}
           />
 
-          <div />
+          <TextField
+            disabled
+            label="Status"
+            fullWidth
+            value={STATUS_OPTIONS.find(o => o.value === formData.status)?.label || formData.status}
+            sx={{ mb: 3 }}
+          />
+
+          <TextField
+            disabled
+            label="AMC Frequency"
+            fullWidth
+            value={selectedFrequencies.map(f => FREQUENCY_LABELS[f] || f).join(', ') || 'Not selected'}
+            sx={{ mb: 3 }}
+          />
         </div>
       </CardContent>
     </Card>
@@ -2011,6 +2248,25 @@ export const EditAMCPage = () => {
             </CardTitle>
           </CardHeader>
         )}
+        {frequencyConfigs.length > 0 ? (
+          <CardContent className="p-4 space-y-3">
+            {frequencyConfigs.map(cfg => (
+              <div key={cfg.frequency} className="text-sm text-[#1a1a1a] bg-[var(--color-bg)] p-3 rounded space-y-1">
+                <div className="font-semibold">
+                  {FREQUENCY_LABELS[cfg.frequency] || cfg.frequency}
+                  <span className={`ml-2 text-xs font-medium ${cfg.active ? 'text-brand-success' : 'text-gray-500'}`}>
+                    {cfg.active ? 'Active' : 'Inactive'}
+                  </span>
+                </div>
+                {cfg.description && <div><span className="font-semibold">Description:</span> {cfg.description}</div>}
+                <div>
+                  <span className="font-semibold">Cron:</span>{' '}
+                  <span className="font-mono">{cfg.originalCron ?? buildCronFromTimeData(cfg.timeSetupData)}</span>
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        ) : (
         <CardContent className="p-4">
           <div className="mb-3 text-sm text-[#1a1a1a] space-y-1">
             <div><span className="font-semibold">Hours:</span> {hours}</div>
@@ -2021,6 +2277,7 @@ export const EditAMCPage = () => {
           </div>
           <TimeSetupStep data={timeSetupData} hideTitle disabled showEditButton={false} />
         </CardContent>
+        )}
       </Card>
     );
   };
@@ -3121,6 +3378,67 @@ export const EditAMCPage = () => {
                         />
                       </div>
 
+                      <div>
+                        <FormControl fullWidth variant="outlined">
+                          <InputLabel id="amc-status-select-label" shrink>Status</InputLabel>
+                          <MuiSelect
+                            labelId="amc-status-select-label"
+                            label="Status"
+                            value={formData.status}
+                            onChange={e => handleInputChange('status', String(e.target.value))}
+                            disabled={updateLoading}
+                            sx={fieldStyles}
+                          >
+                            {STATUS_OPTIONS.map(opt => (
+                              <MenuItem key={opt.value} value={opt.value}>{opt.label}</MenuItem>
+                            ))}
+                          </MuiSelect>
+                        </FormControl>
+                      </div>
+
+                      {/* AMC Frequency multi-select (drives the per-frequency schedule tabs) */}
+                      <div className="md:col-span-3">
+                        <Box sx={{ fontSize: '14px', mb: 1, fontWeight: 500, color: '#444' }}>
+                          AMC Frequency
+                        </Box>
+                        <Select
+                          isMulti
+                          options={FREQUENCY_OPTIONS}
+                          value={FREQUENCY_OPTIONS.filter(o => selectedFrequencies.includes(o.value))}
+                          onChange={(selected: any) => {
+                            setSelectedFrequencies(selected ? selected.map((s: any) => s.value) : []);
+                          }}
+                          isClearable
+                          closeMenuOnSelect={false}
+                          hideSelectedOptions={false}
+                          placeholder="Select Frequencies (optional)"
+                          isDisabled={updateLoading}
+                          styles={{
+                            control: (base, state) => ({
+                              ...base,
+                              minHeight: '40px',
+                              borderRadius: '4px',
+                              borderColor: state.isFocused ? 'var(--color-primary)' : '#c4c4c4',
+                              boxShadow: 'none',
+                              '&:hover': { borderColor: 'var(--color-primary)' },
+                            }),
+                            menu: (base) => ({ ...base, zIndex: 9999 }),
+                            option: (base, state) => ({
+                              ...base,
+                              backgroundColor: state.isFocused ? 'var(--color-primary-selected)' : '#fff',
+                              color: '#000',
+                              cursor: 'pointer',
+                            }),
+                            multiValue: (base) => ({ ...base, backgroundColor: 'var(--color-primary-light)' }),
+                            multiValueLabel: (base) => ({ ...base, color: 'var(--color-primary)', fontWeight: 500 }),
+                            multiValueRemove: (base) => ({
+                              ...base, color: 'var(--color-primary)',
+                              ':hover': { backgroundColor: 'var(--color-primary)', color: '#fff' },
+                            }),
+                          }}
+                        />
+                      </div>
+
                       <div className="md:col-span-3">
                         <TextField
                           id="remarks"
@@ -3194,16 +3512,94 @@ export const EditAMCPage = () => {
                   background: '#FFF',
                   boxShadow: '0 4px 14.2px 0 rgba(0, 0, 0, 0.10)'
                 }}>
-                  <CardContent className="p-4">
-                    <TimeSetupStep
-                      data={timeSetupData}
-                      onChange={(field, value) => {
-                        setTimeSetupData(prev => ({ ...prev, [field]: value }));
-                      }}
-                      hideTitle
-                      showEditButton={false}
-                    />
-                  </CardContent>
+                  {frequencyConfigs.length > 0 ? (
+                    <CardContent className="p-0">
+                      {/* One tab per selected frequency */}
+                      <div className="flex border-b border-gray-200 overflow-x-auto">
+                        {frequencyConfigs.map((cfg, idx) => (
+                          <button
+                            key={cfg.frequency}
+                            type="button"
+                            onClick={() => setActiveFrequencyTab(idx)}
+                            className={`px-5 py-3 text-sm font-medium whitespace-nowrap transition-colors ${activeFrequencyTab === idx
+                              ? 'border-b-2 border-brand text-brand bg-white'
+                              : 'text-gray-500 hover:text-brand bg-[var(--color-bg)]'
+                              }`}
+                          >
+                            {FREQUENCY_LABELS[cfg.frequency] || cfg.frequency}
+                          </button>
+                        ))}
+                      </div>
+
+                      {frequencyConfigs.map((cfg, idx) => (
+                        <div key={cfg.frequency} className={idx === activeFrequencyTab ? 'block p-4' : 'hidden'}>
+                          <div className="flex items-center gap-4 mb-4">
+                            <div className="flex-1">
+                              <TextField
+                                label="Description"
+                                placeholder={`Description for ${FREQUENCY_LABELS[cfg.frequency] || cfg.frequency}`}
+                                fullWidth
+                                size="small"
+                                value={cfg.description}
+                                disabled={updateLoading}
+                                onChange={e => {
+                                  const val = e.target.value;
+                                  setFrequencyConfigs(prev => prev.map((c, i) => i === idx ? { ...c, description: val } : c));
+                                }}
+                              />
+                            </div>
+                            <label className="flex items-center gap-2 cursor-pointer shrink-0">
+                              <span className="text-sm font-medium text-[#1a1a1a]">Active</span>
+                              <Switch
+                                checked={cfg.active}
+                                disabled={updateLoading}
+                                onChange={e => {
+                                  const val = e.target.checked;
+                                  setFrequencyConfigs(prev => prev.map((c, i) => i === idx ? { ...c, active: val } : c));
+                                }}
+                                sx={{
+                                  '& .MuiSwitch-switchBase.Mui-checked': { color: 'var(--color-primary)' },
+                                  '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { backgroundColor: 'var(--color-primary)' },
+                                }}
+                              />
+                            </label>
+                          </div>
+
+                          <div className="mb-3 text-sm bg-[var(--color-bg)] p-3 rounded">
+                            <span className="font-semibold text-[#1a1a1a]">Cron Expression:</span>{' '}
+                            <span className="font-mono text-brand">
+                              {cfg.originalCron ?? buildCronFromTimeData(cfg.timeSetupData)}
+                            </span>
+                          </div>
+
+                          <TimeSetupStep
+                            data={cfg.timeSetupData}
+                            onChange={(field, value) => {
+                              // Once edited, the schedule is rebuilt from the picker instead of the loaded cron
+                              setFrequencyConfigs(prev => prev.map((c, i) =>
+                                i === idx
+                                  ? { ...c, originalCron: undefined, timeSetupData: { ...c.timeSetupData, [field]: value } }
+                                  : c
+                              ));
+                            }}
+                            hideTitle
+                            showEditButton={false}
+                          />
+                        </div>
+                      ))}
+                    </CardContent>
+                  ) : (
+                    <CardContent className="p-4">
+                      <TimeSetupStep
+                        data={timeSetupData}
+                        onChange={(field, value) => {
+                          setTimeSetupData(prev => ({ ...prev, [field]: value }));
+                        }}
+                        hideTitle
+                        showEditButton={false}
+                      />
+                    </CardContent>
+                  )}
                 </Card>
 
                 {/* Create Checklist */}
