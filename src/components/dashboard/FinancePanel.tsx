@@ -26,7 +26,7 @@ import { extractAiInsights, type FinanceTile, type FinanceTileOk, type FinanceTi
 // most-urgent tier uses the deeper terra-dk orange instead of red.
 
 /** Small placeholder for a widget whose backing field the finance dashboard API doesn't provide (yet) or returned empty. */
-function EmptyStateCard({
+export function EmptyStateCard({
   title,
   subtitle,
   message,

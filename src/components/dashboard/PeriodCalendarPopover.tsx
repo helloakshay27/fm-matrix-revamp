@@ -38,6 +38,9 @@ export function PeriodCalendarPopover({ initialRange, mode, onApply, onReset, on
   // Range mode: the first click is held here until the second click completes the range.
   const [pendingStart, setPendingStart] = useState<Date | null>(null);
   const [hover, setHover] = useState<Date | null>(null);
+  // Jump pickers: click the month / year in the header to choose it directly instead of paging arrow by arrow.
+  const [panel, setPanel] = useState<"days" | "months" | "years">("days");
+  const [yearPageStart, setYearPageStart] = useState(() => applied.to.getFullYear() - 5);
 
   const apply = (range: PeriodRange) => {
     onApply(range);
@@ -80,15 +83,36 @@ export function PeriodCalendarPopover({ initialRange, mode, onApply, onReset, on
   const hint =
     mode === "month" ? "Pick a month" : mode === "day" ? "Pick a date" : pendingStart ? "Pick end date" : "Pick start date";
 
+  const yearMode = panel === "years";
+  const monthJump = panel === "months";
   const goPrev = () =>
-    setView((v) => (mode === "month" ? new Date(v.getFullYear() - 1, 0, 1) : new Date(v.getFullYear(), v.getMonth() - 1, 1)));
+    yearMode
+      ? setYearPageStart((y) => y - 12)
+      : setView((v) =>
+          mode === "month" || monthJump ? new Date(v.getFullYear() - 1, v.getMonth(), 1) : new Date(v.getFullYear(), v.getMonth() - 1, 1)
+        );
   const goNext = () =>
-    setView((v) => (mode === "month" ? new Date(v.getFullYear() + 1, 0, 1) : new Date(v.getFullYear(), v.getMonth() + 1, 1)));
+    yearMode
+      ? setYearPageStart((y) => y + 12)
+      : setView((v) =>
+          mode === "month" || monthJump ? new Date(v.getFullYear() + 1, v.getMonth(), 1) : new Date(v.getFullYear(), v.getMonth() + 1, 1)
+        );
+  const openYears = () => {
+    setYearPageStart(view.getFullYear() - 5);
+    setPanel("years");
+  };
+  const chooseYear = (year: number) => {
+    // Keep the month, but never land on a future month.
+    const month = year === today.getFullYear() ? Math.min(view.getMonth(), today.getMonth()) : view.getMonth();
+    setView(new Date(year, month, 1));
+    setPanel(mode === "month" ? "days" : "months");
+  };
+  const chooseMonth = (monthIndex: number) => {
+    setView(new Date(view.getFullYear(), monthIndex, 1));
+    setPanel("days");
+  };
 
-  const title =
-    mode === "month"
-      ? String(view.getFullYear())
-      : view.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  const monthName = view.toLocaleDateString("en-US", { month: "long" });
 
   // 6 weeks starting on the Sunday on/before the 1st, so the grid height never jumps between months.
   const firstCell = new Date(view.getFullYear(), view.getMonth(), 1 - new Date(view.getFullYear(), view.getMonth(), 1).getDay());
@@ -100,14 +124,57 @@ export function PeriodCalendarPopover({ initialRange, mode, onApply, onReset, on
         <button type="button" className="pc-nav" onClick={goPrev} aria-label="Previous">
           <ChevronLeft className="h-4 w-4" />
         </button>
-        <div className="pc-title">{title}</div>
+        <div className="pc-title">
+          {yearMode ? (
+            `${yearPageStart} – ${yearPageStart + 11}`
+          ) : (
+            <>
+              {mode !== "month" && (
+                <button type="button" className="pc-title-btn" onClick={() => setPanel(monthJump ? "days" : "months")}>
+                  {monthName}
+                </button>
+              )}
+              <button type="button" className="pc-title-btn" onClick={openYears}>
+                {view.getFullYear()}
+              </button>
+            </>
+          )}
+        </div>
         <button type="button" className="pc-nav" onClick={goNext} aria-label="Next">
           <ChevronRight className="h-4 w-4" />
         </button>
       </div>
-      <div className="pc-hint">{hint}</div>
+      <div className="pc-hint">{yearMode ? "Pick a year" : monthJump ? "Pick a month" : hint}</div>
 
-      {mode === "month" ? (
+      {yearMode ? (
+        <div className="pc-months">
+          {Array.from({ length: 12 }, (_, i) => yearPageStart + i).map((year) => (
+            <button
+              key={year}
+              type="button"
+              disabled={year > today.getFullYear()}
+              onClick={() => chooseYear(year)}
+              className={cn("pc-month", year === view.getFullYear() && "edge")}
+            >
+              {year}
+            </button>
+          ))}
+        </div>
+      ) : monthJump ? (
+        <div className="pc-months">
+          {MONTHS.map((label, index) => (
+            <button
+              key={label}
+              type="button"
+              disabled={new Date(view.getFullYear(), index, 1) > today}
+              onClick={() => chooseMonth(index)}
+              className={cn("pc-month", index === view.getMonth() && "edge")}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : mode === "month" ? (
         <div className="pc-months">
           {MONTHS.map((label, index) => {
             const monthStart = new Date(view.getFullYear(), index, 1);

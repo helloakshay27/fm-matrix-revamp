@@ -162,6 +162,14 @@ import {
   fetchCustomersAiInsight,
   fetchEventsAiInsight,
   type AiInsightRecord,
+  fetchSecurityEndpoint,
+  fetchUtilityEndpoint,
+  UTILITY_ENDPOINTS,
+  type UtilityEndpoint,
+  type UtilityResponse,
+  SECURITY_ENDPOINTS,
+  type SecurityEndpoint,
+  type SecurityResponse,
 } from "@/services/fmDashboardAPI";
 
 interface UseFmDashboardModuleArgs {
@@ -1371,4 +1379,102 @@ export function useFinanceDashboardData(rawArgs: UseFmDashboardModuleArgs) {
   }, [enabled, siteIdsKey]);
 
   return { data, loading, error };
+}
+
+// ----------------------------------------------------------------------------
+// Security — one request per endpoint in fm_security_dash.md, all independent
+// ----------------------------------------------------------------------------
+
+export type SecurityDashboardData = Partial<Record<SecurityEndpoint, SecurityResponse | null>>;
+/** Per-endpoint failure message, so a card can say *which* call failed instead of just looking empty. */
+export type SecurityDashboardErrors = Partial<Record<SecurityEndpoint, string>>;
+
+export function useSecurityDashboardData(rawArgs: UseFmDashboardModuleArgs) {
+  const { siteIds, fromDate, toDate, enabled } = useKeepAliveArgs(rawArgs);
+  const [data, setData] = useState<SecurityDashboardData>({});
+  const [errors, setErrors] = useState<SecurityDashboardErrors>({});
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const siteIdsKey = siteIds.join(",");
+
+  useEffect(() => {
+    if (!enabled || siteIds.length === 0) return;
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+
+    const params = { siteIds, fromDate, toDate };
+    Promise.allSettled(SECURITY_ENDPOINTS.map((ep) => fetchSecurityEndpoint(ep, params))).then((results) => {
+      if (cancelled) return;
+      const nextData: SecurityDashboardData = {};
+      const nextErrors: SecurityDashboardErrors = {};
+      results.forEach((r, i) => {
+        const ep = SECURITY_ENDPOINTS[i];
+        if (r.status === "fulfilled") nextData[ep] = r.value;
+        else nextErrors[ep] = r.reason instanceof Error ? r.reason.message : String(r.reason);
+      });
+      setData(nextData);
+      setErrors(nextErrors);
+      // Toast only when everything failed; partial failures are shown on the affected cards.
+      if (Object.keys(nextErrors).length === results.length) {
+        setError(Object.values(nextErrors)[0] ?? "Failed to load security dashboard data");
+      }
+      setLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, siteIdsKey, fromDate, toDate]);
+
+  return { data, errors, loading, error };
+}
+
+// ----------------------------------------------------------------------------
+// Utility — one request per endpoint in utility_api_documentation.md, all independent
+// ----------------------------------------------------------------------------
+
+export type UtilityDashboardData = Partial<Record<UtilityEndpoint, UtilityResponse | null>>;
+export type UtilityDashboardErrors = Partial<Record<UtilityEndpoint, string>>;
+
+export function useUtilityDashboardData(rawArgs: UseFmDashboardModuleArgs) {
+  const { siteIds, fromDate, toDate, enabled } = useKeepAliveArgs(rawArgs);
+  const [data, setData] = useState<UtilityDashboardData>({});
+  const [errors, setErrors] = useState<UtilityDashboardErrors>({});
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const siteIdsKey = siteIds.join(",");
+
+  useEffect(() => {
+    if (!enabled || siteIds.length === 0) return;
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+
+    const params = { siteIds, fromDate, toDate };
+    Promise.allSettled(UTILITY_ENDPOINTS.map((ep) => fetchUtilityEndpoint(ep, params))).then((results) => {
+      if (cancelled) return;
+      const nextData: UtilityDashboardData = {};
+      const nextErrors: UtilityDashboardErrors = {};
+      results.forEach((r, i) => {
+        const ep = UTILITY_ENDPOINTS[i];
+        if (r.status === "fulfilled") nextData[ep] = r.value;
+        else nextErrors[ep] = r.reason instanceof Error ? r.reason.message : String(r.reason);
+      });
+      setData(nextData);
+      setErrors(nextErrors);
+      if (Object.keys(nextErrors).length === results.length) {
+        setError(Object.values(nextErrors)[0] ?? "Failed to load utility dashboard data");
+      }
+      setLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, siteIdsKey, fromDate, toDate]);
+
+  return { data, errors, loading, error };
 }

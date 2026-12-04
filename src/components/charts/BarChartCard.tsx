@@ -16,6 +16,7 @@ import { useState, type ReactNode } from "react";
 import { BarChart3, Info } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { topRoundedShape } from "@/components/analytics-ui/stackedBarShape";
 import { VEDA_BAR_PALETTE, VEDA_BAR_COLOR, getVedaBarColor } from "@/styles/vedaTheme";
 import type { ChartInsightTone } from "./PieChartCard";
 
@@ -267,7 +268,21 @@ export function BarChartCard({
                   dataKey={s.dataKey}
                   name={s.name}
                   fill={resolvedSeriesColors[seriesIndex % resolvedSeriesColors.length]}
-                  radius={isHorizontal ? [0, 4, 4, 0] : [4, 4, 0, 0]}
+                  // Stacked segments: only the outermost one is rounded, otherwise every junction shows a notch
+                  // of background between the bars. Vertical stacks use a shape that rounds the top-most
+                  // non-zero segment per category; horizontal stacks round just the last series.
+                  radius={
+                    isHorizontal
+                      ? stacked && seriesIndex < series.length - 1
+                        ? [0, 0, 0, 0]
+                        : [0, 4, 4, 0]
+                      : [4, 4, 0, 0]
+                  }
+                  shape={
+                    stacked && !isHorizontal
+                      ? topRoundedShape(series.slice(seriesIndex + 1).map((later) => later.dataKey))
+                      : undefined
+                  }
                   maxBarSize={isHorizontal ? 22 : 40}
                   stackId={stacked ? "stack" : undefined}
                 >

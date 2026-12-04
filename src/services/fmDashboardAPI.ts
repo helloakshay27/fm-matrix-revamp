@@ -2349,3 +2349,75 @@ export function fetchPatrolling(
     params
   );
 }
+
+// ============================================================================
+// Security (Gate Passes, Patrol, Visitors, Vehicles) — see fm_security_dash.md
+// ============================================================================
+
+/** Every Security endpoint the Revamp dashboard reads, mapped to its folder under /fm_dashboard/. */
+export const SECURITY_ENDPOINT_GROUPS = {
+  gatepass_overview: "gatepass",
+  gatepass_reconciliation: "gatepass",
+  gatepass_category_wise_material_movement: "gatepass",
+  gatepass_inward_vs_outward_trend: "gatepass",
+  patrolling_overview: "patrolling",
+  patrolling_trend: "patrolling",
+  patrolling_guard_performance: "patrolling",
+  patrolling_location_analysis: "patrolling",
+  patrolling_tickets_by_category: "patrolling",
+  patrolling_ticket_link_and_staff: "patrolling",
+  patrolling_completion_by_shift: "patrolling",
+  patrolling_incident_severity: "patrolling",
+  visitors_overview: "visitors",
+  visitors_inside_vs_exited: "visitors",
+  visitors_breakdown: "visitors",
+  visitors_trend_and_peak_hours: "visitors",
+  top_visiting_companies: "visitors",
+  guest_vehicle_host_concentration: "visitors",
+  vehicle_insurance_status: "vehicle",
+} as const;
+
+export type SecurityEndpoint = keyof typeof SECURITY_ENDPOINT_GROUPS;
+export const SECURITY_ENDPOINTS = Object.keys(SECURITY_ENDPOINT_GROUPS) as SecurityEndpoint[];
+
+/** Raw response — `{ success, message, <endpoint>: {...}, filters }`; the inner shape varies, so the UI reads it defensively. */
+export type SecurityResponse = Record<string, unknown>;
+
+export function fetchSecurityEndpoint(endpoint: SecurityEndpoint, params: FmDashboardParams): Promise<SecurityResponse> {
+  return fetchFmDashboardJson<SecurityResponse>(
+    `/fm_dashboard/${SECURITY_ENDPOINT_GROUPS[endpoint]}/${endpoint}.json`,
+    params
+  );
+}
+
+// ============================================================================
+// Utility (Energy, Water, STP, Readings, Billing, EV, Solar) — see utility_api_documentation.md
+// ============================================================================
+
+export const UTILITY_ENDPOINTS = [
+  "stp_monitoring",
+  "utility_cost_summary",
+  "grid_consumption_trend",
+  "actual_vs_predicted_trend",
+  "maximum_recorded_power",
+  "energy_tree",
+  "site_benchmark",
+  "generation_sources_status",
+  "dg_readings_and_carbon_footprint",
+  "solar_generation_and_status",
+  "wind_hydro_external_purchase",
+  "water_monitoring_and_consumption",
+  "meter_health_and_billing",
+  "meter_dark_and_customer_consumption",
+  "carbon_sustainability_score",
+  "ev_charging_status",
+] as const;
+
+export type UtilityEndpoint = (typeof UTILITY_ENDPOINTS)[number];
+
+/** Raw response — the inner shape isn't documented, so the UI reads it defensively (see securityData.ts). */
+export type UtilityResponse = Record<string, unknown>;
+
+export function fetchUtilityEndpoint(endpoint: UtilityEndpoint, params: FmDashboardParams): Promise<UtilityResponse> {
+  return fetchFmDashboardJson<UtilityResponse>(`/fm_dashboard/utility/energy/${endpoint}.json`, params);
+}

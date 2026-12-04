@@ -38,6 +38,8 @@ interface ModuleSectionProps {
   visibleKeys?: Set<string>;
   /** Sub-tab currently selected; when set (and not a My Dashboard preview) only the matching section renders. */
   activeSection?: string;
+  /** Card keys in one row that should share the tallest card's height. */
+  equalGroups?: string[][];
   registerRef: (key: string) => (el: HTMLDivElement | null) => void;
 }
 
@@ -50,6 +52,7 @@ export function ModuleSection({
   items,
   visibleKeys,
   activeSection,
+  equalGroups,
   registerRef,
 }: ModuleSectionProps) {
   if (activeSection && !visibleKeys && activeSection !== id) return null;
@@ -62,6 +65,7 @@ export function ModuleSection({
         moduleKey={moduleKey}
         subTab={subTab}
         visibleKeys={visibleKeys}
+        equalGroups={equalGroups}
       />
     </div>
   );
