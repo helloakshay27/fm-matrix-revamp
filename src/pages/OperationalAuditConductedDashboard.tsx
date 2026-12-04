@@ -94,24 +94,45 @@ export const OperationalAuditConductedDashboard = () => {
       return;
     }
 
+    const toastId = toast.loading("Generating PDF report...");
     try {
       const response = await apiClient.get(printPdfUrl, {
         responseType: "blob",
       });
 
-      const blob = new Blob([response.data], { type: "application/pdf" });
+      const responseBlob: Blob = response.data;
+
+      // Backend may return JSON (e.g. an error) instead of the PDF
+      if (responseBlob.type && responseBlob.type.includes("application/json")) {
+        const json = JSON.parse(await responseBlob.text());
+        throw new Error(json?.error || json?.message || "PDF not available");
+      }
+
+      // Use filename from Content-Disposition if the backend sends one
+      const disposition: string = response.headers?.["content-disposition"] || "";
+      const match = disposition.match(/filename\*?=(?:UTF-8'')?["']?([^"';]+)["']?/i);
+      const fileName = match?.[1]
+        ? decodeURIComponent(match[1])
+        : `audit_report_${auditId}.pdf`;
+
+      const blob = new Blob([responseBlob], { type: "application/pdf" });
       const blobUrl = window.URL.createObjectURL(blob);
-      window.open(blobUrl, "_blank");
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
       captureAuditEvent("Report opened");
 
       setTimeout(() => {
         window.URL.revokeObjectURL(blobUrl);
-      }, 100);
+      }, 1000);
 
-      toast.success("Opening PDF report...");
-    } catch (error) {
-      console.error("Error opening PDF:", error);
-      toast.error("Failed to open PDF report");
+      toast.success("PDF report downloaded", { id: toastId });
+    } catch (error: any) {
+      console.error("Error downloading PDF:", error);
+      toast.error(error?.message || "Failed to download PDF report", { id: toastId });
     }
   };
 
