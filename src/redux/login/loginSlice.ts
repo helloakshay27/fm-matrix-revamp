@@ -2,6 +2,7 @@ import { createAsyncThunk } from "@reduxjs/toolkit";
 import axios from "axios";
 import createApiSlice from "../createApiSlice";
 import { Company, Site } from "@/components/Header";
+import { unwrap } from "@/utils/responseCrypto";
 
 export interface CompanyListResponse {
     code: number;
@@ -54,7 +55,7 @@ export const login = createAsyncThunk(
                 }
             );
 
-            return response.data;
+            return await unwrap(response.data);
         } catch (error) {
             const message =
                 error.response?.data?.message || error.message || "Failed to Login";

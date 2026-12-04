@@ -1,5 +1,6 @@
 import { apiClient } from "@/utils/apiClient";
 import { getUser, getToken } from "@/utils/auth";
+import { unwrap } from "@/utils/responseCrypto";
 
 export interface SubFunction {
   sub_function_id: number;
@@ -62,15 +63,18 @@ export const permissionService = {
         `${window.location.hostname === "web.gophygital.work" && currentOrgId === "34" ? "/pms/users/get_role.json" : "/pms/users/get_user_role.json"}`
       );
 
-      if (response.data.success) {
+      // The body may carry the payload as `encrypted_data`.
+      const role = await unwrap(response.data);
+
+      if (role.success) {
         // Store display name and role name in local storage
-        if (response.data.display_name) {
-          localStorage.setItem("user_display_name", response.data.display_name);
+        if (role.display_name) {
+          localStorage.setItem("user_display_name", role.display_name);
         }
-        if (response.data.role_name) {
-          localStorage.setItem("user_role_name", response.data.role_name);
+        if (role.role_name) {
+          localStorage.setItem("user_role_name", role.role_name);
         }
-        return response.data;
+        return role;
       } else {
         console.error("Failed to fetch user role");
         // Throw specific error for "No Role" case

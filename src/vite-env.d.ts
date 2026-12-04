@@ -15,6 +15,8 @@ interface ImportMetaEnv {
   // query param to /fm/adoption/*. Must not differ between the two, or every
   // TEP-01-scoped metric comes back empty. Defaults to TEP-01.
   readonly VITE_FM_ADOPTION_PROJECT_CODE?: string;
+  // Base64 AES-256 key shared with the API to decrypt sign_in / get_user_role responses.
+  readonly VITE_RESPONSE_ENC_KEY?: string;
   // add more env variables here as needed
 }
 

@@ -9,6 +9,8 @@ import {
   resolveBaseUrlByOrgId,
   storeEmbeddedData,
 } from "@/utils/embeddedMode";
+import { notifyAccessDenied } from "@/utils/accessDenied";
+import { notifyForStatus } from "@/utils/detailErrorToasts";
 
 // Create configured axios instance (do not set a global Content-Type)
 export const apiClient = axios.create({});
@@ -105,6 +107,20 @@ apiClient.interceptors.response.use(
     if (error.response?.status === 401) {
       console.warn("401 Unauthorized - rejecting request without global logout");
       window.dispatchEvent(new CustomEvent("auth:expired"));
+      return Promise.reject(error);
+    }
+
+    // 403 = signed in but not allowed to open this record (e.g. an id changed in the URL).
+    // Keep the session, show the message, and let the screen handle the rejection too.
+    if (error.response?.status === 403) {
+      notifyAccessDenied(error.response?.data?.error);
+      return Promise.reject(error);
+    }
+
+    // 404 on a single-record request: tell the user the record is missing.
+    if (error.response?.status === 404) {
+      const cfg = error.config ?? {};
+      notifyForStatus(404, `${cfg.baseURL ?? ""}${cfg.url ?? ""}`, cfg.method ?? "GET");
       return Promise.reject(error);
     }
 

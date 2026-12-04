@@ -1,6 +1,7 @@
 // @ts-nocheck
 // Authentication utility functions
 import posthog from "posthog-js";
+import { unwrap } from "@/utils/responseCrypto";
 export interface User {
   id: number;
   email: string;
@@ -577,7 +578,8 @@ export const loginUser = async (
     throw error;
   }
 
-  const data = await response.json();
+  // The body may carry the payload as `encrypted_data`.
+  const data = await unwrap(await response.json());
   return data;
 };
 
