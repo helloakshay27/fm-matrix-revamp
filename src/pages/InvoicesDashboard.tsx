@@ -43,6 +43,13 @@ const columns: ColumnConfig[] = [
     draggable: true,
   },
   {
+    key: 'pr_type',
+    label: 'PR Type',
+    sortable: true,
+    defaultVisible: true,
+    draggable: true,
+  },
+  {
     key: 'approved_status',
     label: 'Approved Status',
     sortable: true,
@@ -329,6 +336,10 @@ export const InvoicesDashboard = () => {
             {item.approved_status}
           </span>
         );
+      case "pr_type":
+        return item.pr_type
+          ? item.pr_type.charAt(0).toUpperCase() + item.pr_type.slice(1)
+          : "-";
       default:
         return item[columnKey] || "-";
     }

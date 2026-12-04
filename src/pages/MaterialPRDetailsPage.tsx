@@ -109,6 +109,7 @@ interface Attachment {
 }
 
 interface MaterialPR {
+  invoice_approval_histories: any;
   created_by: string;
   pms_po_inventories: any;
   active?: boolean;
@@ -873,6 +874,8 @@ export const MaterialPRDetailsPage = () => {
     return value;
   };
 
+  const isAllLevelApproved = Boolean(pr?.all_level_approved);
+
   if (loading) {
     return (
       <div className="p-6 bg-white min-h-screen flex items-center justify-center">
@@ -906,21 +909,23 @@ export const MaterialPRDetailsPage = () => {
                 >
                   Deleted
                 </Button>
-                <Button variant="outline" size="sm" onClick={handlePrint} disabled={printing}>
-                  {
-                    printing ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        Print
-                      </>
-                    ) : (
-                      <>
-                        <Printer className="w-4 h-4 mr-2" />
-                        Print
-                      </>
-                    )
-                  }
-                </Button>
+                {isAllLevelApproved && (
+                  <Button variant="outline" size="sm" onClick={handlePrint} disabled={printing}>
+                    {
+                      printing ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Print
+                        </>
+                      ) : (
+                        <>
+                          <Printer className="w-4 h-4 mr-2" />
+                          Print
+                        </>
+                      )
+                    }
+                  </Button>
+                )}
               </>
             ) : (
 
@@ -983,32 +988,36 @@ export const MaterialPRDetailsPage = () => {
                         )
                       }
 
-                      <Button variant="outline" size="sm" onClick={handlePrint} disabled={printing}>
-                        {
-                          printing ? (
-                            <>
-                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                              Print
-                            </>
-                          ) : (
-                            <>
-                              <Printer className="w-4 h-4 mr-2" />
-                              Print
-                            </>
-                          )
-                        }
-                      </Button>
+                      {isAllLevelApproved && (
+                        <Button variant="outline" size="sm" onClick={handlePrint} disabled={printing}>
+                          {
+                            printing ? (
+                              <>
+                                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                Print
+                              </>
+                            ) : (
+                              <>
+                                <Printer className="w-4 h-4 mr-2" />
+                                Print
+                              </>
+                            )
+                          }
+                        </Button>
+                      )}
                     </>
                   )
                 }
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => navigate(`/finance/material-pr/feeds/${id}`)}
-                >
-                  <Rss className="w-4 h-4 mr-2" />
-                  Feeds
-                </Button>
+                {isAllLevelApproved && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigate(`/finance/material-pr/feeds/${id}`)}
+                  >
+                    <Rss className="w-4 h-4 mr-2" />
+                    Feeds
+                  </Button>
+                )}
                 {(buttonCondition.canEditAll) && (
                   <div className="flex items-center gap-2">
                     <Button

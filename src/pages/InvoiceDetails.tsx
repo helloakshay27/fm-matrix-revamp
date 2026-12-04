@@ -672,6 +672,16 @@ export const InvoiceDetails = () => {
                         <span className="text-gray-900 font-medium">{invoice.pr_type}</span>
                     </div>
                     <div className="flex items-start">
+                        <span className="text-gray-500 min-w-[180px]">Period Start Date</span>
+                        <span className="text-gray-500 mx-2">:</span>
+                        <span className="text-gray-900 font-medium">{invoice.period_start_date}</span>
+                    </div>
+                    <div className="flex items-start">
+                        <span className="text-gray-500 min-w-[180px]">Period End Date</span>
+                        <span className="text-gray-500 mx-2">:</span>
+                        <span className="text-gray-900 font-medium">{invoice.period_end_date}</span>
+                    </div>
+                    <div className="flex items-start">
                         <span className="text-gray-500 min-w-[180px]">Adjustment Amount</span>
                         <span className="text-gray-500 mx-2">:</span>
                         <span className="text-gray-900 font-medium">{formatIndian(invoice.adjustment_amount)}</span>

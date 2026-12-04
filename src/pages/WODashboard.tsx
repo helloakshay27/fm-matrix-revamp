@@ -69,6 +69,13 @@ const columns: ColumnConfig[] = [
     defaultVisible: true,
   },
   {
+    key: "pr_type",
+    label: "PR Type",
+    sortable: true,
+    draggable: true,
+    defaultVisible: true,
+  },
+  {
     key: "all_level_approved",
     label: "Approved Status",
     sortable: true,
@@ -498,6 +505,10 @@ export const WODashboard = () => {
         );
       case "debit_credit_note_raised":
         return value === true ? "Yes" : "No";
+      case "pr_type":
+        return value
+          ? value.charAt(0).toUpperCase() + value.slice(1)
+          : "-";
       default:
         return value !== undefined && value !== null ? value : "-";
     }
