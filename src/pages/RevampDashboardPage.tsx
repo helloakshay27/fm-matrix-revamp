@@ -111,6 +111,7 @@ import {
   useFinanceDashboardData,
   useSecurityDashboardData,
   useUtilityDashboardData,
+  useVasDashboardData,
 } from "@/hooks/useFmDashboardData";
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
@@ -2062,6 +2063,18 @@ export default function RevampDashboardPage() {
     enabled: (isUtilityView || (isMyDashboardModule && savedUtilityKeys.size > 0)) && !sitesLoading && dashboardSiteIds.length > 0,
   });
 
+  const {
+    data: vasApiData,
+    errors: vasErrors,
+    loading: vasLoading,
+    error: vasError,
+  } = useVasDashboardData({
+    siteIds: dashboardSiteIds,
+    fromDate: dashboardFromDate,
+    toDate: dashboardToDate,
+    enabled: (isVasView || (isMyDashboardModule && savedVasKeys.size > 0)) && !sitesLoading && dashboardSiteIds.length > 0,
+  });
+
   // Which section(s) failed to load — each one gets its own toast naming the
   // card/API that failed, instead of one generic banner above the grid.
   const failedSections = useMemo(
@@ -2084,6 +2097,7 @@ export default function RevampDashboardPage() {
         { label: "Finance", error: financeError },
         { label: "Security", error: securityError },
         { label: "Utility", error: utilityError },
+        { label: "Value Added Services", error: vasError },
       ].filter((s): s is { label: string; error: string } => s.error !== null),
     [
       sitesError,
@@ -2103,6 +2117,7 @@ export default function RevampDashboardPage() {
       financeError,
       securityError,
       utilityError,
+      vasError,
     ]
   );
   const shownFailedSectionLabelsRef = useRef<Set<string>>(new Set());
@@ -6416,13 +6431,13 @@ export default function RevampDashboardPage() {
             incidentsLoading={incidentsLoading || sitesLoading}
           />
         ) : isFinanceView ? (
-          <FinancePanel
+          <div className={cn((financeLoading || sitesLoading) && "veda-loading")}><FinancePanel
             activeSection={activeSubTab}
             data={financeApiData}
             loading={financeLoading || sitesLoading}
-          />
+          /></div>
         ) : isCrmView ? (
-          <CrmPanel activeSection={activeSubTab} data={crmApiData} loading={crmLoading || sitesLoading} />
+          <div className={cn((crmLoading || sitesLoading) && "veda-loading")}><CrmPanel activeSection={activeSubTab} data={crmApiData} loading={crmLoading || sitesLoading} /></div>
         ) : isOverviewView ? (
           <OverviewPanel
             activeSection={activeSubTab}
@@ -6438,11 +6453,11 @@ export default function RevampDashboardPage() {
         ) : isTransitioningView ? (
           <TransitioningPanel activeSection={activeSubTab} />
         ) : isUtilityView ? (
-          <UtilityPanel activeSection={activeSubTab} data={utilityApiData} errors={utilityErrors} loading={utilityLoading || sitesLoading} />
+          <div className={cn((utilityLoading || sitesLoading) && "veda-loading")}><UtilityPanel activeSection={activeSubTab} data={utilityApiData} errors={utilityErrors} loading={utilityLoading || sitesLoading} /></div>
         ) : isSecurityView ? (
-          <SecurityPanel activeSection={activeSubTab} data={securityApiData} errors={securityErrors} loading={securityLoading || sitesLoading} />
+          <div className={cn((securityLoading || sitesLoading) && "veda-loading")}><SecurityPanel activeSection={activeSubTab} data={securityApiData} errors={securityErrors} loading={securityLoading || sitesLoading} /></div>
         ) : isVasView ? (
-          <VasPanel activeSection={activeSubTab} />
+          <div className={cn((vasLoading || sitesLoading) && "veda-loading")}><VasPanel activeSection={activeSubTab} data={vasApiData} errors={vasErrors} loading={vasLoading || sitesLoading} /></div>
         ) : (
           <div className="bg-white border border-brand-border rounded-lg p-6">
             <h2 className="text-brand-body-3 font-bold text-brand-text uppercase tracking-wide mb-1">
@@ -6493,15 +6508,15 @@ export default function RevampDashboardPage() {
               />
             )}
             {savedFinanceKeys.size > 0 && (
-              <FinancePanel
+              <div className={cn((financeLoading || sitesLoading) && "veda-loading")}><FinancePanel
                 activeSection=""
                 data={financeApiData}
                 loading={financeLoading || sitesLoading}
                 visibleKeys={savedFinanceKeys}
-              />
+              /></div>
             )}
             {savedCrmKeys.size > 0 && (
-              <CrmPanel activeSection="" data={crmApiData} loading={crmLoading || sitesLoading} visibleKeys={savedCrmKeys} />
+              <div className={cn((crmLoading || sitesLoading) && "veda-loading")}><CrmPanel activeSection="" data={crmApiData} loading={crmLoading || sitesLoading} visibleKeys={savedCrmKeys} /></div>
             )}
             {savedOverviewKeys.size > 0 && (
               <OverviewPanel
@@ -6516,9 +6531,9 @@ export default function RevampDashboardPage() {
             {savedTransitioningKeys.size > 0 && (
               <TransitioningPanel activeSection="" visibleKeys={savedTransitioningKeys} />
             )}
-            {savedUtilityKeys.size > 0 && <UtilityPanel activeSection="" visibleKeys={savedUtilityKeys} data={utilityApiData} errors={utilityErrors} loading={utilityLoading || sitesLoading} />}
-            {savedSecurityKeys.size > 0 && <SecurityPanel activeSection="" visibleKeys={savedSecurityKeys} data={securityApiData} errors={securityErrors} loading={securityLoading || sitesLoading} />}
-            {savedVasKeys.size > 0 && <VasPanel activeSection="" visibleKeys={savedVasKeys} />}
+            {savedUtilityKeys.size > 0 && <div className={cn((utilityLoading || sitesLoading) && "veda-loading")}><UtilityPanel activeSection="" visibleKeys={savedUtilityKeys} data={utilityApiData} errors={utilityErrors} loading={utilityLoading || sitesLoading} /></div>}
+            {savedSecurityKeys.size > 0 && <div className={cn((securityLoading || sitesLoading) && "veda-loading")}><SecurityPanel activeSection="" visibleKeys={savedSecurityKeys} data={securityApiData} errors={securityErrors} loading={securityLoading || sitesLoading} /></div>}
+            {savedVasKeys.size > 0 && <div className={cn((vasLoading || sitesLoading) && "veda-loading")}><VasPanel activeSection="" visibleKeys={savedVasKeys} data={vasApiData} errors={vasErrors} loading={vasLoading || sitesLoading} /></div>}
             {savedMaintenanceKeys.size === 0 &&
               savedSafetyKeys.size === 0 &&
               savedFinanceKeys.size === 0 &&
