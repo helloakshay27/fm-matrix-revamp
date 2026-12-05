@@ -98,12 +98,7 @@ export const ScheduleListDashboard = () => {
     
     // Add pagination
     params['page'] = page.toString();
-    
-    // Add access_token from API_CONFIG.TOKEN
-    if (API_CONFIG.TOKEN) {
-      params['access_token'] = API_CONFIG.TOKEN;
-    }
-    
+
     if (debouncedFilters.activityName) {
       params['q[form_name_cont]'] = debouncedFilters.activityName;
     }
@@ -144,7 +139,12 @@ export const ScheduleListDashboard = () => {
           .join('&');
         
         const response = await axios.get(
-          `${API_CONFIG.BASE_URL}/pms/custom_forms.json?${queryString}`
+          `${API_CONFIG.BASE_URL}/pms/custom_forms.json?${queryString}`,
+          {
+            headers: {
+              Authorization: `Bearer ${API_CONFIG.TOKEN}`,
+            },
+          }
         );
         
         console.log('API Response:', response.data);
